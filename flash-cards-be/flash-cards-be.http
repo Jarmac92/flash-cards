@@ -1,0 +1,6 @@
+@flash_cards_be_HostAddress = http://localhost:5207
+
+GET {{flash_cards_be_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
