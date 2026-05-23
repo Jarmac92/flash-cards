@@ -1,0 +1,33 @@
+# Data
+data/*
+!data/.gitkeep
+
+# Node
+flash-cards-fe/node_modules/
+flash-cards-fe/dist/
+flash-cards-fe/.angular/
+coverage/
+
+# .NET
+**/bin/
+**/obj/
+
+# Logs
+*.log
+
+# Environment
+.env
+.env.*
+
+# IDE
+.vscode/
+.idea/
+*.code-workspace
+*.user
+*.suo
+*.sln.iml
+
+# OS
+.DS_Store
+Thumbs.db
+*~

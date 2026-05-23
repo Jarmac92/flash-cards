@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/FlashCards.Api/FlashCards.Api.csproj" />
+    <Project Path="src/FlashCards.Application/FlashCards.Application.csproj" />
+    <Project Path="src/FlashCards.Domain/FlashCards.Domain.csproj" />
+    <Project Path="src/FlashCards.Infrastructure/FlashCards.Infrastructure.csproj" />
+  </Folder>
+</Solution>
