@@ -6,7 +6,7 @@ public class CardProgress
 {
     public Guid CardId { get; set; }
     public Guid DeckId { get; set; }
-    public Guid? DeckListId { get; set; }
+    public Guid DeckListId { get; set; }
     public DateTimeOffset? LastReviewed { get; set; }
     public DateTimeOffset NextReview { get; set; }
     public int Interval { get; set; }

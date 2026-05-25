@@ -1,7 +1,7 @@
 export interface CardProgress {
   cardId: string;
   deckId: string;
-  deckListId: string | null;
+  deckListId: string;
   lastReviewed: Date | null;
   nextReview: Date;
   interval: number;
@@ -12,7 +12,7 @@ export interface CardProgress {
 export interface CardProgressDto {
   cardId: string;
   deckId: string;
-  deckListId: string | null;
+  deckListId: string;
   lastReviewed: string | null;
   nextReview: string;
   interval: number;
@@ -37,3 +37,10 @@ export const CardProgressMapper = {
     };
   },
 };
+
+/**
+ * Used for deckListId to track progress on a deck that is not apart of a deck list. Avoids null in the composite key.
+ */
+export enum DeckContext {
+  DeckOnly = "00000000-0000-0000-0000-000000000000"
+}

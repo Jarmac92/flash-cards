@@ -1,11 +1,19 @@
-import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
+import { ApplicationConfig, inject, provideAppInitializer, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { provideRouter } from '@angular/router';
-
 import { routes } from './app.routes';
+import { DbService } from './core/services/db.service';
+import { DexieService } from './core/services';
+
+function initializeDatabase() {
+  const db = inject(DbService);
+  return db.createDB();
+}
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
-    provideRouter(routes)
-  ]
+    provideRouter(routes),
+    { provide: DbService, useExisting: DexieService },
+    provideAppInitializer(initializeDatabase)
+  ],
 };

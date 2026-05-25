@@ -28,6 +28,7 @@
     "@angular/cli": "^21.2.11",
     "@angular/compiler-cli": "^21.2.0",
     "@vitest/browser-playwright": "^4.1.7",
+    "fake-indexeddb": "^6.2.5",
     "jsdom": "^28.0.0",
     "playwright": "^1.60.0",
     "prettier": "^3.8.1",
