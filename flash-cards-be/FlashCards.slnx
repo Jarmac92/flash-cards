@@ -5,4 +5,7 @@
     <Project Path="src/FlashCards.Domain/FlashCards.Domain.csproj" />
     <Project Path="src/FlashCards.Infrastructure/FlashCards.Infrastructure.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/FlashCards.Infrastructure.Tests/FlashCards.Infrastructure.Tests.csproj" />
+  </Folder>
 </Solution>
