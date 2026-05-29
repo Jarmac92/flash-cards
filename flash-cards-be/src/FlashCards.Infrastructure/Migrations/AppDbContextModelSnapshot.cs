@@ -162,6 +162,29 @@ namespace FlashCards.Infrastructure.Migrations
 
                     b.ToTable("Cards");
                 });
+
+            modelBuilder.Entity("FlashCards.Domain.Entities.SyncChange", b =>
+                {
+                    b.Property<long>("Sequence")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTimeOffset>("ChangedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("EntityId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("EntityType")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Operation")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Sequence");
+
+                    b.ToTable("SyncChanges");
+                });
 #pragma warning restore 612, 618
         }
     }

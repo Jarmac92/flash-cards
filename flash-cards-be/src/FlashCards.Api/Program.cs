@@ -1,5 +1,7 @@
 using System.Text.Json.Serialization;
+using FlashCards.Infrastructure;
 using FlashCards.Infrastructure.Persistence;
+using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -31,6 +33,14 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlite($"Data Source={dbPath}")
 );
 
+builder.Services.AddValidatorsFromAssemblyContaining<GetSyncHealthQueryValidator>();
+
+builder.Services.AddMediatR(cfg =>
+{
+    cfg.RegisterServicesFromAssemblyContaining<GetSyncHealthQueryHandler>();
+});
+
+builder.Services.AddInfrastructure();
 
 var app = builder.Build();
 

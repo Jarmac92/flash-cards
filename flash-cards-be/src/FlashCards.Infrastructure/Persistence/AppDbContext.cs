@@ -2,10 +2,11 @@ using FlashCards.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace FlashCards.Infrastructure.Persistence;
+
 public class AppDbContext : DbContext
 {
     public AppDbContext(DbContextOptions<AppDbContext> options)
-        : base(options) {}
+        : base(options) { }
 
     public DbSet<FlashCard> Cards { get; set; }
     public DbSet<CardBlock> Blocks { get; set; }
@@ -13,6 +14,7 @@ public class AppDbContext : DbContext
     public DbSet<DeckCard> DeckCards { get; set; }
     public DbSet<DeckChild> DeckChildren { get; set; }
     public DbSet<Deck> Decks { get; set; }
+    public DbSet<SyncChange> SyncChanges { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -26,5 +28,13 @@ public class AppDbContext : DbContext
 
         modelBuilder.Entity<DeckChild>()
             .HasKey(x => new { x.ParentDeckId, x.ChildDeckId });
+
+        modelBuilder.Entity<SyncChange>(entity =>
+        {
+            entity.HasKey(x => x.Sequence);
+
+            entity.Property(x => x.Sequence)
+                .ValueGeneratedOnAdd();
+        });
     }
 }
