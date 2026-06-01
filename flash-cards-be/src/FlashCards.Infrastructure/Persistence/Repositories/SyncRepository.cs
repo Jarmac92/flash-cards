@@ -10,8 +10,18 @@ public class SyncRepository : ISyncRepository
 
     public SyncRepository(
         AppDbContext db
-    ){
-        _db = db;   
+    )
+    {
+        _db = db;
+    }
+
+    public async Task<bool> CanSyncFromSequenceAsync(long sequence, CancellationToken ct = default)
+    {
+        var oldestSequence = await _db.SyncChanges
+            .AsNoTracking()
+            .MinAsync(sc => (long?)sc.Sequence, ct);
+
+        return oldestSequence is null || sequence >= oldestSequence - 1;
     }
 
     public async Task<SyncChange?> GetChangeBySequenceAsync(long sequence, CancellationToken ct = default)

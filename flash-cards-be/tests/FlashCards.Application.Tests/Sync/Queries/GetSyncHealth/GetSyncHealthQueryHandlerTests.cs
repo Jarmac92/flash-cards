@@ -99,6 +99,11 @@ public class GetSyncHealthQueryHandlerTests
         {
             throw new NotImplementedException();
         }
+
+        public Task<bool> CanSyncFromSequenceAsync(long sequence, CancellationToken ct = default)
+        {
+            throw new NotImplementedException();
+        }
     }
 }
 

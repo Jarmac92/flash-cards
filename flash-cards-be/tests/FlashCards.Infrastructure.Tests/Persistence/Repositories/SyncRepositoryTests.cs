@@ -169,4 +169,62 @@ public class SyncRepositoryTests
             result.Should().BeInAscendingOrder(item => item.Sequence);
         }
     }
+
+    [Fact]
+    public async Task ChangeExistsOnBackened_Returns_True_If_Exists()
+    {
+        await using var factory = new SqliteTestDbFactory();
+
+        var changes = new SyncChange
+        {
+            Sequence = 5,
+            EntityType = EntityType.CardProgress,
+            EntityId = Guid.NewGuid(),
+            Operation = Operation.Create,
+            ChangedAt = DateTimeOffset.UtcNow
+        };
+
+        await using (var db = await factory.CreateContextAsync())
+        {
+            await db.SyncChanges.AddAsync(changes);
+            await db.SaveChangesAsync();
+        }
+
+        await using (var db = await factory.CreateContextAsync())
+        {
+            var repository = new SyncRepository(db);
+            var dbChange = await repository.CanSyncFromSequenceAsync(4);
+            
+            Assert.True(dbChange);
+        }
+    }
+
+    [Fact]
+    public async Task ChangeExistsOnBackened_Returns_False_If_Missing()
+    {
+        await using var factory = new SqliteTestDbFactory();
+
+        var changes = new SyncChange
+        {
+            Sequence = 5,
+            EntityType = EntityType.CardProgress,
+            EntityId = Guid.NewGuid(),
+            Operation = Operation.Create,
+            ChangedAt = DateTimeOffset.UtcNow
+        };
+
+        await using (var db = await factory.CreateContextAsync())
+        {
+            await db.SyncChanges.AddAsync(changes);
+            await db.SaveChangesAsync();
+        }
+
+        await using (var db = await factory.CreateContextAsync())
+        {
+            var repository = new SyncRepository(db);
+            var dbChange = await repository.CanSyncFromSequenceAsync(1);
+            
+            Assert.False(dbChange);
+        }
+    }
 }

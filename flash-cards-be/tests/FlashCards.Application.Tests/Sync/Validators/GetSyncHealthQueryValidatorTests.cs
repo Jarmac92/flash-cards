@@ -1,15 +1,16 @@
 using FlashCards.Application.Sync.Queries.GetSyncHealth;
+using FlashCards.Application.Validators;
 using FluentValidation.TestHelper;
 
 namespace FlashCards.Application.Tests.Sync.Validators;
 
 public class GetSyncHealthQueryValidatorTests
 {
-    private readonly GetSyncHealthQueryValidator _validator;
+    private readonly SequenceQueryValidator<GetSyncHealthQuery> _validator;
 
     public GetSyncHealthQueryValidatorTests()
     {
-        _validator = new GetSyncHealthQueryValidator();
+        _validator = new SequenceQueryValidator<GetSyncHealthQuery>();
     }
 
     [Fact]
