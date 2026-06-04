@@ -3,6 +3,8 @@ import { provideRouter } from '@angular/router';
 import { routes } from './app.routes';
 import { DbService } from './core/services/db.service';
 import { DexieService } from './core/services';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { errorInterceptor } from './core/interceptors';
 
 function initializeDatabase() {
   const db = inject(DbService);
@@ -14,6 +16,7 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes),
     { provide: DbService, useExisting: DexieService },
-    provideAppInitializer(initializeDatabase)
+    provideAppInitializer(initializeDatabase),
+    provideHttpClient(withInterceptors([errorInterceptor]))
   ],
 };

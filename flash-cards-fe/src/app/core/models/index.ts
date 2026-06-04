@@ -4,3 +4,8 @@ export * from './card-progress.model';
 export * from './deck.model';
 export * from './deck-child.model';
 export * from './deck-card.model';
+export * from './app-setting.model';
+export * from './sync-health-response.model';
+export * from './changes-response.model';
+export * from './sync-change.model';
+export * from './offline-request.model';

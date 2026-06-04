@@ -29,6 +29,8 @@ export class DexieService extends DbService {
       deckCards: '[deckId+cardId], deckId, cardId, difficulty',
       deckChildren: '[parentDeckId+childDeckId], parentDeckId, childDeckId',
       deck: '&id, type',
+      settings: '&key',
+      queue: '&id'
     });
 
     await this.db.open();
@@ -50,6 +52,14 @@ export class DexieService extends DbService {
     }
 
     return from(this.db.table(storeName).bulkGet(keys));
+  }
+
+  getAll<K extends StoreName>(storeName: K) : Observable<DbTables[K][]> {
+    if (!this.db) {
+      throw new Error('DB not initialized.');
+    }
+    
+    return from(this.db.table(storeName).toArray());
   }
 
   add<K extends StoreName>(storeName: K, item: DbTables[K]): Observable<void> {
