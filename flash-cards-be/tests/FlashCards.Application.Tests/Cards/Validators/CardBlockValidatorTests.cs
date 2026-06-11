@@ -38,8 +38,7 @@ public class CardBlockValidatorTests
         CardId = Guid.NewGuid(),
         Side = CardSide.Front,
         Type = CardBlockType.Image,
-        BlobValue = "Blob",
-        MimeType = "image/jpeg"
+        ImageId = Guid.NewGuid()
     };
 
     [Fact]
@@ -120,25 +119,14 @@ public class CardBlockValidatorTests
     }
 
     [Fact]
-    public void Rejects_Blob_Value_When_Text_Type()
+    public void Rejects_ImageId_Value_When_Text_Type()
     {
         var model = ValidTextBlock();
-        model.BlobValue = "Blob";
+        model.ImageId = Guid.NewGuid();
 
         var result = _validator.TestValidate(model);
 
-        result.ShouldHaveValidationErrorFor(x => x.BlobValue);
-    }
-
-    [Fact]
-    public void Rejects_Mime_Type_Value_When_Text_Type()
-    {
-        var model = ValidTextBlock();
-        model.MimeType = "image/jpeg";
-    
-        var result = _validator.TestValidate(model);
-
-        result.ShouldHaveValidationErrorFor(x => x.MimeType);
+        result.ShouldHaveValidationErrorFor(x => x.ImageId);
     }
 
     [Fact]
@@ -175,25 +163,14 @@ public class CardBlockValidatorTests
     }
 
     [Fact]
-    public void Rejects_Blob_Value_When_Markup_Type()
+    public void Rejects_ImageId_Value_When_Markup_Type()
     {
         var model = ValidMarkupBlock();
-        model.BlobValue = "Blob";
+        model.ImageId = Guid.NewGuid();
 
         var result = _validator.TestValidate(model);
 
-        result.ShouldHaveValidationErrorFor(x => x.BlobValue);
-    }
-
-    [Fact]
-    public void Rejects_Mime_Type_Value_When_Markup_Type()
-    {
-        var model = ValidMarkupBlock();
-        model.MimeType = "image/jpeg";
-
-        var result = _validator.TestValidate(model);
-
-        result.ShouldHaveValidationErrorFor(x => x.MimeType);
+        result.ShouldHaveValidationErrorFor(x => x.ImageId);
     }
 
     [Fact]
@@ -208,58 +185,25 @@ public class CardBlockValidatorTests
     }
 
     [Fact]
-    public void Rejects_Blob_Value_Not_Set_When_Image_Type()
+    public void Rejects_Null_ImageId_When_Image_Type()
     {
         var model = ValidImageBlock();
-        model.BlobValue = null;
+        model.ImageId = null;
 
         var result = _validator.TestValidate(model);
 
-        result.ShouldHaveValidationErrorFor(x => x.BlobValue);
+        result.ShouldHaveValidationErrorFor(x => x.ImageId);
     }
 
     [Fact]
-    public void Rejects_Invalid_Mime_Type_When_Image_Type()
+    public void Rejects_Empty_ImageId_When_Image_Type()
     {
         var model = ValidImageBlock();
-        model.MimeType = "application/pdf";
+        model.ImageId = Guid.Empty;
 
         var result = _validator.TestValidate(model);
 
-        result.ShouldHaveValidationErrorFor(x => x.MimeType);
-    }
-
-    [Fact]
-    public void Allows_JPEG_Mime_Type_When_Image_Type()
-    {
-        var model = ValidImageBlock();
-        model.MimeType = "image/jpeg";
-
-        var result = _validator.TestValidate(model);
-
-        result.ShouldNotHaveValidationErrorFor(x => x.MimeType);
-    }
-
-    [Fact]
-    public void Allows_PNG_Mime_Type_When_Image_Type()
-    {
-        var model = ValidImageBlock();
-        model.MimeType = "image/png";
-
-        var result = _validator.TestValidate(model);
-
-        result.ShouldNotHaveValidationErrorFor(x => x.MimeType);
-    }
-
-    [Fact]
-    public void Allows_WEBP_Mime_Type_When_Image_Type()
-    {
-        var model = ValidImageBlock();
-        model.MimeType = "image/webp";
-        
-        var result = _validator.TestValidate(model);
-
-        result.ShouldNotHaveValidationErrorFor(x => x.MimeType);
+        result.ShouldHaveValidationErrorFor(x => x.ImageId);
     }
 
     [Fact]

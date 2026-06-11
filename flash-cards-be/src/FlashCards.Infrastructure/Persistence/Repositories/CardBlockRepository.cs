@@ -34,8 +34,7 @@ public class CardBlockRepository : ICardBlockRepository
         dbBlock.Side = block.Side;
         dbBlock.Type = block.Type;
         dbBlock.TextValue = block.TextValue;
-        dbBlock.BlobValue = block.BlobValue;
-        dbBlock.MimeType = block.MimeType;
+        dbBlock.ImageId = block.ImageId;
 
         return dbBlock;
     }

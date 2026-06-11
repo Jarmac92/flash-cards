@@ -122,8 +122,7 @@ public class CardBlockRepositoryTests
             Assert.Equal(CardSide.Back, editBlock.Side);
             Assert.Equal(CardBlockType.Markup, editBlock.Type);
             Assert.Equal("let solution = example", editBlock.TextValue);
-            Assert.Null(editBlock.BlobValue);
-            Assert.Null(editBlock.MimeType);
+            Assert.Null(editBlock.ImageId);
         }
     }
 
