@@ -11,12 +11,14 @@ public class DeleteCardCommandHandlerTests
     private readonly Mock<ICardRepository> _cardRepository = new();
     private readonly Mock<ICardBlockRepository> _blockRepository = new();
     private readonly Mock<IDeckCardRepository> _deckCardRepository = new();
+    private readonly Mock<ISyncRepository> _syncRepository = new();
     private readonly Mock<IUnitOfWork> _unitOfWork = new();
 
     private DeleteCardCommandHandler Handler => new(
         _cardRepository.Object,
         _blockRepository.Object,
         _deckCardRepository.Object,
+        _syncRepository.Object,
         _unitOfWork.Object);
 
     [Fact]
@@ -70,6 +72,18 @@ public class DeleteCardCommandHandlerTests
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync([deckCard]);
 
+        var sequence = 10L;
+
+        _syncRepository
+            .Setup(x => x.AddSyncChangeAsync(
+                It.IsAny<SyncChange>(),
+                It.IsAny<CancellationToken>()))
+            .Callback<SyncChange, CancellationToken>((change, _) =>
+            {
+                change.Sequence = sequence;
+            })
+            .Returns(Task.CompletedTask);
+
         var command = new DeleteCardCommand(card.Id);
 
         var result = await Handler.Handle(command, CancellationToken.None);
@@ -84,6 +98,7 @@ public class DeleteCardCommandHandlerTests
         Assert.Equal(block, result.Blocks[0]);
         Assert.Single(result.DeckCards);
         Assert.Equal(deckCard, result.DeckCards[0]);
+        Assert.Equal(10, result.Sequence);
     }
 
     [Fact]
@@ -110,6 +125,11 @@ public class DeleteCardCommandHandlerTests
                 It.IsAny<Guid[]>(),
                 It.IsAny<Guid[]>(),
                 It.IsAny<CancellationToken>()),
+            Times.Never);
+
+        _syncRepository.Verify(x => x.AddSyncChangeAsync(
+            It.IsAny<SyncChange>(),
+            It.IsAny<CancellationToken>()),
             Times.Never);
 
         _unitOfWork.Verify(

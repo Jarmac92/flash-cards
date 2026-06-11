@@ -11,12 +11,14 @@ public class EditCardCommandHandlerTests
     private readonly Mock<ICardRepository> _cardRepository = new();
     private readonly Mock<ICardBlockRepository> _blockRepository = new();
     private readonly Mock<IDeckCardRepository> _deckCardRepository = new();
+    private readonly Mock<ISyncRepository> _syncRepository = new();
     private readonly Mock<IUnitOfWork> _unitOfWork = new();
 
     private EditCardCommandHandler Handler => new(
         _cardRepository.Object,
         _blockRepository.Object,
         _deckCardRepository.Object,
+        _syncRepository.Object,
         _unitOfWork.Object);
 
     [Fact]
@@ -66,6 +68,18 @@ public class EditCardCommandHandlerTests
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(deckCard);
 
+        var sequence = 10L;
+
+        _syncRepository
+            .Setup(x => x.AddSyncChangeAsync(
+                It.IsAny<SyncChange>(),
+                It.IsAny<CancellationToken>()))
+            .Callback<SyncChange, CancellationToken>((change, _) =>
+            {
+                change.Sequence = sequence;
+            })
+            .Returns(Task.CompletedTask);
+
         var command = new EditCardCommand(card, [block], [deckCard]);
 
         var result = await Handler.Handle(command, CancellationToken.None);
@@ -74,12 +88,22 @@ public class EditCardCommandHandlerTests
             x => x.SaveChangesAsync(It.IsAny<CancellationToken>()),
             Times.Once);
 
+        _syncRepository.Verify(x => x.AddSyncChangeAsync(
+            It.Is<SyncChange>(change =>
+                change.EntityId == card.Id &&
+                change.EntityType == EntityType.FlashCard &&
+                change.Operation == Operation.Update &&
+                change.ChangedAt != default),
+            It.IsAny<CancellationToken>()),
+            Times.Once);
+
         Assert.NotNull(result);
         Assert.Equal(card, result.Card);
         Assert.Single(result.Blocks);
         Assert.Equal(block, result.Blocks[0]);
         Assert.Single(result.DeckCards);
         Assert.Equal(deckCard, result.DeckCards[0]);
+        Assert.Equal(10, result.Sequence);
     }
 
     [Fact]
@@ -114,6 +138,18 @@ public class EditCardCommandHandlerTests
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(block);
 
+        var sequence = 10L;
+
+        _syncRepository
+            .Setup(x => x.AddSyncChangeAsync(
+                It.IsAny<SyncChange>(),
+                It.IsAny<CancellationToken>()))
+            .Callback<SyncChange, CancellationToken>((change, _) =>
+            {
+                change.Sequence = sequence;
+            })
+            .Returns(Task.CompletedTask);
+
         var command = new EditCardCommand(card, [block], []);
 
         var result = await Handler.Handle(command, CancellationToken.None);
@@ -126,11 +162,21 @@ public class EditCardCommandHandlerTests
 
         _unitOfWork.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
 
+        _syncRepository.Verify(x => x.AddSyncChangeAsync(
+            It.Is<SyncChange>(change =>
+                change.EntityId == card.Id &&
+                change.EntityType == EntityType.FlashCard &&
+                change.Operation == Operation.Update &&
+                change.ChangedAt != default),
+            It.IsAny<CancellationToken>()),
+            Times.Once);
+
         Assert.NotNull(result);
         Assert.Equal(card, result.Card);
         Assert.Single(result.Blocks);
         Assert.Equal(block, result.Blocks[0]);
         Assert.Empty(result.DeckCards);
+        Assert.Equal(10, result.Sequence);
     }
 
     [Fact]
@@ -168,24 +214,17 @@ public class EditCardCommandHandlerTests
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync((FlashCard?)null);
 
-        _blockRepository
-            .Setup(x => x.EditCardBlockAsync(
-                It.Is<CardBlock>(b => b == block),
-                It.IsAny<CancellationToken>()))
-            .ReturnsAsync(block);
-
-        _deckCardRepository
-            .Setup(x => x.EditDeckCardAsync(
-                It.Is<DeckCard>(dc => dc == deckCard),
-                It.IsAny<CancellationToken>()))
-            .ReturnsAsync(deckCard);
-
         var command = new EditCardCommand(card, [block], [deckCard]);
 
         var result = await Handler.Handle(command, CancellationToken.None);
 
         _unitOfWork.Verify(
             x => x.SaveChangesAsync(It.IsAny<CancellationToken>()),
+            Times.Never);
+
+        _syncRepository.Verify(x => x.AddSyncChangeAsync(
+            It.IsAny<SyncChange>(),
+            It.IsAny<CancellationToken>()),
             Times.Never);
 
         Assert.Null(result);
@@ -232,18 +271,17 @@ public class EditCardCommandHandlerTests
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync((CardBlock?)null);
 
-        _deckCardRepository
-            .Setup(x => x.EditDeckCardAsync(
-                It.Is<DeckCard>(dc => dc == deckCard),
-                It.IsAny<CancellationToken>()))
-            .ReturnsAsync(deckCard);
-
         var command = new EditCardCommand(card, [block], [deckCard]);
 
         var result = await Handler.Handle(command, CancellationToken.None);
 
         _unitOfWork.Verify(
             x => x.SaveChangesAsync(It.IsAny<CancellationToken>()),
+            Times.Never);
+
+        _syncRepository.Verify(x => x.AddSyncChangeAsync(
+            It.IsAny<SyncChange>(),
+            It.IsAny<CancellationToken>()),
             Times.Never);
 
         Assert.Null(result);
@@ -302,6 +340,11 @@ public class EditCardCommandHandlerTests
 
         _unitOfWork.Verify(
             x => x.SaveChangesAsync(It.IsAny<CancellationToken>()),
+            Times.Never);
+
+        _syncRepository.Verify(x => x.AddSyncChangeAsync(
+            It.IsAny<SyncChange>(),
+            It.IsAny<CancellationToken>()),
             Times.Never);
 
         Assert.Null(result);
