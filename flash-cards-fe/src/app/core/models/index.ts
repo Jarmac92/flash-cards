@@ -9,3 +9,4 @@ export * from './sync-health-response.model';
 export * from './changes-response.model';
 export * from './sync-change.model';
 export * from './offline-request.model';
+export * from './image-blob.model';

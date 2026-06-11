@@ -4,6 +4,5 @@ export interface CardBlock {
     side: 'Front' | 'Back';
     type: 'Text' | 'Image' | 'Markup';
     textValue: string | null;
-    blobValue: string | null;
-    mimeType: string | null;
+    imageId: string | null;
 }
