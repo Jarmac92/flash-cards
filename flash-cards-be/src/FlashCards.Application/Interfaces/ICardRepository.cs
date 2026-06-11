@@ -1,0 +1,12 @@
+using FlashCards.Domain.Entities;
+
+namespace FlashCards.Application.Interfaces;
+
+public interface ICardRepository
+{
+    Task<FlashCard> AddCardAsync(FlashCard card, CancellationToken ct);
+    Task<FlashCard?> EditCardAsync(FlashCard card, CancellationToken ct);
+    Task<FlashCard?> DeleteCardAsync(Guid id, CancellationToken ct);
+    Task<FlashCard?> GetCardAsync(Guid id, CancellationToken ct);
+    Task<IReadOnlyList<FlashCard>> GetCardsAsync(Guid[] ids, CancellationToken ct);
+}

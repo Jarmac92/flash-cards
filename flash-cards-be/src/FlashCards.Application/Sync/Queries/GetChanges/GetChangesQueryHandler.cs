@@ -1,6 +1,5 @@
 using FlashCards.Application.Interfaces;
 using FlashCards.Application.Sync.Queries.GetChanges;
-using FlashCards.Domain.Entities;
 using MediatR;
 
 public class GetChangesQueryHandler

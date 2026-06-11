@@ -1,7 +1,7 @@
 using FlashCards.Application.Interfaces;
 using FluentValidation;
 
-namespace FlashCards.Application.Validators;
+namespace FlashCards.Application.Sync.Validators;
 public class SequenceQueryValidator<T> : AbstractValidator<T> where T: ISequenceQuery
 {
     public SequenceQueryValidator()

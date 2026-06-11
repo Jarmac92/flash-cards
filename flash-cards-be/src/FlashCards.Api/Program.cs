@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using FlashCards.Application.Cards.Validators;
 using FlashCards.Infrastructure;
 using FlashCards.Infrastructure.Persistence;
 using FluentValidation;
@@ -33,7 +34,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlite($"Data Source={dbPath}")
 );
 
-builder.Services.AddValidatorsFromAssemblyContaining<GetSyncHealthQueryValidator>();
+builder.Services.AddValidatorsFromAssemblyContaining<PullCardsQueryValidator>();
 
 builder.Services.AddMediatR(cfg =>
 {
