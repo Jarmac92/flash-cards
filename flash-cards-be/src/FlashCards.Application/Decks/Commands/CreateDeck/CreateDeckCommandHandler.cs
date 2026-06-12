@@ -1,0 +1,48 @@
+using FlashCards.Application.Decks.Commands.CreateDeck;
+using FlashCards.Application.Decks.DTOs;
+using FlashCards.Application.Interfaces;
+using FlashCards.Domain.Entities;
+using FlashCards.Domain.Enums;
+using MediatR;
+
+public class CreateDeckCommandHandler
+    : IRequestHandler<CreateDeckCommand, DeckSyncDto>
+{
+    private readonly IDeckRepository _deckRepository;
+    private readonly ISyncRepository _syncRepository;
+    private readonly IUnitOfWork _unitOfWork;
+
+    public CreateDeckCommandHandler(
+        IDeckRepository deckRepository,
+        ISyncRepository syncRepository,
+        IUnitOfWork unitOfWork
+    )
+    {
+        _deckRepository = deckRepository;
+        _syncRepository = syncRepository;
+        _unitOfWork = unitOfWork;
+    }
+
+    public async Task<DeckSyncDto> Handle(CreateDeckCommand request, CancellationToken ct)
+    {
+        var deck = await _deckRepository.AddDeckAsync(request.Deck, ct);
+
+        SyncChange change = new()
+        {
+            EntityId = deck.Id,
+            EntityType = EntityType.Deck,
+            Operation = Operation.Create,
+            ChangedAt = DateTimeOffset.UtcNow
+        };
+
+        await _syncRepository.AddSyncChangeAsync(change, ct);
+
+        await _unitOfWork.SaveChangesAsync(ct);
+
+        return new DeckSyncDto
+        {
+            Deck = deck,
+            Sequence = change.Sequence
+        };
+    }
+}

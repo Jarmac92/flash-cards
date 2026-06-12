@@ -1,0 +1,7 @@
+using FlashCards.Application.Decks.DTOs;
+using FlashCards.Domain.Entities;
+using MediatR;
+
+namespace FlashCards.Application.Decks.Commands.CreateDeck;
+
+public record CreateDeckCommand(Deck Deck) : IRequest<DeckSyncDto>, IDeckCommand;

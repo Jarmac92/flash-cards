@@ -1,4 +1,5 @@
 using FlashCards.Application.Cards.Commands.CreateCard;
+using FlashCards.Application.Cards.Commands.EditCard;
 using FlashCards.Application.Cards.Validators;
 using FlashCards.Domain.Entities;
 using FlashCards.Domain.Enums;
@@ -8,14 +9,14 @@ namespace FlashCards.Application.Tests.Sync.Validators;
 
 public class EditCardCommandValidatorTests
 {
-    private readonly CardCommandValidator<CreateCardCommand> _validator;
+    private readonly CardCommandValidator<EditCardCommand> _validator;
 
     public EditCardCommandValidatorTests()
     {
-        _validator = new CardCommandValidator<CreateCardCommand>();
+        _validator = new CardCommandValidator<EditCardCommand>();
     }
 
-    private static CreateCardCommand ValidCreateCardCommand(FlashCard? card = null, CardBlock[]? blocks = null, DeckCard[]? deckCards = null)
+    private static EditCardCommand ValidEditCardCommand(FlashCard? card = null, CardBlock[]? blocks = null, DeckCard[]? deckCards = null)
     {
         card ??= new FlashCard
         {
@@ -54,7 +55,7 @@ public class EditCardCommandValidatorTests
             }
         ];
 
-        return new CreateCardCommand(card, blocks, deckCards);
+        return new EditCardCommand(card, blocks, deckCards);
     }
 
     [Fact]
@@ -72,7 +73,7 @@ public class EditCardCommandValidatorTests
             }
         ];
 
-        var model = ValidCreateCardCommand(null, blocks);
+        var model = ValidEditCardCommand(null, blocks);
 
         var result = _validator.TestValidate(model);
 
@@ -102,7 +103,7 @@ public class EditCardCommandValidatorTests
             }
         ];
 
-        var model = ValidCreateCardCommand(null, blocks);
+        var model = ValidEditCardCommand(null, blocks);
 
         var result = _validator.TestValidate(model);
 
@@ -120,7 +121,7 @@ public class EditCardCommandValidatorTests
             UpdatedAt = DateTimeOffset.UtcNow
         };
 
-        var model = ValidCreateCardCommand(card);
+        var model = ValidEditCardCommand(card);
 
         var result = _validator.TestValidate(model);
 
@@ -130,7 +131,7 @@ public class EditCardCommandValidatorTests
     [Fact]
     public void Rejects_Invalid_Block()
     {
-        var model = ValidCreateCardCommand();
+        var model = ValidEditCardCommand();
 
         model.Blocks[0].Id = Guid.Empty;
 
@@ -142,7 +143,7 @@ public class EditCardCommandValidatorTests
     [Fact]
     public void Rejects_Invalid_DeckCard()
     {
-        var model = ValidCreateCardCommand();
+        var model = ValidEditCardCommand();
 
         model.DeckCards[0].DeckId = Guid.Empty;
 
@@ -154,7 +155,7 @@ public class EditCardCommandValidatorTests
     [Fact]
     public void Rejects_Block_With_Different_CardId()
     {
-        var model = ValidCreateCardCommand();
+        var model = ValidEditCardCommand();
 
         model.Blocks[0].CardId = Guid.NewGuid();
 
@@ -166,7 +167,7 @@ public class EditCardCommandValidatorTests
     [Fact]
     public void Rejects_DeckCard_With_Different_CardId()
     {
-        var model = ValidCreateCardCommand();
+        var model = ValidEditCardCommand();
 
         model.DeckCards[0].CardId = Guid.NewGuid();
 
@@ -178,7 +179,7 @@ public class EditCardCommandValidatorTests
     [Fact]
     public void Allows_Valid_Create_Card_Command()
     {
-        var model = ValidCreateCardCommand();
+        var model = ValidEditCardCommand();
 
         var result = _validator.TestValidate(model);
 
@@ -188,7 +189,7 @@ public class EditCardCommandValidatorTests
     [Fact]
     public void Allows_Valid_Create_Card_Command_With_No_Deck_Cards()
     {
-        var model = ValidCreateCardCommand(null, null, []);
+        var model = ValidEditCardCommand(null, null, []);
 
         var result = _validator.TestValidate(model);
 

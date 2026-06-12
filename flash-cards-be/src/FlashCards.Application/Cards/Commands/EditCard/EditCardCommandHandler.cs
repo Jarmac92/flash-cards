@@ -82,14 +82,12 @@ public class EditCardCommandHandler
 
         await _unitOfWork.SaveChangesAsync(ct);
 
-        var cardSync = new CardSyncDto
+        return new CardSyncDto
         {
             Card = card,
             Blocks = blocks,
             DeckCards = deckCards,
             Sequence = change.Sequence
         };
-
-        return cardSync;
     }
 }
