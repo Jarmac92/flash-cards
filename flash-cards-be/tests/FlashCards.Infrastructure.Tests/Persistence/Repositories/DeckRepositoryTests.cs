@@ -101,6 +101,40 @@ public class DeckRepositoryTests
     }
 
     [Fact]
+    public async Task Should_Set_Date_On_Edit_By_Id()
+    {
+        await using var factory = new SqliteTestDbFactory();
+        var now = DateTimeOffset.UtcNow;
+        var deck = ValidDeck();
+        deck.CreatedAt = now;
+        deck.UpdatedAt = now;
+
+        await using (var db = await factory.CreateContextAsync())
+        {
+            await db.Decks.AddAsync(deck);
+
+            await db.SaveChangesAsync();
+        }
+
+        await using (var db = await factory.CreateContextAsync())
+        {
+            var repository = new DeckRepository(db);
+
+            await repository.EditDeckAsync(deck.Id, CancellationToken.None);
+
+            await db.SaveChangesAsync();
+        }
+
+        await using (var db = await factory.CreateContextAsync())
+        {
+            var editDeck = await db.Decks.FirstOrDefaultAsync(x => x.Id == deck.Id);
+
+            Assert.NotNull(editDeck);
+            Assert.True(editDeck.UpdatedAt > editDeck.CreatedAt);
+        }
+    }
+
+    [Fact]
     public async Task Should_Set_Date_On_Delete()
     {
         await using var factory = new SqliteTestDbFactory();

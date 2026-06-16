@@ -1,10 +1,14 @@
+using FlashCards.Api.DeckCards.DTOs;
 using FlashCards.Api.Decks.DTOs;
+using FlashCards.Application.Decks.Commands.AddDeckCards;
 using FlashCards.Application.Decks.Commands.CreateDeck;
 using FlashCards.Application.Decks.Commands.DeleteDeck;
+using FlashCards.Application.Decks.Commands.EditDeckCards;
 using FlashCards.Application.Decks.Commands.EditDeck;
 using FlashCards.Application.Decks.Queries.PullDecks;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
+using FlashCards.Application.Decks.Commands.DeleteDeckCards;
 
 namespace FlashCards.Api.Controllers;
 
@@ -41,7 +45,7 @@ public class DeckController : ControllerBase
         return Ok(result);
     }
 
-    [HttpPost("edit")]
+    [HttpPatch("edit")]
     public async Task<IActionResult> Edit([FromBody] DeckRequest request, CancellationToken ct)
     {
         var command = new EditDeckCommand(request.Deck);
@@ -51,10 +55,49 @@ public class DeckController : ControllerBase
         return Ok(result);
     }
 
-    [HttpPost("delete")]
+    [HttpPatch("delete")]
     public async Task<IActionResult> Delete([FromBody] DeleteDeckRequest request, CancellationToken ct)
     {
         var command = new DeleteDeckCommand(request.Id);
+
+        var result = await _mediator.Send(command, ct);
+
+        return Ok(result);
+    }
+
+    [HttpPost("{deckId:guid}/cards")]
+    public async Task<IActionResult> AddDeckCards(
+        Guid deckId,
+        [FromBody] DeckCardsRequest request,
+        CancellationToken ct)
+    {
+        var command = new AddDeckCardsCommand(request.DeckCards, deckId);
+
+        var result = await _mediator.Send(command, ct);
+
+        return Ok(result);
+    }
+
+    [HttpPatch("{deckId:guid}/cards")]
+    public async Task<IActionResult> EditDeckCards(
+        Guid deckId,
+        [FromBody] DeckCardsRequest request,
+        CancellationToken ct)
+    {
+        var command = new EditDeckCardsCommand(request.DeckCards, deckId);
+
+        var result = await _mediator.Send(command, ct);
+
+        return Ok(result);
+    }
+
+    [HttpDelete("{deckId:guid}/cards")]
+    public async Task<IActionResult> DeleteDeckCards(
+        Guid deckId,
+        [FromBody] DeleteDeckCardsRequest request,
+        CancellationToken ct)
+    {
+        var command = new DeleteDeckCardsCommand(request.CardIds, deckId);
 
         var result = await _mediator.Send(command, ct);
 

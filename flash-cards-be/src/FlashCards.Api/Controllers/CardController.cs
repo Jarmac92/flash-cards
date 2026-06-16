@@ -40,7 +40,7 @@ public class CardController : ControllerBase
         return Ok(result);
     }
 
-    [HttpPost("edit")]
+    [HttpPatch("edit")]
     public async Task<IActionResult> Edit([FromBody] CardRequest request, CancellationToken ct)
     {
         var command = new EditCardCommand(request.Card, request.Blocks, request.DeckCards);
@@ -50,7 +50,7 @@ public class CardController : ControllerBase
         return Ok(result);
     }
 
-    [HttpPost("delete")]
+    [HttpPatch("delete")]
     public async Task<IActionResult> Delete([FromBody] DeleteCardRequest request, CancellationToken ct)
     {
         var command = new DeleteCardCommand(request.Id);

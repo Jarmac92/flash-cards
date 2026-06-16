@@ -1,5 +1,6 @@
 
 using FlashCards.Application.Decks.DTOs;
+using FlashCards.Application.Decks.Interfaces;
 using FlashCards.Domain.Entities;
 using MediatR;
 

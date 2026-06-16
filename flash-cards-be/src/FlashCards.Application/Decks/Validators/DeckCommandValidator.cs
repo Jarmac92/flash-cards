@@ -1,3 +1,4 @@
+using FlashCards.Application.Decks.Interfaces;
 using FluentValidation;
 
 namespace FlashCards.Application.Decks.Validators;

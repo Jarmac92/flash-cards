@@ -8,6 +8,19 @@ namespace FlashCards.Infrastructure.Tests.Persistence.Repositories;
 
 public class DeckCardRepositoryTests
 {
+    private static DeckCard ValidDeckCard(
+        Guid? deckId = null,
+        Guid? cardId = null,
+        CardDifficulty difficulty = CardDifficulty.Easy,
+        int position = 0
+    ) => new()
+    {
+        DeckId = deckId ?? Guid.NewGuid(),
+        CardId = cardId ?? Guid.NewGuid(),
+        Difficulty = difficulty,
+        Position = position
+    };
+
     [Fact]
     public async Task Should_Add_Deck_Cards()
     {
@@ -16,20 +29,8 @@ public class DeckCardRepositoryTests
 
         var deckCards = new[]
         {
-            new DeckCard
-            {
-                CardId = cardId,
-                DeckId = Guid.NewGuid(),
-                Difficulty = CardDifficulty.Easy,
-                Position = 0
-            },
-            new DeckCard
-            {
-                CardId = cardId,
-                DeckId = Guid.NewGuid(),
-                Difficulty = CardDifficulty.Medium,
-                Position = 1
-            }
+            ValidDeckCard(cardId: cardId),
+            ValidDeckCard(cardId: cardId)
         };
 
         await using (var db = await factory.CreateContextAsync())
@@ -56,26 +57,24 @@ public class DeckCardRepositoryTests
     }
 
     [Fact]
-    public async Task Should_Return_Null_If_Not_Found_On_Edit()
+    public async Task Should_Return_Null_If_Any_DeckCard_Not_Found_On_Edit_With_DeckId()
     {
         await using var factory = new SqliteTestDbFactory();
 
-        var deckCard = new DeckCard
+        var deckId = Guid.NewGuid();
+
+        var deckCards = new[]
         {
-            CardId = Guid.NewGuid(),
-            DeckId = Guid.NewGuid(),
-            Difficulty = CardDifficulty.Easy,
-            Position = 0
+            ValidDeckCard(deckId),
+            ValidDeckCard(deckId)
         };
 
-        await using (var db = await factory.CreateContextAsync())
-        {
-            var repository = new DeckCardRepository(db);
+        await using var db = await factory.CreateContextAsync();
+        var repository = new DeckCardRepository(db);
 
-            var editDeckCard = await repository.EditDeckCardAsync(deckCard, CancellationToken.None);
+        var result = await repository.EditDeckCardsAsync(deckId, deckCards, CancellationToken.None);
 
-            Assert.Null(editDeckCard);
-        }
+        Assert.Null(result);
     }
 
     [Fact]
@@ -83,64 +82,129 @@ public class DeckCardRepositoryTests
     {
         await using var factory = new SqliteTestDbFactory();
 
-        var deckCard = new DeckCard
-        {
-            CardId = Guid.NewGuid(),
-            DeckId = Guid.NewGuid(),
-            Difficulty = CardDifficulty.Easy,
-            Position = 0
-        };
+        var deckId = Guid.NewGuid();
+
+        var deckCard1 = ValidDeckCard(deckId: deckId, position: 0);
+        var deckCard2 = ValidDeckCard(deckId: deckId, position: 1);
 
         await using (var db = await factory.CreateContextAsync())
         {
-            await db.DeckCards.AddAsync(deckCard);
-
+            await db.DeckCards.AddRangeAsync(deckCard1, deckCard2);
             await db.SaveChangesAsync();
         }
+
+        var updates = new[]
+        {
+            ValidDeckCard(deckId: deckId, cardId: deckCard1.CardId, difficulty: CardDifficulty.Medium, position: 10),
+            ValidDeckCard(deckId: deckId, cardId: deckCard2.CardId, difficulty: CardDifficulty.Hard, position: 20)
+        };
 
         await using (var db = await factory.CreateContextAsync())
         {
             var repository = new DeckCardRepository(db);
 
-            deckCard.Difficulty = CardDifficulty.Medium;
-            deckCard.Position = 1;
-
-            await repository.EditDeckCardAsync(deckCard, CancellationToken.None);
+            var result = await repository.EditDeckCardsAsync(deckId, updates, CancellationToken.None);
 
             await db.SaveChangesAsync();
+
+            Assert.NotNull(result);
+            Assert.Equal(2, result.Length);
         }
 
         await using (var db = await factory.CreateContextAsync())
         {
-            var editCard = await db.DeckCards.FirstOrDefaultAsync(x => x.CardId == deckCard.CardId);
+            var dbDeckCards = await db.DeckCards
+                .Where(dc => dc.DeckId == deckId)
+                .OrderBy(dc => dc.Position)
+                .ToArrayAsync();
 
-            Assert.NotNull(editCard);
-            Assert.Equal(CardDifficulty.Medium, editCard.Difficulty);
-            Assert.Equal(1, editCard.Position);
+            Assert.Equal(CardDifficulty.Medium, dbDeckCards[0].Difficulty);
+            Assert.Equal(10, dbDeckCards[0].Position);
+
+            Assert.Equal(CardDifficulty.Hard, dbDeckCards[1].Difficulty);
+            Assert.Equal(20, dbDeckCards[1].Position);
         }
     }
 
     [Fact]
-    public async Task Should_Return_False_If_Not_Found_On_Delete()
+    public async Task Should_Return_Null_If_Any_DeckCard_Not_Found_On_Edit()
     {
         await using var factory = new SqliteTestDbFactory();
 
-        var deckCard = new DeckCard
+        var deckCards = new[]
         {
-            CardId = Guid.NewGuid(),
-            DeckId = Guid.NewGuid(),
-            Difficulty = CardDifficulty.Easy,
-            Position = 0
+            ValidDeckCard(),
+            ValidDeckCard()
+        };
+
+        await using var db = await factory.CreateContextAsync();
+        var repository = new DeckCardRepository(db);
+
+        var result = await repository.EditDeckCardsAsync(deckCards, CancellationToken.None);
+
+        Assert.Null(result);
+    }
+
+    [Fact]
+    public async Task Should_Edit_DeckCards_Across_Decks()
+    {
+        await using var factory = new SqliteTestDbFactory();
+
+        var cardId = Guid.NewGuid();
+
+        var deckCard1 = ValidDeckCard(cardId: cardId, difficulty: CardDifficulty.Easy);
+        var deckCard2 = ValidDeckCard(cardId: cardId, difficulty: CardDifficulty.Hard);
+
+        await using (var db = await factory.CreateContextAsync())
+        {
+            await db.DeckCards.AddRangeAsync(deckCard1, deckCard2);
+            await db.SaveChangesAsync();
+        }
+
+        var updates = new[]
+        {
+            ValidDeckCard(deckId: deckCard1.DeckId, cardId: deckCard1.CardId, difficulty: CardDifficulty.Medium),
+            ValidDeckCard(deckId: deckCard2.DeckId, cardId: deckCard2.CardId, difficulty: CardDifficulty.Easy)
         };
 
         await using (var db = await factory.CreateContextAsync())
         {
             var repository = new DeckCardRepository(db);
 
-            var deleteDeckCard = await repository.DeleteDeckCardAsync(deckCard.DeckId, deckCard.CardId, CancellationToken.None);
+            var result = await repository.EditDeckCardsAsync(updates, CancellationToken.None);
 
-            Assert.False(deleteDeckCard);
+            await db.SaveChangesAsync();
+
+            Assert.NotNull(result);
+            Assert.Equal(2, result.Length);
         }
+
+        await using (var db = await factory.CreateContextAsync())
+        {
+            var dbDeckCard = await db.DeckCards.Where(dc => dc.DeckId == deckCard1.DeckId && dc.CardId == deckCard1.CardId).FirstOrDefaultAsync();
+            var dbDeckCard2 = await db.DeckCards.Where(dc => dc.DeckId == deckCard2.DeckId && dc.CardId == deckCard2.CardId).FirstOrDefaultAsync();
+
+            Assert.NotNull(dbDeckCard);
+            Assert.Equal(CardDifficulty.Medium, dbDeckCard.Difficulty);
+            Assert.NotNull(dbDeckCard2);
+            Assert.Equal(CardDifficulty.Easy, dbDeckCard2.Difficulty);
+        }
+    }
+
+    [Fact]
+    public async Task Should_Return_False_If_Any_DeckCard_Not_Found_On_Delete()
+    {
+        await using var factory = new SqliteTestDbFactory();
+
+        var deckId = Guid.NewGuid();
+        var cardIds = new[] { Guid.NewGuid(), Guid.NewGuid() };
+
+        await using var db = await factory.CreateContextAsync();
+        var repository = new DeckCardRepository(db);
+
+        var result = await repository.DeleteDeckCardsAsync(deckId, cardIds, CancellationToken.None);
+
+        Assert.False(result);
     }
 
     [Fact]
@@ -148,18 +212,14 @@ public class DeckCardRepositoryTests
     {
         await using var factory = new SqliteTestDbFactory();
 
-        var deckCard = new DeckCard
-        {
-            CardId = Guid.NewGuid(),
-            DeckId = Guid.NewGuid(),
-            Difficulty = CardDifficulty.Easy,
-            Position = 0
-        };
+        var deckId = Guid.NewGuid();
+
+        var deckCard1 = ValidDeckCard(deckId: deckId);
+        var deckCard2 = ValidDeckCard(deckId: deckId);
 
         await using (var db = await factory.CreateContextAsync())
         {
-            await db.DeckCards.AddAsync(deckCard);
-
+            await db.DeckCards.AddRangeAsync(deckCard1, deckCard2);
             await db.SaveChangesAsync();
         }
 
@@ -167,11 +227,23 @@ public class DeckCardRepositoryTests
         {
             var repository = new DeckCardRepository(db);
 
-            var deleteDeckCard = await repository.DeleteDeckCardAsync(deckCard.DeckId, deckCard.CardId, CancellationToken.None);
+            var result = await repository.DeleteDeckCardsAsync(
+                deckId,
+                [deckCard1.CardId, deckCard2.CardId],
+                CancellationToken.None);
 
             await db.SaveChangesAsync();
 
-            Assert.True(deleteDeckCard);
+            Assert.True(result);
+        }
+
+        await using (var db = await factory.CreateContextAsync())
+        {
+            var remaining = await db.DeckCards
+                .Where(dc => dc.DeckId == deckId)
+                .ToArrayAsync();
+
+            Assert.Empty(remaining);
         }
     }
 

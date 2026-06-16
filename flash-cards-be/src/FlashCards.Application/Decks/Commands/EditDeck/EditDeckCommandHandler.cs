@@ -47,6 +47,7 @@ public class EditDeckCommandHandler
         return new DeckSyncDto
         {
             Deck = deck,
+            DeckCards = [],
             Sequence = change.Sequence
         };
     }

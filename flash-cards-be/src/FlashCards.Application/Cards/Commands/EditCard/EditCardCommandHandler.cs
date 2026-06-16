@@ -56,18 +56,14 @@ public class EditCardCommandHandler
 
         if (request.DeckCards.Length > 0)
         {
-            var deckCardResults = await Task.WhenAll(
-                request.DeckCards.Select(deckCard =>
-                    _deckCardRepository.EditDeckCardAsync(deckCard, ct)));
+            var editedDeckCards = await _deckCardRepository.EditDeckCardsAsync(request.DeckCards, ct);
 
-            if (deckCardResults.Any(x => x is null))
+            if (editedDeckCards is null || editedDeckCards.Length != request.DeckCards.Length)
             {
                 return null;
             }
 
-            deckCards = deckCardResults
-                .Cast<DeckCard>()
-                .ToArray();
+            deckCards = editedDeckCards;
         }
 
         SyncChange change = new()

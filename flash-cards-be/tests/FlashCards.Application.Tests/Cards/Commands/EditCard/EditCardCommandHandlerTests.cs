@@ -63,10 +63,12 @@ public class EditCardCommandHandlerTests
             .ReturnsAsync(block);
 
         _deckCardRepository
-            .Setup(x => x.EditDeckCardAsync(
-                It.Is<DeckCard>(dc => dc == deckCard),
+            .Setup(x => x.EditDeckCardsAsync(
+                It.Is<DeckCard[]>(deckCards =>
+                    deckCards.Length == 1 &&
+                    deckCards[0] == deckCard),
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(deckCard);
+            .ReturnsAsync([deckCard]);
 
         var sequence = 10L;
 
@@ -155,8 +157,8 @@ public class EditCardCommandHandlerTests
         var result = await Handler.Handle(command, CancellationToken.None);
 
         _deckCardRepository.Verify(
-            x => x.EditDeckCardAsync(
-                It.IsAny<DeckCard>(),
+            x => x.EditDeckCardsAsync(
+                It.IsAny<DeckCard[]>(),
                 It.IsAny<CancellationToken>()),
             Times.Never);
 
@@ -329,10 +331,12 @@ public class EditCardCommandHandlerTests
             .ReturnsAsync(block);
 
         _deckCardRepository
-            .Setup(x => x.EditDeckCardAsync(
-                It.Is<DeckCard>(dc => dc == deckCard),
+            .Setup(x => x.EditDeckCardsAsync(
+                It.Is<DeckCard[]>(deckCards =>
+                    deckCards.Length == 1 &&
+                    deckCards[0] == deckCard),
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync((DeckCard?)null);
+            .ReturnsAsync((DeckCard[]?)null);
 
         var command = new EditCardCommand(card, [block], [deckCard]);
 

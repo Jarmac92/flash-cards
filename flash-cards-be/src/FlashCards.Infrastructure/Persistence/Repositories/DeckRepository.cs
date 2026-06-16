@@ -43,6 +43,20 @@ public class DeckRepository : IDeckRepository
         return dbDeck;
     }
 
+    public async Task<Deck?> EditDeckAsync(Guid deckId, CancellationToken ct)
+    {
+        var dbDeck = await _db.Decks.FirstOrDefaultAsync(c => c.Id == deckId && c.DeletedAt == null, ct);
+
+        if (dbDeck is null)
+        {
+            return null;
+        }
+
+        dbDeck.UpdatedAt = DateTimeOffset.UtcNow;
+
+        return dbDeck;
+    }
+
     public async Task<Deck?> DeleteDeckAsync(Guid id, CancellationToken ct)
     {
         var dbDeck = await _db.Decks.FirstOrDefaultAsync(c => c.Id == id && c.DeletedAt == null, ct);
