@@ -12,7 +12,7 @@ import { of, firstValueFrom, throwError, Subject } from 'rxjs';
 import { errorInterceptor } from '../interceptors';
 import { HttpService } from './http.service';
 import { DbService } from './db.service';
-import { OfflineRequest, SyncChangeDto, SyncChangeMapper } from '../models';
+import { OfflineRequest, SyncChangeDto } from '../models';
 import { Mock } from 'vitest';
 
 describe('SyncService', () => {

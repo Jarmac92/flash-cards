@@ -18,7 +18,7 @@ export interface DeckDto {
     deletedAt: string | null;
 }
 
-export const CardDeckMapper = {
+export const DeckMapper = {
     fromDto(dto: DeckDto) : Deck {
         return {
             ...dto,
