@@ -1,8 +1,8 @@
-import { Injectable } from '@angular/core';
-import { BehaviorSubject, forkJoin, map, Observable, of, switchMap, tap } from 'rxjs';
-import { Deck, DeckCard, DeckMapper, DeckSync } from '../../core/models';
-import { DeckCardService } from './deck-card.service';
-import { DbService, HttpService, SyncService } from '../../core/services';
+import { Injectable } from "@angular/core";
+import { BehaviorSubject, Observable, tap, map, switchMap, forkJoin, of } from "rxjs";
+import { Deck, DeckSync, DeckMapper, DeckCard } from "../../../core/models";
+import { SyncService, DbService, HttpService } from "../../../core/services";
+import { DeckCardService } from "./deck-card.service";
 
 @Injectable({
   providedIn: 'root',

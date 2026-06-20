@@ -1,25 +1,11 @@
-import { TestBed } from '@angular/core/testing';
-import { CardService } from './card.service';
-import { DbService, HttpService, SyncService } from '../../../core/services';
-import { firstValueFrom, of } from 'rxjs';
-import {
-  createMockDbService,
-  createMockHttpService,
-  createMockSyncService,
-} from '../../../../test/mocks';
-import {
-  mockBlocks,
-  mockCard,
-  mockCardDto,
-  mockCardRequest,
-  mockCardRequestEmptyDeckCards,
-  mockDeckCard1,
-} from '../../../../test/data';
-import { createMockDeckCardService } from '../../../../test/mocks/deck-card.service.mock';
-import { DeckCardService } from '../../deck-management/deck-card.service';
-import { mockCardSync, mockCardSyncs } from '../../../../test/data/card-sync';
-import { createCard } from '../../../../test/factories';
-import { mockPullCardsRequest } from '../../../../test/data/pull-cards-request';
+import { TestBed } from "@angular/core/testing";
+import { of, firstValueFrom } from "rxjs";
+import { mockCard, mockBlocks, mockCardSyncs, mockPullCardsRequest, mockCardDto, mockCardSync, mockCardRequest, mockCardRequestEmptyDeckCards, mockDeckCard1 } from "../../../../test/data";
+import { createCard } from "../../../../test/factories";
+import { createMockSyncService, createMockDbService, createMockHttpService, createMockDeckCardService } from "../../../../test/mocks";
+import { DbService, HttpService, SyncService } from "../../../core/services";
+import { DeckCardService } from "../../deck-management/services/deck-card.service";
+import { CardService } from "./card.service";
 
 describe('CardService', () => {
   let service: CardService;

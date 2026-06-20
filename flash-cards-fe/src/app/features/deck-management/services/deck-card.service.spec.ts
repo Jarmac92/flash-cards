@@ -1,10 +1,9 @@
 import { TestBed } from '@angular/core/testing';
-
+import { of, firstValueFrom } from 'rxjs';
+import { mockDeckCard1 } from '../../../../test/data';
+import { createMockSyncService, createMockDbService } from '../../../../test/mocks';
+import { DbService, SyncService } from '../../../core/services';
 import { DeckCardService } from './deck-card.service';
-import { createMockDbService, createMockSyncService } from '../../../test/mocks';
-import { DbService, SyncService } from '../../core/services';
-import { firstValueFrom, of } from 'rxjs';
-import { mockDeckCard1 } from '../../../test/data';
 
 describe('DeckCardService', () => {
   let service: DeckCardService;

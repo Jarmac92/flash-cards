@@ -1,13 +1,12 @@
-import { TestBed } from '@angular/core/testing';
-import { DeckService } from './deck.service';
-import { createMockDbService, createMockHttpService, createMockSyncService } from '../../../test/mocks';
-import { createMockDeckCardService } from '../../../test/mocks/deck-card.service.mock';
-import { DbService, HttpService, SyncService } from '../../core/services';
-import { DeckCardService } from './deck-card.service';
-import { firstValueFrom, of } from 'rxjs';
-import { mockDeck, mockDeckSync, mockDeckSyncs } from '../../../test/data';
-import { mockPullDecksRequest } from '../../../test/data/pull-decks-request';
-import { createDeck } from '../../../test/factories';
+import { TestBed } from "@angular/core/testing";
+import { of, firstValueFrom } from "rxjs";
+import { mockDeck, mockDeckSyncs, mockDeckSync } from "../../../../test/data";
+import { mockPullDecksRequest } from "../../../../test/data/pull-decks-request";
+import { createDeck } from "../../../../test/factories";
+import { createMockSyncService, createMockDbService, createMockHttpService, createMockDeckCardService } from "../../../../test/mocks";
+import { DbService, HttpService, SyncService } from "../../../core/services";
+import { DeckCardService } from "./deck-card.service";
+import { DeckService } from "./deck.service";
 
 describe('DeckService', () => {
   let service: DeckService;
