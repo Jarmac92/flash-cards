@@ -57,21 +57,24 @@ public class DeckRepository : IDeckRepository
         return dbDeck;
     }
 
-    public async Task<Deck?> DeleteDeckAsync(Guid id, CancellationToken ct)
+    public async Task<IReadOnlyList<Deck>> DeleteDecksAsync(Guid[] ids, CancellationToken ct)
     {
-        var dbDeck = await _db.Decks.FirstOrDefaultAsync(c => c.Id == id && c.DeletedAt == null, ct);
+        var dbDecks = await _db.Decks.Where(c => ids.Contains(c.Id) && c.DeletedAt == null).ToListAsync(ct);
 
-        if (dbDeck is null)
+        if (dbDecks.Count == 0)
         {
-            return null;
+            return [];
         }
 
         var now = DateTimeOffset.UtcNow;
 
-        dbDeck.DeletedAt = now;
-        dbDeck.UpdatedAt = now;
+        foreach(var deck in dbDecks)
+        {
+            deck.UpdatedAt = now;
+            deck.DeletedAt = now;
+        }
 
-        return dbDeck;
+        return dbDecks;
     }
 
     public async Task<Deck?> GetDeckAsync(Guid id, CancellationToken ct)

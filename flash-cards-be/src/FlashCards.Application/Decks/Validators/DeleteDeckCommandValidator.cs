@@ -6,7 +6,7 @@ public class DeleteDeckCommandValidator : AbstractValidator<DeleteDeckCommand>
 {
     public DeleteDeckCommandValidator()
     {
-        RuleFor(x => x.Id)
+        RuleForEach(x => x.Ids)
             .NotEmpty();
     }
 }

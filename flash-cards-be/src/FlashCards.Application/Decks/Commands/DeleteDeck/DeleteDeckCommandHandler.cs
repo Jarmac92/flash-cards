@@ -6,7 +6,7 @@ using FlashCards.Domain.Enums;
 using MediatR;
 
 public class DeleteDeckCommandHandler
-    : IRequestHandler<DeleteDeckCommand, DeckSyncDto?>
+    : IRequestHandler<DeleteDeckCommand, IReadOnlyList<DeckSyncDto>>
 {
     private readonly IDeckRepository _deckRepository;
     private readonly ISyncRepository _syncRepository;
@@ -23,32 +23,39 @@ public class DeleteDeckCommandHandler
         _unitOfWork = unitOfWork;
     }
 
-    public async Task<DeckSyncDto?> Handle(DeleteDeckCommand request, CancellationToken ct)
+    public async Task<IReadOnlyList<DeckSyncDto>> Handle(DeleteDeckCommand request, CancellationToken ct)
     {
-        var deck = await _deckRepository.DeleteDeckAsync(request.Id, ct);
+        var decks = await _deckRepository.DeleteDecksAsync(request.Ids, ct);
 
-        if (deck is null)
+        if (decks.Count == 0)
         {
-            return null;
+            return [];
         }
 
-        SyncChange change = new()
+        var deletedIds = decks.Select(c => c.Id).ToArray();
+
+        var now = DateTimeOffset.UtcNow;
+
+        var changes = decks.Select(deck => new SyncChange
         {
             EntityId = deck.Id,
             EntityType = EntityType.Deck,
             Operation = Operation.Delete,
-            ChangedAt = DateTimeOffset.UtcNow
-        };
+            ChangedAt = now
+        }).ToList();
 
-        await _syncRepository.AddSyncChangeAsync(change, ct);
+        foreach (var change in changes)
+        {
+            await _syncRepository.AddSyncChangeAsync(change, ct);
+        }
 
         await _unitOfWork.SaveChangesAsync(ct);
 
-        return new DeckSyncDto
+        return decks.Select(deck => new DeckSyncDto
         {
             Deck = deck,
             DeckCards = [],
-            Sequence = change.Sequence
-        };;
+            Sequence = changes.Single(c => c.EntityId == deck.Id).Sequence
+        }).ToList();
     }
 }

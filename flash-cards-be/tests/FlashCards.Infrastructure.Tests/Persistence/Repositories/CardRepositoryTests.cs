@@ -122,7 +122,6 @@ public class CardRepositoryTests
         await using (var db = await factory.CreateContextAsync())
         {
             await db.Cards.AddAsync(card);
-
             await db.SaveChangesAsync();
         }
 
@@ -130,9 +129,11 @@ public class CardRepositoryTests
         {
             var repository = new CardRepository(db);
 
-            var deleteCard = await repository.DeleteCardAsync(card.Id, CancellationToken.None);
+            var deletedCards = await repository.DeleteCardsAsync([card.Id], CancellationToken.None);
 
-            Assert.NotNull(deleteCard);
+            Assert.Single(deletedCards);
+            Assert.Equal(card.Id, deletedCards[0].Id);
+            Assert.NotNull(deletedCards[0].DeletedAt);
 
             await db.SaveChangesAsync();
         }
@@ -144,6 +145,55 @@ public class CardRepositoryTests
             Assert.NotNull(dbCard);
             Assert.NotNull(dbCard.DeletedAt);
             Assert.True(dbCard.DeletedAt <= DateTimeOffset.UtcNow);
+            Assert.Equal(dbCard.DeletedAt, dbCard.UpdatedAt);
+        }
+    }
+
+    [Fact]
+    public async Task Should_Set_Date_On_Delete_For_Multiple_Cards()
+    {
+        await using var factory = new SqliteTestDbFactory();
+
+        var now = DateTimeOffset.UtcNow;
+
+        var card1 = new FlashCard
+        {
+            Id = Guid.NewGuid(),
+            Name = "Card 1",
+            CreatedAt = now,
+            UpdatedAt = now
+        };
+
+        var card2 = new FlashCard
+        {
+            Id = Guid.NewGuid(),
+            Name = "Card 2",
+            CreatedAt = now,
+            UpdatedAt = now
+        };
+
+        await using (var db = await factory.CreateContextAsync())
+        {
+            await db.Cards.AddRangeAsync(card1, card2);
+            await db.SaveChangesAsync();
+        }
+
+        await using (var db = await factory.CreateContextAsync())
+        {
+            var repository = new CardRepository(db);
+
+            var deletedCards = await repository.DeleteCardsAsync(
+                [card1.Id, card2.Id],
+                CancellationToken.None);
+
+            Assert.Equal(2, deletedCards.Count);
+            Assert.All(deletedCards, card =>
+            {
+                Assert.NotNull(card.DeletedAt);
+                Assert.Equal(card.DeletedAt, card.UpdatedAt);
+            });
+
+            await db.SaveChangesAsync();
         }
     }
 
@@ -180,16 +230,16 @@ public class CardRepositoryTests
     }
 
     [Fact]
-    public async Task Should_Return_Null_If_Not_Found_On_Delete()
+    public async Task Should_Return_Empty_If_Not_Found_On_Delete()
     {
         await using var factory = new SqliteTestDbFactory();
 
         await using var db = await factory.CreateContextAsync();
         var repository = new CardRepository(db);
 
-        var result = await repository.DeleteCardAsync(Guid.NewGuid(), CancellationToken.None);
+        var result = await repository.DeleteCardsAsync([Guid.NewGuid()], CancellationToken.None);
 
-        Assert.Null(result);
+        Assert.Empty(result);
     }
 
     [Fact]

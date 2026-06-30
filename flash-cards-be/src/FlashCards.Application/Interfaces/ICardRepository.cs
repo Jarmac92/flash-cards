@@ -6,7 +6,7 @@ public interface ICardRepository
 {
     Task<FlashCard> AddCardAsync(FlashCard card, CancellationToken ct);
     Task<FlashCard?> EditCardAsync(FlashCard card, CancellationToken ct);
-    Task<FlashCard?> DeleteCardAsync(Guid id, CancellationToken ct);
+    Task<IReadOnlyList<FlashCard>> DeleteCardsAsync(Guid[] ids, CancellationToken ct);
     Task<FlashCard?> GetCardAsync(Guid id, CancellationToken ct);
     Task<IReadOnlyList<FlashCard>> GetCardsAsync(Guid[] ids, CancellationToken ct);
 }

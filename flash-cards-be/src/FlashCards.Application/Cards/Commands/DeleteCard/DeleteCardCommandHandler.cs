@@ -6,7 +6,7 @@ using FlashCards.Domain.Enums;
 using MediatR;
 
 public class DeleteCardCommandHandler
-    : IRequestHandler<DeleteCardCommand, CardSyncDto?>
+    : IRequestHandler<DeleteCardCommand, IReadOnlyList<CardSyncDto>>
 {
     private readonly ICardRepository _cardRepository;
     private readonly ICardBlockRepository _blockRepository;
@@ -29,36 +29,43 @@ public class DeleteCardCommandHandler
         _unitOfWork = unitOfWork;
     }
 
-    public async Task<CardSyncDto?> Handle(DeleteCardCommand request, CancellationToken ct)
+    public async Task<IReadOnlyList<CardSyncDto>> Handle(DeleteCardCommand request, CancellationToken ct)
     {
-        var card = await _cardRepository.DeleteCardAsync(request.Id, ct);
+        var cards = await _cardRepository.DeleteCardsAsync(request.Ids, ct);
 
-        if (card is null)
+        if (cards.Count == 0)
         {
-            return null;
+            return [];
         }
 
-        var blocks = await _blockRepository.GetCardBlocksByCardAsync(request.Id, ct);
-        var deckCards = await _deckCardRepository.GetDeckCardsAsync([], [request.Id], ct);
+        var deletedIds = cards.Select(c => c.Id).ToArray();
 
-        SyncChange change = new()
+        var blocks = await _blockRepository.GetCardBlocksAsync(deletedIds, ct);
+        var deckCards = await _deckCardRepository.GetDeckCardsAsync([], deletedIds, ct);
+
+        var now = DateTimeOffset.UtcNow;
+
+        var changes = cards.Select(card => new SyncChange
         {
             EntityId = card.Id,
             EntityType = EntityType.FlashCard,
             Operation = Operation.Delete,
-            ChangedAt = DateTimeOffset.UtcNow
-        };
+            ChangedAt = now
+        }).ToList();
 
-        await _syncRepository.AddSyncChangeAsync(change, ct);
+        foreach (var change in changes)
+        {
+            await _syncRepository.AddSyncChangeAsync(change, ct);
+        }
 
         await _unitOfWork.SaveChangesAsync(ct);
 
-        return new CardSyncDto
+        return cards.Select(card => new CardSyncDto
         {
             Card = card,
-            Blocks = [.. blocks],
-            DeckCards = [.. deckCards],
-            Sequence = change.Sequence
-        };;
+            Blocks = [.. blocks.Where(b => b.CardId == card.Id)],
+            DeckCards = [.. deckCards.Where(dc => dc.CardId == card.Id)],
+            Sequence = changes.Single(c => c.EntityId == card.Id).Sequence
+        }).ToList();
     }
 }

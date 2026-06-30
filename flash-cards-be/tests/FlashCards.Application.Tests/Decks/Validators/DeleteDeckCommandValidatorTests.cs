@@ -16,17 +16,17 @@ public class DeleteDeckCommandValidatorTests
     [Fact]
     public void Rejects_Empty_Id()
     {
-        var model = new DeleteDeckCommand(Guid.Empty);
+        var model = new DeleteDeckCommand([Guid.Empty]);
 
         var result = _validator.TestValidate(model);
 
-        result.ShouldHaveValidationErrorFor(x => x.Id);
+        result.ShouldHaveValidationErrorFor("Ids[0]");
     }
 
     [Fact]
     public void Allows_Valid_Id()
     {
-        var model = new DeleteDeckCommand(Guid.NewGuid());
+        var model = new DeleteDeckCommand([Guid.NewGuid()]);
 
         var result = _validator.TestValidate(model);
 

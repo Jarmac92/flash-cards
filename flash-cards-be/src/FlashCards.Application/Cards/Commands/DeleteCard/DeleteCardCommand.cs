@@ -3,4 +3,4 @@ using MediatR;
 
 namespace FlashCards.Application.Cards.Commands.DeleteCard;
 
-public record DeleteCardCommand(Guid Id): IRequest<CardSyncDto?>;
+public record DeleteCardCommand(Guid[] Ids): IRequest<IReadOnlyList<CardSyncDto>>;

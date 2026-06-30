@@ -42,21 +42,24 @@ public class CardRepository : ICardRepository
         return dbCard;
     }
 
-    public async Task<FlashCard?> DeleteCardAsync(Guid id, CancellationToken ct)
+    public async Task<IReadOnlyList<FlashCard>> DeleteCardsAsync(Guid[] ids, CancellationToken ct)
     {
-        var dbCard = await _db.Cards.FirstOrDefaultAsync(c => c.Id == id && c.DeletedAt == null, ct);
+        var dbCards = await _db.Cards.Where(c => ids.Contains(c.Id) && c.DeletedAt == null).ToListAsync(ct);
 
-        if (dbCard is null)
+        if (dbCards.Count == 0)
         {
-            return null;
+            return [];
         }
 
         var now = DateTimeOffset.UtcNow;
 
-        dbCard.DeletedAt = now;
-        dbCard.UpdatedAt = now;
+        foreach(var card in dbCards)
+        {
+            card.UpdatedAt = now;
+            card.DeletedAt = now;
+        }
 
-        return dbCard;
+        return dbCards;
     }
 
     public async Task<FlashCard?> GetCardAsync(Guid id, CancellationToken ct)

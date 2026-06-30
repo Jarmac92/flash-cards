@@ -155,9 +155,11 @@ public class DeckRepositoryTests
         {
             var repository = new DeckRepository(db);
 
-            var deleteDeck = await repository.DeleteDeckAsync(deck.Id, CancellationToken.None);
+            var deletedDecks = await repository.DeleteDecksAsync([deck.Id], CancellationToken.None);
 
-            Assert.NotNull(deleteDeck);
+            Assert.Single(deletedDecks);
+            Assert.Equal(deck.Id, deletedDecks[0].Id);
+            Assert.NotNull(deletedDecks[0].DeletedAt);
 
             await db.SaveChangesAsync();
         }
@@ -169,6 +171,47 @@ public class DeckRepositoryTests
             Assert.NotNull(dbDeck);
             Assert.NotNull(dbDeck.DeletedAt);
             Assert.True(dbDeck.DeletedAt <= DateTimeOffset.UtcNow);
+            Assert.Equal(dbDeck.DeletedAt, dbDeck.UpdatedAt);
+        }
+    }
+
+    [Fact]
+    public async Task Should_Set_Date_On_Delete_For_Multiple_Cards()
+    {
+        await using var factory = new SqliteTestDbFactory();
+
+        var now = DateTimeOffset.UtcNow;
+
+        var deck1 = ValidDeck();
+        deck1.CreatedAt = now;
+        deck1.UpdatedAt = now;
+
+        var deck2 = ValidDeck();
+        deck2.CreatedAt = now;
+        deck2.UpdatedAt = now;
+
+        await using (var db = await factory.CreateContextAsync())
+        {
+            await db.Decks.AddRangeAsync(deck1, deck2);
+            await db.SaveChangesAsync();
+        }
+
+        await using (var db = await factory.CreateContextAsync())
+        {
+            var repository = new DeckRepository(db);
+
+            var deletedDecks = await repository.DeleteDecksAsync(
+                [deck1.Id, deck2.Id],
+                CancellationToken.None);
+
+            Assert.Equal(2, deletedDecks.Count);
+            Assert.All(deletedDecks, deck =>
+            {
+                Assert.NotNull(deck.DeletedAt);
+                Assert.Equal(deck.DeletedAt, deck.UpdatedAt);
+            });
+
+            await db.SaveChangesAsync();
         }
     }
 
@@ -201,16 +244,16 @@ public class DeckRepositoryTests
     }
 
     [Fact]
-    public async Task Should_Return_Null_If_Not_Found_On_Delete()
+    public async Task Should_Return_Empty_If_Not_Found_On_Delete()
     {
         await using var factory = new SqliteTestDbFactory();
 
         await using var db = await factory.CreateContextAsync();
         var repository = new DeckRepository(db);
 
-        var result = await repository.DeleteDeckAsync(Guid.NewGuid(), CancellationToken.None);
+        var result = await repository.DeleteDecksAsync([Guid.NewGuid()], CancellationToken.None);
 
-        Assert.Null(result);
+        Assert.Empty(result);
     }
 
     [Fact]

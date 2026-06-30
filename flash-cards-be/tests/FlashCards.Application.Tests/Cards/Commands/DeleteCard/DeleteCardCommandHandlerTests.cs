@@ -51,16 +51,20 @@ public class DeleteCardCommandHandlerTests
         };
 
         _cardRepository
-            .Setup(x => x.DeleteCardAsync(
-                It.Is<Guid>(c => c == cardId),
-                It.IsAny<CancellationToken>()))
-            .ReturnsAsync(card);
+        .Setup(x => x.DeleteCardsAsync(
+            It.Is<Guid[]>(ids =>
+                ids.Length == 1 &&
+                ids[0] == cardId),
+            It.IsAny<CancellationToken>()))
+        .ReturnsAsync([card]);
 
         _blockRepository
-            .Setup(x => x.GetCardBlocksByCardAsync(
-                It.Is<Guid>(b => b == cardId),
-                It.IsAny<CancellationToken>()))
-            .ReturnsAsync([block]);
+        .Setup(x => x.GetCardBlocksAsync(
+            It.Is<Guid[]>(ids =>
+                ids.Length == 1 &&
+                ids[0] == cardId),
+            It.IsAny<CancellationToken>()))
+        .ReturnsAsync([block]);
 
         _deckCardRepository
             .Setup(x => x.GetDeckCardsAsync(
@@ -84,7 +88,7 @@ public class DeleteCardCommandHandlerTests
             })
             .Returns(Task.CompletedTask);
 
-        var command = new DeleteCardCommand(card.Id);
+        var command = new DeleteCardCommand([cardId]);
 
         var result = await Handler.Handle(command, CancellationToken.None);
 
@@ -92,32 +96,39 @@ public class DeleteCardCommandHandlerTests
             x => x.SaveChangesAsync(It.IsAny<CancellationToken>()),
             Times.Once);
 
-        Assert.NotNull(result);
-        Assert.Equal(card, result.Card);
-        Assert.Single(result.Blocks);
-        Assert.Equal(block, result.Blocks[0]);
-        Assert.Single(result.DeckCards);
-        Assert.Equal(deckCard, result.DeckCards[0]);
-        Assert.Equal(10, result.Sequence);
+        Assert.Single(result);
+
+        var deletedCard = result[0];
+
+        Assert.Equal(card, deletedCard.Card);
+        Assert.Single(deletedCard.Blocks);
+        Assert.Equal(block, deletedCard.Blocks[0]);
+        Assert.Single(deletedCard.DeckCards);
+        Assert.Equal(deckCard, deletedCard.DeckCards[0]);
+        Assert.Equal(sequence, deletedCard.Sequence);
     }
 
     [Fact]
-    public async Task Should_Return_Null_If_Card_Not_Found()
+    public async Task Should_Return_Empty_If_Card_Not_Found()
     {
         var cardId = Guid.NewGuid();
 
         _cardRepository
-            .Setup(x => x.DeleteCardAsync(
-                cardId,
+            .Setup(x => x.DeleteCardsAsync(
+                It.Is<Guid[]>(ids =>
+                    ids.Length == 1 &&
+                    ids[0] == cardId),
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync((FlashCard?)null);
+            .ReturnsAsync([]);
 
-        var result = await Handler.Handle(new DeleteCardCommand(cardId), CancellationToken.None);
+        var result = await Handler.Handle(new DeleteCardCommand([cardId]), CancellationToken.None);
 
-        Assert.Null(result);
+        Assert.Empty(result);
 
         _blockRepository.Verify(
-            x => x.GetCardBlocksByCardAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
+            x => x.GetCardBlocksAsync(
+                It.IsAny<Guid[]>(),
+                It.IsAny<CancellationToken>()),
             Times.Never);
 
         _deckCardRepository.Verify(
@@ -127,9 +138,10 @@ public class DeleteCardCommandHandlerTests
                 It.IsAny<CancellationToken>()),
             Times.Never);
 
-        _syncRepository.Verify(x => x.AddSyncChangeAsync(
-            It.IsAny<SyncChange>(),
-            It.IsAny<CancellationToken>()),
+        _syncRepository.Verify(
+            x => x.AddSyncChangeAsync(
+                It.IsAny<SyncChange>(),
+                It.IsAny<CancellationToken>()),
             Times.Never);
 
         _unitOfWork.Verify(

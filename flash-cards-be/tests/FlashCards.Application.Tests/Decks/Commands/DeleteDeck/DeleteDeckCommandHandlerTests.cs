@@ -28,10 +28,12 @@ public class DeleteDeckCommandHandlerTests
         };
 
         _deckRepository
-            .Setup(x => x.DeleteDeckAsync(
-                It.Is<Guid>(c => c == deckId),
-                It.IsAny<CancellationToken>()))
-            .ReturnsAsync(deck);
+        .Setup(x => x.DeleteDecksAsync(
+            It.Is<Guid[]>(ids =>
+                ids.Length == 1 &&
+                ids[0] == deckId),
+            It.IsAny<CancellationToken>()))
+        .ReturnsAsync([deck]);
 
         var sequence = 10L;
 
@@ -45,7 +47,7 @@ public class DeleteDeckCommandHandlerTests
             })
             .Returns(Task.CompletedTask);
 
-        var command = new DeleteDeckCommand(deck.Id);
+        var command = new DeleteDeckCommand([deckId]);
 
         var result = await Handler.Handle(command, CancellationToken.None);
 
@@ -53,29 +55,35 @@ public class DeleteDeckCommandHandlerTests
             x => x.SaveChangesAsync(It.IsAny<CancellationToken>()),
             Times.Once);
 
-        Assert.NotNull(result);
-        Assert.Equal(deck, result.Deck);
-        Assert.Equal(10, result.Sequence);
+        Assert.Single(result);
+
+        var deletedDeck = result[0];
+
+        Assert.Equal(deck, deletedDeck.Deck);
+        Assert.Equal(sequence, deletedDeck.Sequence);
     }
 
     [Fact]
-    public async Task Should_Return_Null_If_Deck_Not_Found()
+    public async Task Should_Return_Empty_If_Deck_Not_Found()
     {
         var deckId = Guid.NewGuid();
 
         _deckRepository
-            .Setup(x => x.DeleteDeckAsync(
-                deckId,
+            .Setup(x => x.DeleteDecksAsync(
+                It.Is<Guid[]>(ids =>
+                    ids.Length == 1 &&
+                    ids[0] == deckId),
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync((Deck?)null);
+            .ReturnsAsync([]);
 
-        var result = await Handler.Handle(new DeleteDeckCommand(deckId), CancellationToken.None);
+        var result = await Handler.Handle(new DeleteDeckCommand([deckId]), CancellationToken.None);
 
-        Assert.Null(result);
+        Assert.Empty(result);
 
-        _syncRepository.Verify(x => x.AddSyncChangeAsync(
-            It.IsAny<SyncChange>(),
-            It.IsAny<CancellationToken>()),
+        _syncRepository.Verify(
+            x => x.AddSyncChangeAsync(
+                It.IsAny<SyncChange>(),
+                It.IsAny<CancellationToken>()),
             Times.Never);
 
         _unitOfWork.Verify(

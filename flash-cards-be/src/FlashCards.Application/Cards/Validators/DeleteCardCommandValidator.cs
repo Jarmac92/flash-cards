@@ -7,7 +7,7 @@ public class DeleteCardCommandValidator : AbstractValidator<DeleteCardCommand>
 {
     public DeleteCardCommandValidator()
     {
-        RuleFor(x => x.Id)
+        RuleForEach(x => x.Ids)
             .NotEmpty();
     }
 }

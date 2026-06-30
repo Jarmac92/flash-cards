@@ -3,4 +3,4 @@ using MediatR;
 
 namespace FlashCards.Application.Decks.Commands.DeleteDeck;
 
-public record DeleteDeckCommand(Guid Id): IRequest<DeckSyncDto?>;
+public record DeleteDeckCommand(Guid[] Ids): IRequest<IReadOnlyList<DeckSyncDto>>;
