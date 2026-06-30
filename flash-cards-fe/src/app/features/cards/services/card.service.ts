@@ -1,8 +1,11 @@
 import { Injectable } from "@angular/core";
 import { BehaviorSubject, Observable, forkJoin, tap, map, switchMap, of } from "rxjs";
-import { FlashCard, CardBlock, PullCardsRequest, CardSync, FlashCardMapper, CardRequest, DeckCard } from "../../../core/models";
 import { SyncService, DbService, HttpService } from "../../../core/services";
-import { DeckCardService } from "../../deck-management/services/deck-card.service";
+import { DeckCardService } from "../../deck-cards/services/deck-card.service";
+import { DeckCard } from "../../deck-cards/models";
+import { PullCardsRequest, CardSync, CardRequest } from "../api";
+import { FlashCard, CardBlock, FlashCardMapper } from "../models";
+
 @Injectable({
   providedIn: 'root',
 })
@@ -183,23 +186,24 @@ export class CardService {
       );
   }
 
-  delete(card: FlashCard) {
-    const deletedCard: FlashCard = {
+  delete(cards: FlashCard[]) {
+    const now = new Date();
+    const deletedCards: FlashCard[] = cards.map(card => ({
       ...card,
-      deletedAt: new Date(),
-    };
-
-    return this.db.put('cards', deletedCard).pipe(
+      deletedAt: now
+    }))
+    
+    return this.db.bulkPut('cards', deletedCards).pipe(
       switchMap(() => this.refresh()),
       switchMap(() =>
         this.sync.addToQueue({
-          id: crypto.randomUUID().toString(),
+          id: crypto.randomUUID(),
           method: 'PATCH',
           path: 'card/delete',
           payload: {
-            id: card.id,
+            ids: cards.map(card => card.id),
           },
-          createdAt: new Date(),
+          createdAt: now,
           status: 'Pending',
         }),
       ),

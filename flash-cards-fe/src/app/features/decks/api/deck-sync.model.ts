@@ -1,5 +1,5 @@
-import { DeckCard } from "../deck-card.model";
-import { DeckDto } from "../deck.model";
+import { DeckCard } from "../../deck-cards/models";
+import { DeckDto } from "../models";
 
 export interface DeckSync
 {

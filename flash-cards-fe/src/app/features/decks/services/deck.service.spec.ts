@@ -1,12 +1,17 @@
-import { TestBed } from "@angular/core/testing";
-import { of, firstValueFrom } from "rxjs";
-import { mockDeck, mockDeckSyncs, mockDeckSync } from "../../../../test/data";
-import { mockPullDecksRequest } from "../../../../test/data/pull-decks-request";
-import { createDeck } from "../../../../test/factories";
-import { createMockSyncService, createMockDbService, createMockHttpService, createMockDeckCardService } from "../../../../test/mocks";
-import { DbService, HttpService, SyncService } from "../../../core/services";
-import { DeckCardService } from "./deck-card.service";
-import { DeckService } from "./deck.service";
+import { TestBed } from '@angular/core/testing';
+import { of, firstValueFrom } from 'rxjs';
+import { mockDeck, mockDeckSyncs, mockDeckSync } from '../../../../test/data';
+import { mockPullDecksRequest } from '../../../../test/data/pull-decks-request';
+import { createDeck } from '../../../../test/factories';
+import {
+  createMockSyncService,
+  createMockDbService,
+  createMockHttpService,
+  createMockDeckCardService,
+} from '../../../../test/mocks';
+import { DbService, HttpService, SyncService } from '../../../core/services';
+import { DeckService } from './deck.service';
+import { DeckCardService } from '../../deck-cards/services/deck-card.service';
 
 describe('DeckService', () => {
   let service: DeckService;
@@ -123,7 +128,7 @@ describe('DeckService', () => {
       expect.objectContaining({
         method: 'POST',
         path: 'deck/create',
-        payload: {Deck: mockDeck},
+        payload: { Deck: mockDeck },
         status: 'Pending',
       }),
     );
@@ -149,7 +154,7 @@ describe('DeckService', () => {
       expect.objectContaining({
         method: 'PATCH',
         path: 'deck/edit',
-        payload: {Deck: mockDeck},
+        payload: { Deck: mockDeck },
         status: 'Pending',
       }),
     );
@@ -159,29 +164,35 @@ describe('DeckService', () => {
 
   it('soft deletes deck locally and queues delete sync', async () => {
     const deletedDeck = createDeck({
-      deletedAt: new Date(),
+      deletedAt: undefined,
     });
 
-    db.put.mockReturnValue(of(undefined));
+    db.bulkPut.mockReturnValue(of(undefined));
     db.getAll.mockImplementation((table: string) => {
-      if (table === 'deck') return of([deletedDeck]);
+      if (table === 'deck') return of([]);
       return of([]);
     });
     sync.addToQueue.mockReturnValue(of(undefined));
 
-    await firstValueFrom(service.delete(deletedDeck));
+    await firstValueFrom(service.delete([deletedDeck]));
 
-    expect(db.put).toHaveBeenCalledWith('deck', deletedDeck);
+    expect(db.bulkPut).toHaveBeenCalledWith(
+      'deck',
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: deletedDeck.id,
+          deletedAt: expect.any(Date),
+        }),
+      ]),
+    );
 
     expect(sync.addToQueue).toHaveBeenCalledWith(
       expect.objectContaining({
         method: 'PATCH',
         path: 'deck/delete',
-        payload: { id: deletedDeck.id },
+        payload: { ids: [deletedDeck.id] },
         status: 'Pending',
       }),
     );
-
-    expect(service.getDeck(deletedDeck.id)?.deletedAt).toEqual(deletedDeck.deletedAt);
   });
 });

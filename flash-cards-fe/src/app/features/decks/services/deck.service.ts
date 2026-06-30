@@ -1,8 +1,10 @@
 import { Injectable } from "@angular/core";
 import { BehaviorSubject, Observable, tap, map, switchMap, forkJoin, of } from "rxjs";
-import { Deck, DeckSync, DeckMapper, DeckCard } from "../../../core/models";
 import { SyncService, DbService, HttpService } from "../../../core/services";
-import { DeckCardService } from "./deck-card.service";
+import { DeckCardService } from "../../deck-cards/services/deck-card.service";
+import { DeckCard } from "../../deck-cards/models";
+import { DeckSync } from "../api";
+import { Deck, DeckMapper } from "../models";
 
 @Injectable({
   providedIn: 'root',
@@ -117,7 +119,7 @@ export class DeckService {
     );
   }
 
-  edit(request: Deck) {
+  edit(request: Deck): Observable<void> {
     return this.db.put('deck', request).pipe(
       switchMap(() => this.refresh()),
       switchMap(() =>
@@ -136,23 +138,24 @@ export class DeckService {
     );
   }
 
-  delete(deck: Deck) {
-    const deletedDeck: Deck = {
+  delete(decks: Deck[]): Observable<void> {
+    const now = new Date();
+    const deletedDecks = decks.map(deck => ({
       ...deck,
-      deletedAt: new Date(),
-    };
+      deletedAt: now
+    }))
 
-    return this.db.put('deck', deletedDeck).pipe(
+    return this.db.bulkPut('deck', deletedDecks).pipe(
       switchMap(() => this.refresh()),
       switchMap(() =>
         this.sync.addToQueue({
-          id: crypto.randomUUID().toString(),
+          id: crypto.randomUUID(),
           method: 'PATCH',
           path: 'deck/delete',
           payload: {
-            id: deck.id,
+            ids: decks.map(deck => deck.id),
           },
-          createdAt: new Date(),
+          createdAt: now,
           status: 'Pending',
         }),
       ),

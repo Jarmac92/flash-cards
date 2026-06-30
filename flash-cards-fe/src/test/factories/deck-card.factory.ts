@@ -1,4 +1,4 @@
-import { DeckCard } from "../../app/core/models";
+import { DeckCard } from "../../app/features/deck-cards/models";
 
 export function createDeckCard(
   overrides: Partial<DeckCard> = {}

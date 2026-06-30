@@ -1,4 +1,4 @@
-import { Deck } from "../../app/core/models";
+import { Deck } from "../../app/features/decks/models";
 
 export function createDeck(
   overrides: Partial<Deck> = {}

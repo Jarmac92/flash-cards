@@ -1,4 +1,4 @@
-import { CardBlock } from "../../app/core/models";
+import { CardBlock } from "../../app/features/cards/models";
 
 export const mockBlock1 : CardBlock = {
     id: 'block-1',

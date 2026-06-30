@@ -1,4 +1,7 @@
-import { AppSetting, CardBlock, CardProgress, Deck, DeckCard, DeckChild, FlashCard, ImageBlob, OfflineRequest } from '../models';
+import { FlashCard, CardBlock, CardProgress, ImageBlob } from "../../features/cards/models";
+import { DeckCard } from "../../features/deck-cards/models";
+import { DeckChild, Deck } from "../../features/decks/models";
+import { AppSetting, OfflineRequest } from "../models";
 
 export type DbKey = string | number | Date | Array<string | number | Date>;
 

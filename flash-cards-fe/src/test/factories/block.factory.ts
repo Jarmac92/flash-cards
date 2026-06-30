@@ -1,4 +1,4 @@
-import { CardBlock } from "../../app/core/models";
+import { CardBlock } from "../../app/features/cards/models";
 
 export function createBlock(
   overrides: Partial<CardBlock> = {}

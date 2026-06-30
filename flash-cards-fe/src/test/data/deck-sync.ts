@@ -1,4 +1,4 @@
-import { DeckSync } from "../../app/core/models";
+import { DeckSync } from "../../app/features/decks/api";
 import { mockDeckDto } from "./deck";
 import { mockDeckCards } from "./deck-cards";
 

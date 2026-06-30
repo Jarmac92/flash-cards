@@ -1,4 +1,4 @@
-import { CardSync } from "../../app/core/models";
+import { CardSync } from "../../app/features/cards/api";
 import { mockBlocks, mockBlocks2 } from "./blocks";
 import { mockCardDto, mockCardDto2 } from "./cards";
 import { mockDeckCards, mockDeckCards2 } from "./deck-cards";

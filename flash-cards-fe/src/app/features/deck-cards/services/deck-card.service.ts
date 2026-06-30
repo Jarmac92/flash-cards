@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { BehaviorSubject, map, Observable, switchMap, tap } from 'rxjs';
-import { DeckCard } from '../../../core/models';
 import { SyncService, DbService } from '../../../core/services';
+import { DeckCard } from '../models';
 
 @Injectable({
   providedIn: 'root',

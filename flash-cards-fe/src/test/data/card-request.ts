@@ -1,4 +1,4 @@
-import { CardRequest } from "../../app/core/models";
+import { CardRequest } from "../../app/features/cards/api";
 import { mockBlocks } from "./blocks";
 import { mockCard } from "./cards";
 import { mockDeckCards } from "./deck-cards";

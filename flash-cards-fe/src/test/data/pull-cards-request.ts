@@ -1,4 +1,4 @@
-import { PullCardsRequest } from "../../app/core/models";
+import { PullCardsRequest } from "../../app/features/cards/api";
 
 export const mockPullCardsRequest: PullCardsRequest =
 {

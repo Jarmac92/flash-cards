@@ -1,4 +1,4 @@
-import { FlashCard } from "../../app/core/models";
+import { FlashCard } from "../../app/features/cards/models";
 
 export function createCard(
   overrides: Partial<FlashCard> = {}

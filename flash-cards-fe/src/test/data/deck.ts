@@ -1,4 +1,4 @@
-import { Deck, DeckDto } from "../../app/core/models";
+import { Deck, DeckDto } from "../../app/features/decks/models"
 
 export const mockDeck : Deck = {
     id: 'deck-1',

@@ -1,4 +1,4 @@
-import { FlashCard, FlashCardDto } from "../../app/core/models";
+import { FlashCard, FlashCardDto } from "../../app/features/cards/models";
 
 export const mockCard : FlashCard = {
   id: 'card-1',

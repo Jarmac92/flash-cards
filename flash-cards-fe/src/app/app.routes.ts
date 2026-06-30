@@ -1,8 +1,8 @@
 import { Routes } from '@angular/router';
 import { Layout } from './layout/layout';
-import { CardManagement } from './features/card-management/components/card-management/card-management';
-import { DeckManagement } from './features/deck-management/components/deck-management/deck-management';
-import { Study } from './features/study/components/study/study';
+import { CardManagement } from './pages/card-management/card-management';
+import { DeckManagement } from './pages/deck-management/deck-management';
+import { Study } from './pages/study/study';
 
 export const routes: Routes = [
   {
