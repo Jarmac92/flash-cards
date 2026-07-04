@@ -9,3 +9,9 @@
 .page-content {
   padding: 1rem;
 }
+
+@media (max-width: 600px) {
+  .page-content {
+    padding: 0;
+  }
+}

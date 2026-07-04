@@ -33,3 +33,5 @@ export const FlashCardMapper = {
     };
   }
 };
+
+export const FlashCardNameLength = 100;

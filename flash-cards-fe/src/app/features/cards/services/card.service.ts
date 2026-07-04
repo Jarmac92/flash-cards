@@ -141,7 +141,7 @@ export class CardService {
     );
   }
 
-  edit(request: CardRequest) {
+  edit(request: CardRequest) : Observable<void> {
     return this.db.put('cards', request.card).pipe(
       switchMap(() => this.db.bulkPut('blocks', request.blocks)),
       switchMap(() =>

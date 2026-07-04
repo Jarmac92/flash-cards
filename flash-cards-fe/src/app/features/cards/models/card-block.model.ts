@@ -6,3 +6,6 @@ export interface CardBlock {
     textValue: string | null;
     imageId: string | null;
 }
+
+export const CardBlockTextLength = 10000;
+export const CardBlockMarkupLength = 20000;

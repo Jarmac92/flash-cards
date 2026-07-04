@@ -36,6 +36,10 @@ export class DeckService {
     return this.deckMap.get(deckId);
   }
 
+  deckDeleted(deckId: string): boolean {
+    return !!this.deckMap.get(deckId)?.deletedAt;
+  }
+
   pull(request: string[]): Observable<void> {
     return this.http.post<DeckSync[]>('deck/pull', request).pipe(
       switchMap((syncs) => {

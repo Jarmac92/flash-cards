@@ -195,4 +195,40 @@ describe('DeckService', () => {
       }),
     );
   });
+
+  describe('deckDeleted', () => {
+    it('returns false when the deck does not exist', () => {
+      expect(service.deckDeleted('missing-deck')).toBe(false);
+    });
+
+    it('returns false when the deck is not deleted', async () => {
+      db.getAll.mockReturnValue(
+        of([
+          createDeck({
+            id: 'deck-1',
+            deletedAt: null,
+          }),
+        ]),
+      );
+
+      await firstValueFrom(service.refresh());
+
+      expect(service.deckDeleted('deck-1')).toBe(false);
+    });
+
+    it('returns true when the deck is deleted', async () => {
+      db.getAll.mockReturnValue(
+        of([
+          createDeck({
+            id: 'deck-1',
+            deletedAt: new Date(),
+          }),
+        ]),
+      );
+
+      await firstValueFrom(service.refresh());
+
+      expect(service.deckDeleted('deck-1')).toBe(true);
+    });
+  });
 });

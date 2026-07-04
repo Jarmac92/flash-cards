@@ -59,6 +59,11 @@ export class DeckCardService {
     return this.deckCardByDeckMap.get(deckId) ?? [];
   }
 
+  getLastPosition(deckId: string): number {
+  return this.getDeckCardsByDeck(deckId)
+    .reduce((max, dc) => Math.max(max, dc.position), -1);
+}
+
   addDeckCards(deckId: string, request: DeckCard[]): Observable<void> {
     return this.db.bulkAdd('deckCards', request).pipe(
       switchMap(() => this.refresh()),
