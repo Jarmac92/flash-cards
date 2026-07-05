@@ -1,0 +1,58 @@
+info:
+  name: Create Card - Invalid Block Type
+  type: http
+  seq: 5
+
+http:
+  method: POST
+  url: "{{baseUrl}}/card/create"
+  body:
+    type: json
+    data: |-
+      {
+        "card": {
+          "id": "{{cardId}}",
+          "name": "Physics Test Card",
+          "createdAt": "2026-07-05T00:00:00Z",
+          "updatedAt": "2026-07-05T00:00:00Z"
+        },
+        "blocks": [
+          {
+            "id": "{{frontBlockId}}",
+            "cardId": "{{cardId}}",
+            "side": "Front",
+            "type": "BadType",
+            "textValue": "What is gravity?",
+            "imageId": null
+          },
+          {
+            "id": "{{backBlockId}}",
+            "cardId": "{{cardId}}",
+            "side": "Back",
+            "type": "Text",
+            "textValue": "A force of attraction between masses.",
+            "imageId": null
+          }
+        ],
+        "deckCards": []
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        bru.setEnvVar('cardId', require('uuid').v4());
+        bru.setEnvVar('frontBlockId', require('uuid').v4());
+        bru.setEnvVar('backBlockId', require('uuid').v4());
+    - type: tests
+      code: |-
+        test("status is 400", function () {
+          expect(res.status).to.equal(400);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

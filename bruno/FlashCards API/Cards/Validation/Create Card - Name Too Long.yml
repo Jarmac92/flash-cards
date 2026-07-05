@@ -1,0 +1,65 @@
+info:
+  name: Create Card - Name Too Long
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{baseUrl}}/card/create"
+  body:
+    type: json
+    data: |-
+      {
+        "card": {
+          "id": "{{cardId}}",
+          "name": "{{tooLongName}}",
+          "createdAt": "2026-07-05T00:00:00Z",
+          "updatedAt": "2026-07-05T00:00:00Z"
+        },
+        "blocks": [
+          {
+            "id": "{{frontBlockId}}",
+            "cardId": "{{cardId}}",
+            "side": "Front",
+            "type": "Text",
+            "textValue": "What is gravity?",
+            "imageId": null
+          },
+          {
+            "id": "{{backBlockId}}",
+            "cardId": "{{cardId}}",
+            "side": "Back",
+            "type": "Text",
+            "textValue": "A force of attraction between masses.",
+            "imageId": null
+          }
+        ],
+        "deckCards": []
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        bru.setEnvVar('cardId', require('uuid').v4());
+        bru.setEnvVar('frontBlockId', require('uuid').v4());
+        bru.setEnvVar('backBlockId', require('uuid').v4());
+        bru.setEnvVar('tooLongName', "a".repeat(101))
+    - type: tests
+      code: |-
+        const body = res.getBody();
+
+        test("status is 400", function () {
+          expect(res.status).to.equal(400);
+        });
+
+        test("returns name length validation error", function () {
+          expect(body.errors["Card.Name"][0]).to.equal("Card name must be 100 characters or fewer");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

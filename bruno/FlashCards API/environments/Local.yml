@@ -1,0 +1,14 @@
+name: Local
+variables:
+  - name: baseUrl
+    value: http://localhost:5000/api
+  - name: cardId
+    value: ""
+  - name: frontBlockId
+    value: ""
+  - name: backBlockId
+    value: ""
+  - name: deckId
+    value: ""
+  - name: longName
+    value: ""
