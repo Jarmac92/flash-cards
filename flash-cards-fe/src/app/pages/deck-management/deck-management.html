@@ -1,1 +1,121 @@
-<p>deck-management works!</p>
+<div class="top-row-buttons">
+  <button matButton class="add-button" (click)="addDeck()">Add</button>
+  <button
+    matButton
+    class="delete-button"
+    [disabled]="this.selection.isEmpty()"
+    (click)="removeWarning()"
+  >
+    Delete
+  </button>
+</div>
+<mat-form-field>
+  <mat-label>Filter</mat-label>
+  <input matInput (keyup)="applyFilter($event)" placeholder="Filter Decks" #input />
+</mat-form-field>
+
+<div class="mat-elevation-z8">
+  <table
+    mat-table
+    [dataSource]="dataSource"
+    matSort
+    (matSortChange)="announceSortChange($event)"
+    multiTemplateDataRows
+  >
+    <ng-container matColumnDef="select">
+      <th mat-header-cell *matHeaderCellDef>
+        <mat-checkbox
+          (change)="$event ? toggleAllRows() : null"
+          [checked]="selection.hasValue() && isAllSelected()"
+          [indeterminate]="selection.hasValue() && !isAllSelected()"
+          [aria-label]="checkboxLabel()"
+        >
+        </mat-checkbox>
+      </th>
+      <td mat-cell *matCellDef="let row">
+        <mat-checkbox
+          (click)="$event.stopPropagation()"
+          (change)="$event ? selection.toggle(row) : null"
+          [checked]="selection.isSelected(row)"
+          [aria-label]="checkboxLabel(row)"
+        >
+        </mat-checkbox>
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="name">
+      <th
+        mat-header-cell
+        *matHeaderCellDef
+        mat-sort-header
+        sortActionDescription="Sort by deck name"
+        class="deck-header-cell"
+      >
+        Deck
+      </th>
+      <td mat-cell *matCellDef="let row" class="deck-cell" [title]="row.name">
+        {{ row.name }}
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="description">
+      <th
+        mat-header-cell
+        *matHeaderCellDef
+        mat-sort-header
+        sortActionDescription="Sort by deck description"
+        class="deck-header-cell"
+      >
+        Description
+      </th>
+      <td mat-cell *matCellDef="let row" class="deck-cell" [title]="row.description">
+        {{ row.description }}
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="type">
+      <th
+        mat-header-cell
+        *matHeaderCellDef
+        mat-sort-header
+        sortActionDescription="Sort by deck type"
+        class="deck-header-cell"
+      >
+        Type
+      </th>
+      <td mat-cell *matCellDef="let row" class="deck-cell" [title]="row.type">
+        {{ getDeckTypeLabel(row.type) }}
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="buttons">
+      <th mat-header-cell *matHeaderCellDef></th>
+      <td mat-cell *matCellDef="let row" class="table-buttons">
+        <button
+          matButton
+          (click)="editDeck(row); $event.stopPropagation()"
+          class="edit-button"
+        >
+          Edit
+        </button>
+      </td>
+    </ng-container>
+
+    <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+    <tr mat-row *matRowDef="let row; columns: displayedColumns" class="deck-row"></tr>
+
+    <tr class="mat-row no-data" *matNoDataRow>
+      @if (dataSource.data.length) {
+        <td class="mat-cell" colspan="4">No data matching the filter "{{ input.value }}"</td>
+      } @else {
+        <td class="mat-cell" colspan="4">There are no cards in the collection.</td>
+      }
+    </tr>
+  </table>
+
+  <mat-paginator
+    [pageSizeOptions]="[10]"
+    showFirstLastButtons
+    aria-label="Select page of decks"
+  ></mat-paginator>
+</div>

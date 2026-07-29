@@ -98,8 +98,13 @@
     ></tr>
     <tr mat-row *matRowDef="let row; columns: ['expandedDetail']" class="card-detail-row"></tr>
 
-    <tr class="mat-row" *matNoDataRow>
-      <td class="mat-cell" colspan="4">No data matching the filter "{{ input.value }}"</td>
+    <tr class="mat-row no-data" *matNoDataRow>
+      @if (dataSource.data.length) {
+        <td class="mat-cell" colspan="4">No data matching the filter "{{ input.value }}"</td>
+      }
+      @else {
+        <td class="mat-cell" colspan="4">There are no cards in the collection.</td>
+      }
     </tr>
   </table>
 

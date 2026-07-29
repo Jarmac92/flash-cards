@@ -6,3 +6,5 @@ export * from './card-sync';
 export * from './deck-sync';
 export * from './deck';
 export * from './pull-cards-request';
+export * from './deck-children';
+export * from './deck-request';

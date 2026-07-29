@@ -2,7 +2,7 @@ export interface Deck {
     id: string;
     name: string;
     description: string | null;
-    type: 'Deck' | 'DeckList';
+    type: DeckType;
     createdAt: Date;
     updatedAt: Date;
     deletedAt: Date | null;
@@ -12,7 +12,7 @@ export interface DeckDto {
     id: string;
     name: string;
     description: string | null;
-    type: 'Deck' | 'DeckList';
+    type: DeckType;
     createdAt: string;
     updatedAt: string;
     deletedAt: string | null;
@@ -37,3 +37,13 @@ export const DeckMapper = {
         }
     }
 }
+
+export type DeckType = 'Deck' | 'DeckList';
+
+export const DeckTypeLabels: Record<DeckType, string> = {
+  Deck: 'Deck',
+  DeckList: 'Deck List',
+};
+
+export const DeckNameMaxLength = 100;
+export const DeckDescriptionMaxLength = 1000;

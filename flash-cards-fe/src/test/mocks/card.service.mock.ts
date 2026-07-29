@@ -14,6 +14,8 @@ type MockCardService = {
   add: ReturnType<typeof vi.fn>;
   edit: ReturnType<typeof vi.fn>;
   delete: ReturnType<typeof vi.fn>;
+  cardDeleted: ReturnType<typeof vi.fn>;
+  getName: ReturnType<typeof vi.fn>;
 };
 
 export function createMockCardService(
@@ -37,6 +39,8 @@ export function createMockCardService(
     add: vi.fn(() => of(undefined)),
     edit: vi.fn(() => of(undefined)),
     delete: vi.fn(() => of(undefined)),
+    cardDeleted: vi.fn(),
+    getName: vi.fn(),
 
     ...overrides,
   };

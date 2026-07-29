@@ -59,6 +59,14 @@ export class CardService {
     return this.blockMap.get(cardId) ?? [];
   }
 
+  cardDeleted(cardId: string): boolean {
+    return !!this.cardMap.get(cardId)?.deletedAt;
+  }
+
+  getName(cardId: string): string {
+    return this.cardMap.get(cardId)?.name ?? 'Unknown Card';
+  }
+
   pull(request: PullCardsRequest): Observable<void> {
     return this.http.post<CardSync[]>('card/pull', request).pipe(
       switchMap((syncs) => {

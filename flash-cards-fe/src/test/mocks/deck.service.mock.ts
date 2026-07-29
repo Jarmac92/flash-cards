@@ -25,7 +25,7 @@ export function createMockDeckService(
     decks$: decksSubject.asObservable(),
     refresh: vi.fn(() => of(undefined)),
     getDeck: vi.fn(),
-    deckDeleted: vi.fn(),
+    deckDeleted: vi.fn().mockReturnValue(false),
     pull: vi.fn(() => of(undefined)),
     refreshFromSync: vi.fn(() => of(undefined)),
     add: vi.fn(() => of(undefined)),

@@ -113,7 +113,7 @@ export class AddEditCardDialog {
   cardForm = form(this.cardModel, (schemaPath) => {
     required(schemaPath.name, { message: 'Name is required.' });
     maxLength(schemaPath.name, FlashCardNameLength, {
-      message: 'Name cannot exceed 100 characters.',
+      message: `Name cannot exceed ${FlashCardNameLength} characters`
     });
 
     disabled(schemaPath.frontType);

@@ -6,7 +6,7 @@ import { MatTableDataSource, MatTableModule } from '@angular/material/table';
 import { MatSort, MatSortModule, Sort } from '@angular/material/sort';
 import { MatPaginator, MatPaginatorModule } from '@angular/material/paginator';
 import { DisplayCard } from '../../features/cards/display';
-import { filter, finalize, map, switchMap, tap } from 'rxjs';
+import { filter, finalize, map, Observable, switchMap, tap } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -142,7 +142,7 @@ export class CardManagement {
     this.expandedCard = this.isExpanded(card) ? null : card;
   }
 
-  addCard() {
+  addCard(): void {
     this.dialogRef = this.dialog.open(AddEditCardDialog);
 
     this.dialogRef
@@ -155,7 +155,7 @@ export class CardManagement {
       .subscribe();
   }
 
-  editCard(card: FlashCard, blocks: CardBlock[]) {
+  editCard(card: FlashCard, blocks: CardBlock[]) : void {
     this.dialogRef = this.dialog.open(AddEditCardDialog, {
       data: { card, blocks },
     });
@@ -170,7 +170,7 @@ export class CardManagement {
       .subscribe();
   }
 
-  removeWarning() {
+  removeWarning(): void {
     if (this.selection.isEmpty()) return;
 
     this.dialogRef = this.dialog.open(WarningDialog, {
@@ -190,7 +190,7 @@ export class CardManagement {
       .subscribe();
   }
 
-  removeCards() {
+  removeCards(): Observable<void> {
     const cards = this.selection.selected.map((dc) => dc.card);
 
     return this.cardService.delete(cards).pipe(tap(() => this.selection.clear()));

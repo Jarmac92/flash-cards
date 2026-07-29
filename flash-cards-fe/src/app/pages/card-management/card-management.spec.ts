@@ -13,19 +13,13 @@ import { WarningDialog } from '../../shared/dialogs/warning-dialog/warning-dialo
 import { DbService } from '../../core/services';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { HarnessLoader } from '@angular/cdk/testing';
-import { MatTableHarness } from '@angular/material/table/testing';
 import { MatInputHarness } from '@angular/material/input/testing';
 import { MatButtonHarness } from '@angular/material/button/testing';
 import { MatCheckboxHarness } from '@angular/material/checkbox/testing';
 import { MatSortHeaderHarness } from '@angular/material/sort/testing';
 import { mockBlocks } from '../../../test/data';
+import { createDialogRef } from '../../../test/components';
 
-function createDialogRef(result: unknown) {
-  return {
-    afterClosed: vi.fn(() => of(result)),
-    close: vi.fn(),
-  };
-}
 describe('CardManagement', () => {
   let fixture: ComponentFixture<CardManagement>;
   let component: CardManagement;

@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
-import { BehaviorSubject, map, Observable, switchMap, tap } from 'rxjs';
-import { SyncService, DbService } from '../../../core/services';
+import { BehaviorSubject, map, Observable, tap } from 'rxjs';
+import { DbService } from '../../../core/services';
 import { DeckCard } from '../models';
 
 @Injectable({
@@ -14,7 +14,6 @@ export class DeckCardService {
   private deckCardByDeckMap = new Map<string, DeckCard[]>();
 
   constructor(
-    private sync: SyncService,
     private db: DbService,
   ) {}
 
@@ -60,66 +59,6 @@ export class DeckCardService {
   }
 
   getLastPosition(deckId: string): number {
-  return this.getDeckCardsByDeck(deckId)
-    .reduce((max, dc) => Math.max(max, dc.position), -1);
-}
-
-  addDeckCards(deckId: string, request: DeckCard[]): Observable<void> {
-    return this.db.bulkAdd('deckCards', request).pipe(
-      switchMap(() => this.refresh()),
-      switchMap(() =>
-        this.sync.addToQueue({
-          id: crypto.randomUUID().toString(),
-          method: 'POST',
-          path: `deck/${deckId}/cards`,
-          payload: {
-            DeckCards: request,
-          },
-          createdAt: new Date(),
-          status: 'Pending',
-        }),
-      ),
-      map(() => void 0),
-    );
-  }
-
-  editDeckCards(deckId: string, request: DeckCard[]): Observable<void> {
-    return this.db.bulkPut('deckCards', request).pipe(
-      switchMap(() => this.refresh()),
-      switchMap(() =>
-        this.sync.addToQueue({
-          id: crypto.randomUUID().toString(),
-          method: 'PATCH',
-          path: `deck/${deckId}/cards`,
-          payload: {
-            DeckCards: request,
-          },
-          createdAt: new Date(),
-          status: 'Pending',
-        }),
-      ),
-      map(() => void 0),
-    );
-  }
-
-  deleteDeckCards(deckId: string, cardIds: string[]): Observable<void> {
-    const dbKeys = cardIds.map((id) => [deckId, id]);
-
-    return this.db.bulkDelete('deckCards', dbKeys).pipe(
-      switchMap(() => this.refresh()),
-      switchMap(() =>
-        this.sync.addToQueue({
-          id: crypto.randomUUID().toString(),
-          method: 'DELETE',
-          path: `deck/${deckId}/cards`,
-          payload: {
-            CardIds: cardIds,
-          },
-          createdAt: new Date(),
-          status: 'Pending',
-        }),
-      ),
-      map(() => void 0),
-    );
+    return this.getDeckCardsByDeck(deckId).reduce((max, dc) => Math.max(max, dc.position), -1);
   }
 }
