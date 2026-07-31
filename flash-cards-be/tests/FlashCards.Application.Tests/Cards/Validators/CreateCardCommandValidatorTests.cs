@@ -176,6 +176,37 @@ public class CreateCardCommandValidatorTests
     }
 
     [Fact]
+    public void Rejects_Duplicate_DeckCards()
+    {
+        var cardId = Guid.NewGuid();
+        var deckId = Guid.NewGuid();
+
+        DeckCard[] deckCards =
+        [
+            new DeckCard
+            {
+                CardId = cardId,
+                DeckId = deckId,
+                Difficulty = CardDifficulty.Easy,
+                Position = 0
+            },
+            new DeckCard
+            {
+                CardId = cardId,
+                DeckId = deckId,
+                Difficulty = CardDifficulty.Easy,
+                Position = 0
+            },
+        ];
+
+        var model = ValidCreateCardCommand(null, null, deckCards);
+
+        var result = _validator.TestValidate(model);
+
+        result.ShouldHaveValidationErrorFor(x => x.DeckCards);
+    }
+
+    [Fact]
     public void Allows_Valid_Create_Card_Command()
     {
         var model = ValidCreateCardCommand();

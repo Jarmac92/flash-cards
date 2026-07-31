@@ -10,10 +10,14 @@ public class CreateDeckCommandHandlerTests
 {
     private readonly Mock<IDeckRepository> _deckRepository = new();
     private readonly Mock<ISyncRepository> _syncRepository = new();
+    private readonly Mock<IDeckChildRepository> _deckChildRepository = new();
+    private readonly Mock<IDeckCardRepository> _deckCardRepository = new();
     private readonly Mock<IUnitOfWork> _unitOfWork = new();
 
     private CreateDeckCommandHandler Handler => new(
         _deckRepository.Object,
+        _deckCardRepository.Object,
+        _deckChildRepository.Object,
         _syncRepository.Object,
         _unitOfWork.Object);
 
@@ -28,11 +32,29 @@ public class CreateDeckCommandHandlerTests
             Name = "Example Deck"
         };
 
+        var deckCard = new DeckCard
+        {
+            DeckId = deck.Id,
+            CardId = Guid.NewGuid(),
+            Position = 1,
+            Difficulty = CardDifficulty.Easy
+        };
+
+        DeckCard[] deckCards = [deckCard];
+
         _deckRepository
             .Setup(x => x.AddDeckAsync(
                 It.Is<Deck>(d => d == deck),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(deck);
+
+        _deckCardRepository
+            .Setup(x => x.AddDeckCardsAsync(
+                It.Is<DeckCard[]>(deckCards =>
+                    deckCards.Length == 1 &&
+                    deckCards[0] == deckCard),
+                It.IsAny<CancellationToken>()
+            )).ReturnsAsync(deckCards);
 
         var sequence = 10L;
 
@@ -46,7 +68,7 @@ public class CreateDeckCommandHandlerTests
             })
             .Returns(Task.CompletedTask);
 
-        var command = new CreateDeckCommand(deck);
+        var command = new CreateDeckCommand(deck, deckCards, []);
 
         var result = await Handler.Handle(command, CancellationToken.None);
 

@@ -28,6 +28,11 @@ public class CardCommandValidator<T> : AbstractValidator<T> where T : ICardComma
         RuleFor(x => x.DeckCards)
             .Must((command, deckCards) => deckCards.All(dc => dc.CardId == command.Card.Id))
             .WithMessage("All deck cards must belong to the card.");
+        RuleFor(x => x.DeckCards)
+            .Must(deckCards =>
+                deckCards.Select(dc => dc.DeckId).Distinct().Count() ==
+                deckCards.Length)
+            .WithMessage("A card cannot be assigned to the same deck more than once.");
     }
 
     private static bool CheckSides(CardBlock[]? blocks)

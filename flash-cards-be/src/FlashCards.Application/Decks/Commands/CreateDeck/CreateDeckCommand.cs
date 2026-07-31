@@ -5,4 +5,4 @@ using MediatR;
 
 namespace FlashCards.Application.Decks.Commands.CreateDeck;
 
-public record CreateDeckCommand(Deck Deck) : IRequest<DeckSyncDto>, IDeckCommand;
+public record CreateDeckCommand(Deck Deck, DeckCard[] DeckCards, DeckChild[] DeckChildren) : IRequest<DeckSyncDto>, IDeckCommand;

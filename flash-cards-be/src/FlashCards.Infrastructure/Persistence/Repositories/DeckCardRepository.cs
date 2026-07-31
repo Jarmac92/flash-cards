@@ -22,87 +22,146 @@ public class DeckCardRepository : IDeckCardRepository
         return deckCards;
     }
 
-    public async Task<DeckCard[]?> EditDeckCardsAsync(Guid deckId, DeckCard[] deckCards, CancellationToken ct)
+    public async Task<DeckCard[]?> EditDeckCardsByCardAsync(
+        Guid cardId,
+        DeckCard[] updates,
+        CancellationToken ct
+    )
     {
-        var cardIds = deckCards.Select(dc => dc.CardId).Distinct().ToArray();
-
-        var dbDeckCards = await _db.DeckCards.Where(dc => dc.DeckId == deckId && cardIds.Contains(dc.CardId)).ToArrayAsync(ct);
-
-        if (dbDeckCards.Length != cardIds.Length)
+        if (updates.Any(dc => dc.CardId != cardId))
         {
             return null;
         }
 
-        var updatesByCardId = deckCards.ToDictionary(dc => dc.CardId);
-
-        foreach (var dbDeckCard in dbDeckCards)
-        {
-            var updated = updatesByCardId[dbDeckCard.CardId];
-
-            dbDeckCard.Difficulty = updated.Difficulty;
-            dbDeckCard.Position = updated.Position;
-        }
-
-        return dbDeckCards;
-    }
-
-    public async Task<DeckCard[]?> EditDeckCardsAsync(
-        DeckCard[] deckCards,
-        CancellationToken ct)
-    {
-        if (deckCards.Length != deckCards.DistinctBy(dc => new { dc.DeckId, dc.CardId }).Count())
-        {
-            return null;
-        }
-
-        var deckIds = deckCards.Select(dc => dc.DeckId).Distinct().ToArray();
-        var cardIds = deckCards.Select(dc => dc.CardId).Distinct().ToArray();
-
-        var dbDeckCards = await _db.DeckCards
-            .Where(dc => deckIds.Contains(dc.DeckId) &&
-                         cardIds.Contains(dc.CardId))
-            .ToArrayAsync(ct);
-
-        var updatesByKey = deckCards.ToDictionary(
-            dc => (dc.DeckId, dc.CardId));
-
-        dbDeckCards = dbDeckCards
-            .Where(dc => updatesByKey.ContainsKey((dc.DeckId, dc.CardId)))
+        var deckIds = updates
+            .Select(dc => dc.DeckId)
+            .Distinct()
             .ToArray();
 
-        if (dbDeckCards.Length != updatesByKey.Count)
+        if (deckIds.Length != updates.Length)
         {
             return null;
         }
 
+        var dbDeckCards = await _db.DeckCards
+            .Where(dc =>
+                dc.CardId == cardId &&
+                deckIds.Contains(dc.DeckId))
+            .ToArrayAsync(ct);
+
+        return ApplyDeckCardUpdates(dbDeckCards, updates);
+    }
+
+    public async Task<DeckCard[]?> EditDeckCardsByDeckAsync(
+        Guid deckId,
+        DeckCard[] updates,
+        CancellationToken ct
+    )
+    {
+        if (updates.Any(dc => dc.DeckId != deckId))
+        {
+            return null;
+        }
+
+        var cardIds = updates
+            .Select(dc => dc.CardId)
+            .Distinct()
+            .ToArray();
+
+        if (cardIds.Length != updates.Length)
+        {
+            return null;
+        }
+
+        var dbDeckCards = await _db.DeckCards
+            .Where(dc =>
+                dc.DeckId == deckId &&
+                cardIds.Contains(dc.CardId))
+            .ToArrayAsync(ct);
+
+        return ApplyDeckCardUpdates(dbDeckCards, updates);
+    }
+
+    private static DeckCard[]? ApplyDeckCardUpdates(
+        DeckCard[] dbDeckCards,
+        DeckCard[] updates
+    )
+    {
+        if (dbDeckCards.Length != updates.Length)
+        {
+            return null;
+        }
+
+        var updatesByKey = updates.ToDictionary(
+            dc => (dc.DeckId, dc.CardId));
+
         foreach (var dbDeckCard in dbDeckCards)
         {
-            var updated = updatesByKey[(dbDeckCard.DeckId, dbDeckCard.CardId)];
+            if (!updatesByKey.TryGetValue(
+                    (dbDeckCard.DeckId, dbDeckCard.CardId),
+                    out var update))
+            {
+                return null;
+            }
 
-            dbDeckCard.Difficulty = updated.Difficulty;
-            dbDeckCard.Position = updated.Position;
+            dbDeckCard.Difficulty = update.Difficulty;
+            dbDeckCard.Position = update.Position;
         }
 
         return dbDeckCards;
     }
 
-    public async Task<bool> DeleteDeckCardsAsync(
+    public Task<bool> DeleteDeckCardsByCardAsync(
+        Guid cardId,
+        Guid[] deckIds,
+        CancellationToken ct
+    )
+    {
+        var distinctDeckIds = deckIds.Distinct().ToArray();
+
+        return DeleteDeckCardsAsync(
+            query: _db.DeckCards.Where(dc =>
+                dc.CardId == cardId &&
+                distinctDeckIds.Contains(dc.DeckId)),
+            expectedCount: distinctDeckIds.Length,
+            ct);
+    }
+
+    public Task<bool> DeleteDeckCardsByDeckAsync(
         Guid deckId,
         Guid[] cardIds,
-        CancellationToken ct)
+        CancellationToken ct
+    )
     {
         var distinctCardIds = cardIds.Distinct().ToArray();
 
-        var dbDeckCards = await _db.DeckCards
-            .Where(dc => dc.DeckId == deckId && distinctCardIds.Contains(dc.CardId))
-            .ToArrayAsync(ct);
+        return DeleteDeckCardsAsync(
+            query: _db.DeckCards.Where(dc =>
+                dc.DeckId == deckId &&
+                distinctCardIds.Contains(dc.CardId)),
+            expectedCount: distinctCardIds.Length,
+            ct);
+    }
 
-        if (dbDeckCards.Length != distinctCardIds.Length)
+    private async Task<bool> DeleteDeckCardsAsync(
+        IQueryable<DeckCard> query,
+        int expectedCount,
+        CancellationToken ct
+    )
+    {
+        if (expectedCount == 0)
+        {
+            return true;
+        }
+
+        var deckCards = await query.ToListAsync(ct);
+
+        if (deckCards.Count != expectedCount)
         {
             return false;
         }
 
-        _db.DeckCards.RemoveRange(dbDeckCards);
+        _db.DeckCards.RemoveRange(deckCards);
 
         return true;
     }

@@ -55,6 +55,7 @@ public class DeleteDeckCommandHandler
         {
             Deck = deck,
             DeckCards = [],
+            DeckChildren = [],
             Sequence = changes.Single(c => c.EntityId == deck.Id).Sequence
         }).ToList();
     }

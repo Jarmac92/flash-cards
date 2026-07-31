@@ -38,7 +38,7 @@ public class DeckController : ControllerBase
     [HttpPost("create")]
     public async Task<IActionResult> Create([FromBody] DeckRequest request, CancellationToken ct)
     {
-        var command = new CreateDeckCommand(request.Deck);
+        var command = new CreateDeckCommand(request.Deck, request.DeckCards, request.DeckChildren);
 
         var result = await _mediator.Send(command, ct);
 
@@ -48,7 +48,7 @@ public class DeckController : ControllerBase
     [HttpPatch("edit")]
     public async Task<IActionResult> Edit([FromBody] DeckRequest request, CancellationToken ct)
     {
-        var command = new EditDeckCommand(request.Deck);
+        var command = new EditDeckCommand(request.Deck, request.DeckCards, request.DeckChildren);
 
         var result = await _mediator.Send(command, ct);
 
@@ -65,42 +65,42 @@ public class DeckController : ControllerBase
         return Ok(result);
     }
 
-    [HttpPost("{deckId:guid}/cards")]
-    public async Task<IActionResult> AddDeckCards(
-        Guid deckId,
-        [FromBody] DeckCardsRequest request,
-        CancellationToken ct)
-    {
-        var command = new AddDeckCardsCommand(request.DeckCards, deckId);
+    // [HttpPost("{deckId:guid}/cards")]
+    // public async Task<IActionResult> AddDeckCards(
+    //     Guid deckId,
+    //     [FromBody] DeckCardsRequest request,
+    //     CancellationToken ct)
+    // {
+    //     var command = new AddDeckCardsCommand(request.DeckCards, deckId);
 
-        var result = await _mediator.Send(command, ct);
+    //     var result = await _mediator.Send(command, ct);
 
-        return Ok(result);
-    }
+    //     return Ok(result);
+    // }
 
-    [HttpPatch("{deckId:guid}/cards")]
-    public async Task<IActionResult> EditDeckCards(
-        Guid deckId,
-        [FromBody] DeckCardsRequest request,
-        CancellationToken ct)
-    {
-        var command = new EditDeckCardsCommand(request.DeckCards, deckId);
+    // [HttpPatch("{deckId:guid}/cards")]
+    // public async Task<IActionResult> EditDeckCards(
+    //     Guid deckId,
+    //     [FromBody] DeckCardsRequest request,
+    //     CancellationToken ct)
+    // {
+    //     var command = new EditDeckCardsCommand(request.DeckCards, deckId);
 
-        var result = await _mediator.Send(command, ct);
+    //     var result = await _mediator.Send(command, ct);
 
-        return Ok(result);
-    }
+    //     return Ok(result);
+    // }
 
-    [HttpDelete("{deckId:guid}/cards")]
-    public async Task<IActionResult> DeleteDeckCards(
-        Guid deckId,
-        [FromBody] DeleteDeckCardsRequest request,
-        CancellationToken ct)
-    {
-        var command = new DeleteDeckCardsCommand(request.CardIds, deckId);
+    // [HttpDelete("{deckId:guid}/cards")]
+    // public async Task<IActionResult> DeleteDeckCards(
+    //     Guid deckId,
+    //     [FromBody] DeleteDeckCardsRequest request,
+    //     CancellationToken ct)
+    // {
+    //     var command = new DeleteDeckCardsCommand(request.CardIds, deckId);
 
-        var result = await _mediator.Send(command, ct);
+    //     var result = await _mediator.Send(command, ct);
 
-        return Ok(result);
-    }
+    //     return Ok(result);
+    // }
 }

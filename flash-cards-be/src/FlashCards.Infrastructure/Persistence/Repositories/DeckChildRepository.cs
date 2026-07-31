@@ -15,7 +15,7 @@ public class DeckChildRepository : IDeckChildRepository
         _db = db;
     }
 
-    public async Task<IReadOnlyList<DeckChild>> AddDeckChildrenAsync(DeckChild[] deckChildren, CancellationToken ct)
+    public async Task<DeckChild[]> AddDeckChildrenAsync(DeckChild[] deckChildren, CancellationToken ct)
     {
         await _db.DeckChildren.AddRangeAsync(deckChildren, ct);
 
@@ -48,6 +48,14 @@ public class DeckChildRepository : IDeckChildRepository
         return await _db.DeckChildren
             .Where(dc =>
                 dc.ParentDeckId == parentDeckId)
+            .ToListAsync(ct);
+    }
+
+    public async Task<IReadOnlyList<DeckChild>> GetDeckChildrenMultipleAsync(Guid[] deckIds, CancellationToken ct)
+    {
+        return await _db.DeckChildren
+            .Where(dc =>
+                deckIds.Length > 0 && deckIds.Contains(dc.ParentDeckId))
             .ToListAsync(ct);
     }
 }

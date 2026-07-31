@@ -38,32 +38,80 @@ public class EditCardCommandHandler
             return null;
         }
 
-        var blockTasks = request.Blocks
-            .Select(block => _blockRepository.EditCardBlockAsync(block, ct));
+        var blocks = new List<CardBlock>(request.Blocks.Length);
 
-        var blockResults = await Task.WhenAll(blockTasks);
-
-        if (blockResults.Any(x => x is null))
+        foreach (var requestedBlock in request.Blocks)
         {
-            return null;
-        }
+            var block = await _blockRepository.EditCardBlockAsync(
+                requestedBlock,
+                ct);
 
-        var blocks = blockResults
-            .Cast<CardBlock>()
-            .ToArray();
-
-        DeckCard[] deckCards = [];
-
-        if (request.DeckCards.Length > 0)
-        {
-            var editedDeckCards = await _deckCardRepository.EditDeckCardsAsync(request.DeckCards, ct);
-
-            if (editedDeckCards is null || editedDeckCards.Length != request.DeckCards.Length)
+            if (block is null)
             {
                 return null;
             }
 
-            deckCards = editedDeckCards;
+            blocks.Add(block);
+        }
+
+        var dbDeckCards = await _deckCardRepository.GetDeckCardsAsync([], [card.Id], ct);
+
+        var dbByDeckId = dbDeckCards.ToDictionary(dc => dc.DeckId);
+        var requestByDeckId = request.DeckCards.ToDictionary(dc => dc.DeckId);
+
+        var deckCardsToDelete = dbDeckCards
+            .Where(dc => !requestByDeckId.ContainsKey(dc.DeckId))
+            .ToArray();
+
+        var deckCardsToAdd = request.DeckCards
+            .Where(dc => !dbByDeckId.ContainsKey(dc.DeckId))
+            .ToArray();
+
+        var deckCardsToEdit = request.DeckCards
+            .Where(requested =>
+                dbByDeckId.TryGetValue(requested.DeckId, out var existing) &&
+                (
+                    existing.Position != requested.Position ||
+                    existing.Difficulty != requested.Difficulty
+                ))
+            .ToArray();
+
+        if (deckCardsToDelete.Length > 0)
+        {
+            var deleted = await _deckCardRepository.DeleteDeckCardsByCardAsync(
+                card.Id,
+                [.. deckCardsToDelete.Select(dc => dc.DeckId)],
+                ct);
+
+            if (!deleted)
+            {
+                return null;
+            }
+        }
+
+        if (deckCardsToAdd.Length > 0)
+        {
+            var added = await _deckCardRepository.AddDeckCardsAsync(
+                deckCardsToAdd,
+                ct);
+
+            if (added.Length != deckCardsToAdd.Length)
+            {
+                return null;
+            }
+        }
+
+        if (deckCardsToEdit.Length > 0)
+        {
+            var edited = await _deckCardRepository.EditDeckCardsByCardAsync(
+                card.Id,
+                deckCardsToEdit,
+                ct);
+
+            if (edited is null || edited.Length != deckCardsToEdit.Length)
+            {
+                return null;
+            }
         }
 
         SyncChange change = new()
@@ -81,8 +129,8 @@ public class EditCardCommandHandler
         return new CardSyncDto
         {
             Card = card,
-            Blocks = blocks,
-            DeckCards = deckCards,
+            Blocks = [.. blocks],
+            DeckCards = request.DeckCards,
             Sequence = change.Sequence
         };
     }

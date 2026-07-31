@@ -6,4 +6,4 @@ using MediatR;
 
 namespace FlashCards.Application.Decks.Commands.EditDeck;
 
-public record EditDeckCommand(Deck Deck) : IRequest<DeckSyncDto?>, IDeckCommand;
+public record EditDeckCommand(Deck Deck, DeckCard[] DeckCards, DeckChild[] DeckChildren) : IRequest<DeckSyncDto?>, IDeckCommand;
