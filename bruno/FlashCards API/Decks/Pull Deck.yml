@@ -1,0 +1,38 @@
+info:
+  name: Pull Deck
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{baseUrl}}/deck/pull"
+  body:
+    type: json
+    data: |-
+      {
+        "ids": [
+          "{{deckId}}"
+        ]
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("status is 200", function () {
+          expect(res.status).to.equal(200);
+        });
+
+        const body = res.getBody();
+
+        test("pull returns created deck", function () {
+          expect(body.decks.length).to.equal(1);
+          expect(body.decks[0].deck.id).to.equal(bru.getEnvVar("deckId"));
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

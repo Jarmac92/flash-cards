@@ -1,0 +1,54 @@
+info:
+  name: Create Deck - Deck Cards with DeckList Type
+  type: http
+  seq: 4
+
+http:
+  method: POST
+  url: "{{baseUrl}}/deck/create"
+  body:
+    type: json
+    data: |-
+      {
+        "deck": {
+          "id": "{{deckId}}",
+          "name": "Deck List example"
+          "type": 1,
+          "createdAt": "2026-07-05T00:00:00Z",
+          "updatedAt": "2026-07-05T00:00:00Z"
+        },
+        "deckCards": [
+          {
+            "DeckId": "{{deckId}}",
+            "CardId": "{{cardId}}",
+            "Position": 1,
+            "Difficulty": 0
+          }
+        ],
+        "deckChildren": []
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        bru.setEnvVar('deckId', require('uuid').v4());
+        bru.setEnvVar('cardId', require('uuid').v4());
+    - type: tests
+      code: |-
+        const body = res.getBody();
+
+        test("status is 400", function () {
+          expect(res.status).to.equal(400);
+        });
+
+        test("returns deck card validation error", function () {
+          expect(body.errors["Deck.DeckCards"]).to.equal("A deck list cannot contain cards.");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

@@ -3,12 +3,14 @@ variables:
   - name: baseUrl
     value: http://localhost:5000/api
   - name: cardId
-    value: ""
+    value: 00e10c28-5743-417d-89ec-c57b897e1dda
   - name: frontBlockId
-    value: ""
+    value: b703991d-8275-4413-ae6a-e24b910f97d1
   - name: backBlockId
-    value: ""
+    value: fbadaf85-6c4b-4df4-8aea-57160e50f5c9
   - name: deckId
     value: ""
   - name: longName
     value: ""
+  - name: tooLongName
+    value: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
