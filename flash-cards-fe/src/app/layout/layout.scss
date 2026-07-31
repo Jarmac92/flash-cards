@@ -1,0 +1,17 @@
+.toolbar-spacer {
+  flex: 1 1 auto;
+}
+
+.help-container {
+  min-height: 100dvh;
+}
+
+.page-content {
+  padding: 1rem;
+}
+
+@media (max-width: 600px) {
+  .page-content {
+    padding: 0;
+  }
+}

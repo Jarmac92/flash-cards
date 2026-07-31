@@ -30,7 +30,8 @@ export class DexieService extends DbService {
       deckChildren: '[parentDeckId+childDeckId], parentDeckId, childDeckId',
       deck: '&id, type',
       settings: '&key',
-      queue: '&id'
+      queue: '&id',
+      images: '&id, mimeType'
     });
 
     await this.db.open();

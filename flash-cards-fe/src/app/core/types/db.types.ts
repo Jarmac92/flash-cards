@@ -1,4 +1,8 @@
-import { AppSetting, CardBlock, CardProgress, Deck, DeckCard, DeckChild, FlashCard, OfflineRequest } from '../models';
+import { FlashCard, CardBlock, CardProgress, ImageBlob } from "../../features/cards/models";
+import { DeckCard } from "../../features/deck-cards/models";
+import { DeckChild } from "../../features/deck-children/models";
+import { Deck } from "../../features/decks/models";
+import { AppSetting, OfflineRequest } from "../models";
 
 export type DbKey = string | number | Date | Array<string | number | Date>;
 
@@ -11,6 +15,7 @@ export interface DbTables {
   deck: Deck;
   settings: AppSetting;
   queue: OfflineRequest;
+  images: ImageBlob;
 }
 
 export type StoreName = keyof DbTables;

@@ -1,0 +1,116 @@
+<div class="top-row-buttons">
+  <button matButton class="add-button" (click)="addCard()">Add</button>
+  <button matButton class="delete-button" [disabled]="this.selection.isEmpty()" (click)="removeWarning()">Delete</button>
+</div>
+<mat-form-field>
+  <mat-label>Filter</mat-label>
+  <input matInput (keyup)="applyFilter($event)" placeholder="Filter Cards" #input />
+</mat-form-field>
+
+<div class="mat-elevation-z8">
+  <table
+    mat-table
+    [dataSource]="dataSource"
+    matSort
+    (matSortChange)="announceSortChange($event)"
+    multiTemplateDataRows
+  >
+    <ng-container matColumnDef="select">
+      <th mat-header-cell *matHeaderCellDef>
+        <mat-checkbox
+          (change)="$event ? toggleAllRows() : null"
+          [checked]="selection.hasValue() && isAllSelected()"
+          [indeterminate]="selection.hasValue() && !isAllSelected()"
+          [aria-label]="checkboxLabel()"
+        >
+        </mat-checkbox>
+      </th>
+      <td mat-cell *matCellDef="let row">
+        <mat-checkbox
+          (click)="$event.stopPropagation()"
+          (change)="$event ? selection.toggle(row) : null"
+          [checked]="selection.isSelected(row)"
+          [aria-label]="checkboxLabel(row)"
+        >
+        </mat-checkbox>
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="name">
+      <th
+        mat-header-cell
+        *matHeaderCellDef
+        mat-sort-header
+        sortActionDescription="Sort by card name"
+        class="card-header-cell"
+      >
+        Card
+      </th>
+      <td mat-cell *matCellDef="let row" class="card-cell" [title]="row.card.name">{{row.card.name}}</td>
+    </ng-container>
+
+    <ng-container matColumnDef="expand">
+      <th mat-header-cell *matHeaderCellDef aria-label="row actions">&nbsp;</th>
+      <td mat-cell *matCellDef="let row">
+        <button
+          matIconButton
+          aria-label="expand row"
+          (click)="toggle(row); $event.stopPropagation()"
+          class="card-toggle-button"
+          [class.card-toggle-button-expanded]="isExpanded(row)"
+        >
+          <mat-icon>keyboard_arrow_down</mat-icon>
+        </button>
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="expandedDetail">
+      <td mat-cell *matCellDef="let row" [attr.colspan]="displayedColumns.length">
+        <div class="card-detail-wrapper" [class.card-detail-wrapper-expanded]="isExpanded(row)">
+          <div class="card-detail">
+            @for (block of row.blocks; track $index) {
+              <mat-card appearance="outlined" class="block-card">
+                <mat-card-header>
+                  <mat-card-subtitle>{{block.side}}</mat-card-subtitle>
+                </mat-card-header>
+                <mat-card-content>{{block.textValue}}</mat-card-content>
+              </mat-card>
+            }
+          </div>
+        </div>
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="buttons">
+      <th mat-header-cell *matHeaderCellDef></th>
+      <td mat-cell *matCellDef="let row" class="table-buttons">
+        <button matButton (click)="editCard(row.card, row.blocks); $event.stopPropagation()" class="edit-button">Edit</button>
+      </td>
+    </ng-container>
+
+    <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+    <tr
+      mat-row
+      *matRowDef="let row; columns: displayedColumns"
+      class="card-row"
+      [class.card-expanded-row]="isExpanded(row)"
+      (click)="toggle(row)"
+    ></tr>
+    <tr mat-row *matRowDef="let row; columns: ['expandedDetail']" class="card-detail-row"></tr>
+
+    <tr class="mat-row no-data" *matNoDataRow>
+      @if (dataSource.data.length) {
+        <td class="mat-cell" colspan="4">No data matching the filter "{{ input.value }}"</td>
+      }
+      @else {
+        <td class="mat-cell" colspan="4">There are no cards in the collection.</td>
+      }
+    </tr>
+  </table>
+
+  <mat-paginator
+    [pageSizeOptions]="[10]"
+    showFirstLastButtons
+    aria-label="Select page of cards"
+  ></mat-paginator>
+</div>

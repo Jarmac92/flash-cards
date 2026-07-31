@@ -23,13 +23,10 @@ namespace FlashCards.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("BlobValue")
-                        .HasColumnType("TEXT");
-
                     b.Property<Guid>("CardId")
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("MimeType")
+                    b.Property<Guid?>("ImageId")
                         .HasColumnType("TEXT");
 
                     b.Property<int>("Side")
@@ -161,6 +158,34 @@ namespace FlashCards.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Cards");
+                });
+
+            modelBuilder.Entity("FlashCards.Domain.Entities.ImageBlob", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<byte[]>("Data")
+                        .IsRequired()
+                        .HasColumnType("BLOB");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("MimeType")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Images");
                 });
 
             modelBuilder.Entity("FlashCards.Domain.Entities.SyncChange", b =>

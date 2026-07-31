@@ -1,0 +1,93 @@
+<h2 mat-dialog-title>{{ title() }}</h2>
+<mat-dialog-content>
+  <form>
+    <mat-form-field hintLabel="Max 100 characters">
+      <mat-label>Enter a card name</mat-label>
+
+      <input matInput placeholder="Ex. Physics Card 1" data-testid="card-name" [formField]="cardForm.name" />
+
+      @if (cardForm.name().invalid() && cardForm.name().dirty()) {
+        @for (error of cardForm.name().errors(); track error.kind) {
+          <mat-error>{{ error.message }}</mat-error>
+        }
+      } @else {
+        <mat-hint align="end"> {{ cardForm.name().value().length }}/100 </mat-hint>
+      }
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label>Front of Card Type</mat-label>
+      <mat-select [formField]="cardForm.frontType">
+        @for (item of blockTypes; track $index) {
+          <mat-option [value]="item">{{ item }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    @if (cardForm.frontType().value() === 'Text') {
+      <mat-form-field class="value-full-width">
+        <mat-label>Front Text</mat-label>
+        <textarea
+          matInput
+          placeholder="Ex. What is the..."
+          [formField]="cardForm.frontTextValue"
+          data-testid="front-text"
+        ></textarea>
+        @if (cardForm.frontTextValue().invalid() && cardForm.frontTextValue().dirty()) {
+          @for (error of cardForm.frontTextValue().errors(); track error.kind) {
+            <mat-error>{{ error.message }}</mat-error>
+          }
+        }
+      </mat-form-field>
+    }
+
+    <mat-form-field>
+      <mat-label>Back of Card Type</mat-label>
+      <mat-select [formField]="cardForm.backType">
+        @for (item of blockTypes; track $index) {
+          <mat-option [value]="item">{{ item }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    @if (cardForm.backType().value() === 'Text') {
+      <mat-form-field class="value-full-width">
+        <mat-label>Back Text</mat-label>
+        <textarea
+          matInput
+          placeholder="Ex. It is this..."
+          [formField]="cardForm.backTextValue"
+          data-testid="back-text"
+        ></textarea>
+        @if (cardForm.backTextValue().invalid() && cardForm.backTextValue().dirty()) {
+          @for (error of cardForm.backTextValue().errors(); track error.kind) {
+            <mat-error>{{ error.message }}</mat-error>
+          }
+        }
+      </mat-form-field>
+    }
+
+    <mat-form-field>
+      <mat-label>Decks (Optional)</mat-label>
+      <mat-select [formField]="cardForm.decks" multiple data-testid="deck-select">
+        <mat-select-trigger>
+          {{ firstSelectedDeckName() }}
+
+          @if (selectedDeckIds().length > 1) {
+            <span class="decks-additional-selection">
+              (+{{ selectedDeckIds().length - 1 }}
+              {{ selectedDeckIds().length === 2 ? 'other' : 'others' }})
+            </span>
+          }
+        </mat-select-trigger>
+        @for (deck of decks(); track $index) {
+          <mat-option [value]="deck.id">{{ deck.name }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+  </form>
+</mat-dialog-content>
+<mat-dialog-actions>
+  <button matButton mat-dialog-close cdkFocusInitial>Close</button>
+  <button matButton (click)="save()">Save</button>
+</mat-dialog-actions>

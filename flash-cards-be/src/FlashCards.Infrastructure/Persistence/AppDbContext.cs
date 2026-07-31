@@ -15,6 +15,7 @@ public class AppDbContext : DbContext
     public DbSet<DeckChild> DeckChildren { get; set; }
     public DbSet<Deck> Decks { get; set; }
     public DbSet<SyncChange> SyncChanges { get; set; }
+    public DbSet<ImageBlob> Images { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

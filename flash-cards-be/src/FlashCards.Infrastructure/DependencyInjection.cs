@@ -1,4 +1,5 @@
 using FlashCards.Application.Interfaces;
+using FlashCards.Infrastructure.Persistence;
 using FlashCards.Infrastructure.Persistence.Repositories;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -10,7 +11,13 @@ public static class DependencyInjection
         this IServiceCollection services
     )
     {
+        services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<ISyncRepository, SyncRepository>();
+        services.AddScoped<ICardRepository, CardRepository>();
+        services.AddScoped<ICardBlockRepository, CardBlockRepository>();
+        services.AddScoped<IDeckCardRepository, DeckCardRepository>();
+        services.AddScoped<IDeckRepository, DeckRepository>();
+        services.AddScoped<IDeckChildRepository, DeckChildRepository>();
 
         return services;
     }

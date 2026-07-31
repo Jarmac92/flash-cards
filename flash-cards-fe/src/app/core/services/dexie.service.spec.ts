@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { DexieService } from './dexie.service';
 import Dexie from 'dexie';
 import { firstValueFrom } from 'rxjs';
-import { CardProgress } from '../models';
+import { CardProgress } from '../../features/cards/models';
 
 describe('DexieService', () => {
   let service: DexieService;

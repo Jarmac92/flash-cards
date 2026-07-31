@@ -1,5 +1,5 @@
 using FlashCards.Application.Sync.Queries.GetChanges;
-using FlashCards.Application.Validators;
+using FlashCards.Application.Sync.Validators;
 using FluentValidation.TestHelper;
 
 namespace FlashCards.Application.Tests.Sync.Validators;
