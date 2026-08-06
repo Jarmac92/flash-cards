@@ -4,6 +4,7 @@ namespace FlashCards.Domain.Entities;
 
 public class CardProgress
 {
+    public Guid Id { get; set; }
     public Guid CardId { get; set; }
     public Guid DeckId { get; set; }
     public Guid DeckListId { get; set; } = Guid.Empty;

@@ -26,7 +26,7 @@ public class ProgressRepository : IProgressRepository
     public async Task<CardProgress?> EditIndividualCardProgressAsync(CardProgress progress, CancellationToken ct)
     {
         var dbProgress = await _db.Progress.FindAsync(
-            [progress.CardId, progress.DeckId, progress.DeckListId],
+            [progress.Id],
             ct);
 
         if (dbProgress is null)
@@ -68,7 +68,12 @@ public class ProgressRepository : IProgressRepository
         return progress;
     }
 
-    public async Task<CardProgress[]?> EditCardProgressByDeckAsync(Guid deckId, Guid deckListId, CardProgress[] progress, CancellationToken ct)
+    public async Task<CardProgress[]?> EditCardProgressByDeckAsync(
+        Guid deckId,
+        Guid deckListId,
+        CardProgress[] progress,
+        CancellationToken ct
+    )
     {
         if (progress.Any(p =>
             p.DeckId != deckId ||
@@ -77,12 +82,12 @@ public class ProgressRepository : IProgressRepository
             return null;
         }
 
-        var cardIds = progress
-            .Select(p => p.CardId)
+        var progressIds = progress
+            .Select(p => p.Id)
             .Distinct()
             .ToArray();
 
-        if (cardIds.Length != progress.Length)
+        if (progressIds.Length != progress.Length)
         {
             return null;
         }
@@ -91,7 +96,7 @@ public class ProgressRepository : IProgressRepository
             .Where(p =>
                 p.DeckId == deckId &&
                 p.DeckListId == deckListId &&
-                cardIds.Contains(p.CardId))
+                progressIds.Contains(p.Id))
             .ToArrayAsync(ct);
 
         if (dbProgress.Length != progress.Length)
@@ -99,13 +104,11 @@ public class ProgressRepository : IProgressRepository
             return null;
         }
 
-        var updatesByCardId = progress.ToDictionary(p => p.CardId);
+        var updatesById = progress.ToDictionary(p => p.Id);
 
         foreach (var dbCardProgress in dbProgress)
         {
-            if (!updatesByCardId.TryGetValue(
-                    dbCardProgress.CardId,
-                    out var update))
+            if (!updatesById.TryGetValue(dbCardProgress.Id, out var update))
             {
                 return null;
             }
@@ -121,14 +124,12 @@ public class ProgressRepository : IProgressRepository
     }
 
     public async Task<bool> DeleteIndividualCardProgressAsync(
-        Guid cardId,
-        Guid deckId,
-        Guid deckListId,
+        Guid id,
         CancellationToken ct
     )
     {
         var progress = await _db.Progress.FindAsync(
-            [cardId, deckId, deckListId],
+            [id],
             ct);
 
         if (progress is null)
@@ -189,20 +190,11 @@ public class ProgressRepository : IProgressRepository
     }
 
     public async Task<CardProgress?> GetIndividualCardProgressAsync(
-        Guid cardId,
-        Guid deckId,
-        Guid deckListId,
+        Guid id,
         CancellationToken ct
     )
     {
-        var dbProgress = await _db.Progress.AsNoTracking().FirstOrDefaultAsync(p => p.CardId == cardId && p.DeckId == deckId && p.DeckListId == deckListId, ct);
-
-        if (dbProgress is null)
-        {
-            return null;
-        }
-
-        return dbProgress;
+        return await _db.Progress.AsNoTracking().FirstOrDefaultAsync(p => p.Id == id, ct);
     }
 
     public async Task<IReadOnlyList<CardProgress>> GetCardProgressAsync(

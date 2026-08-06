@@ -45,6 +45,10 @@ namespace FlashCards.Infrastructure.Migrations
 
             modelBuilder.Entity("FlashCards.Domain.Entities.CardProgress", b =>
                 {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
                     b.Property<Guid>("CardId")
                         .HasColumnType("TEXT");
 
@@ -69,7 +73,10 @@ namespace FlashCards.Infrastructure.Migrations
                     b.Property<int>("ReviewCount")
                         .HasColumnType("INTEGER");
 
-                    b.HasKey("CardId", "DeckId", "DeckListId");
+                    b.HasKey("Id");
+
+                    b.HasIndex("CardId", "DeckId", "DeckListId")
+                        .IsUnique();
 
                     b.ToTable("Progress");
                 });

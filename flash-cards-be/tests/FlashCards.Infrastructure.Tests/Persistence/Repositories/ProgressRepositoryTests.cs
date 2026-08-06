@@ -9,6 +9,7 @@ namespace FlashCards.Infrastructure.Tests.Persistence.Repositories;
 public class ProgressRepositoryTests
 {
     private static CardProgress ValidProgress(
+        Guid? id = null,
         Guid? cardId = null,
         Guid? deckId = null,
         Guid? deckListId = null,
@@ -19,6 +20,7 @@ public class ProgressRepositoryTests
         int? reviewCount = null
     ) => new()
     {
+        Id = id ?? Guid.NewGuid(),
         CardId = cardId ?? Guid.NewGuid(),
         DeckId = deckId ?? Guid.NewGuid(),
         DeckListId = deckListId ?? Guid.Empty,
@@ -280,9 +282,7 @@ public class ProgressRepositoryTests
         var repository = new ProgressRepository(db);
 
         var result = await repository.DeleteIndividualCardProgressAsync(
-            progress.CardId,
-            progress.DeckId,
-            progress.DeckListId,
+            progress.Id,
             CancellationToken.None);
 
         Assert.False(result);
@@ -306,9 +306,7 @@ public class ProgressRepositoryTests
             var repository = new ProgressRepository(db);
 
             var result = await repository.DeleteIndividualCardProgressAsync(
-                progress.CardId,
-                progress.DeckId,
-                progress.DeckListId,
+                progress.Id,
                 CancellationToken.None);
 
             await db.SaveChangesAsync();
@@ -461,7 +459,7 @@ public class ProgressRepositoryTests
         {
             var repository = new ProgressRepository(db);
 
-            var result = await repository.GetIndividualCardProgressAsync(progress1.CardId, progress1.DeckId, progress1.DeckListId, CancellationToken.None);
+            var result = await repository.GetIndividualCardProgressAsync(progress1.Id, CancellationToken.None);
 
             Assert.NotNull(result);
             Assert.Equal(progress1.CardId, result.CardId);
@@ -481,7 +479,7 @@ public class ProgressRepositoryTests
         {
             var repository = new ProgressRepository(db);
 
-            var result = await repository.GetIndividualCardProgressAsync(progress1.CardId, progress1.DeckId, progress1.DeckListId, CancellationToken.None);
+            var result = await repository.GetIndividualCardProgressAsync(progress1.Id, CancellationToken.None);
 
             Assert.Null(result);
         }
