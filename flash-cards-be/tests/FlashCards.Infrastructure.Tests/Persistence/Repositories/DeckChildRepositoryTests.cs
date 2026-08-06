@@ -115,7 +115,7 @@ public class DeckChildRepositoryTests
     }
 
     [Fact]
-    public async Task Should_Get_Deck_Cards_By_Deck_Ids()
+    public async Task Should_Get_Deck_Children_By_Deck_Ids()
     {
         await using var factory = new SqliteTestDbFactory();
 
