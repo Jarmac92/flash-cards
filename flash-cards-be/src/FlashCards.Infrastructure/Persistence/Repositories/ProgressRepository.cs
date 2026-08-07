@@ -198,14 +198,10 @@ public class ProgressRepository : IProgressRepository
     }
 
     public async Task<IReadOnlyList<CardProgress>> GetCardProgressAsync(
-        Guid[] cardIds,
-        Guid[] deckIds,
-        Guid[] deckListIds,
+        Guid[] ids,
         CancellationToken ct)
     {
-        if (cardIds.Length == 0 &&
-            deckIds.Length == 0 &&
-            deckListIds.Length == 0)
+        if (ids.Length == 0)
         {
             return [];
         }
@@ -213,9 +209,7 @@ public class ProgressRepository : IProgressRepository
         return await _db.Progress
             .AsNoTracking()
             .Where(p =>
-                (cardIds.Length == 0 || cardIds.Contains(p.CardId)) &&
-                (deckIds.Length == 0 || deckIds.Contains(p.DeckId)) &&
-                (deckListIds.Length == 0 || deckListIds.Contains(p.DeckListId)))
+                ids.Contains(p.Id))
             .ToListAsync(ct);
     }
 }

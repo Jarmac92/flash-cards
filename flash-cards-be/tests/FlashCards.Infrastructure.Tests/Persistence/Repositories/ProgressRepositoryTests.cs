@@ -486,15 +486,15 @@ public class ProgressRepositoryTests
     }
 
     [Fact]
-    public async Task Should_Get_Progress_By_Card_Ids()
+    public async Task Should_Get_Progress_By_Ids()
     {
         await using var factory = new SqliteTestDbFactory();
 
-        var cardId1 = Guid.NewGuid();
-        var cardId2 = Guid.NewGuid();
+        var id1 = Guid.NewGuid();
+        var id2 = Guid.NewGuid();
 
-        var progress1 = ValidProgress(cardId: cardId1);
-        var progress2 = ValidProgress(cardId: cardId2);
+        var progress1 = ValidProgress(id: id1);
+        var progress2 = ValidProgress(id: id2);
         var progress3 = ValidProgress();
 
         await using (var db = await factory.CreateContextAsync())
@@ -508,109 +508,12 @@ public class ProgressRepositoryTests
         {
             var repository = new ProgressRepository(db);
 
-            var dbProgress = await repository.GetCardProgressAsync([cardId1, cardId2], [], [], CancellationToken.None);
+            var dbProgress = await repository.GetCardProgressAsync([id1, id2], CancellationToken.None);
 
             Assert.Equal(2, dbProgress.Count);
-            Assert.DoesNotContain(dbProgress, x => x.CardId == progress3.CardId);
-            Assert.Contains(dbProgress, x => x.CardId == progress1.CardId);
-            Assert.Contains(dbProgress, x => x.CardId == progress2.CardId);
-        }
-    }
-
-    [Fact]
-    public async Task Should_Get_Progress_By_Deck_Ids()
-    {
-        await using var factory = new SqliteTestDbFactory();
-
-        var deckId1 = Guid.NewGuid();
-        var deckId2 = Guid.NewGuid();
-
-        var progress1 = ValidProgress(deckId: deckId1);
-        var progress2 = ValidProgress(deckId: deckId2);
-        var progress3 = ValidProgress();
-
-        await using (var db = await factory.CreateContextAsync())
-        {
-            await db.Progress.AddRangeAsync(progress1, progress2, progress3);
-
-            await db.SaveChangesAsync();
-        }
-
-        await using (var db = await factory.CreateContextAsync())
-        {
-            var repository = new ProgressRepository(db);
-
-            var dbProgress = await repository.GetCardProgressAsync([], [deckId1, deckId2], [], CancellationToken.None);
-
-            Assert.Equal(2, dbProgress.Count);
-            Assert.DoesNotContain(dbProgress, x => x.DeckId == progress3.DeckId);
-            Assert.Contains(dbProgress, x => x.DeckId == progress1.DeckId);
-            Assert.Contains(dbProgress, x => x.DeckId == progress2.DeckId);
-        }
-    }
-
-    [Fact]
-    public async Task Should_Get_Progress_By_DeckList_Ids()
-    {
-        await using var factory = new SqliteTestDbFactory();
-
-        var deckListId1 = Guid.NewGuid();
-        var deckListId2 = Guid.NewGuid();
-
-        var progress1 = ValidProgress(deckListId: deckListId1);
-        var progress2 = ValidProgress(deckListId: deckListId2);
-        var progress3 = ValidProgress();
-
-        await using (var db = await factory.CreateContextAsync())
-        {
-            await db.Progress.AddRangeAsync(progress1, progress2, progress3);
-
-            await db.SaveChangesAsync();
-        }
-
-        await using (var db = await factory.CreateContextAsync())
-        {
-            var repository = new ProgressRepository(db);
-
-            var dbProgress = await repository.GetCardProgressAsync([], [], [deckListId1, deckListId2], CancellationToken.None);
-
-            Assert.Equal(2, dbProgress.Count);
-            Assert.DoesNotContain(dbProgress, x => x.DeckListId == progress3.DeckListId);
-            Assert.Contains(dbProgress, x => x.DeckListId == progress1.DeckListId);
-            Assert.Contains(dbProgress, x => x.DeckListId == progress2.DeckListId);
-        }
-    }
-
-    [Fact]
-    public async Task Should_Get_Progress_By_Deck_And_DeckList_Ids()
-    {
-        await using var factory = new SqliteTestDbFactory();
-
-        var deckId1 = Guid.NewGuid();
-        var deckId2 = Guid.NewGuid();
-        var deckListId1 = Guid.NewGuid();
-
-        var progress1 = ValidProgress(deckId: deckId1, deckListId: deckListId1);
-        var progress2 = ValidProgress(deckId: deckId2, deckListId: deckListId1);
-        var progress3 = ValidProgress();
-
-        await using (var db = await factory.CreateContextAsync())
-        {
-            await db.Progress.AddRangeAsync(progress1, progress2, progress3);
-
-            await db.SaveChangesAsync();
-        }
-
-        await using (var db = await factory.CreateContextAsync())
-        {
-            var repository = new ProgressRepository(db);
-
-            var dbProgress = await repository.GetCardProgressAsync([], [deckId1, deckId2], [deckListId1], CancellationToken.None);
-
-            Assert.Equal(2, dbProgress.Count);
-            Assert.DoesNotContain(dbProgress, x => x.DeckId == progress3.DeckId);
-            Assert.Contains(dbProgress, x => x.DeckId == progress1.DeckId);
-            Assert.Contains(dbProgress, x => x.DeckId == progress2.DeckId);
+            Assert.DoesNotContain(dbProgress, x => x.Id == progress3.Id);
+            Assert.Contains(dbProgress, x => x.Id == progress1.Id);
+            Assert.Contains(dbProgress, x => x.Id == progress2.Id);
         }
     }
 }

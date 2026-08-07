@@ -4,7 +4,7 @@ using FlashCards.Domain.Entities;
 using FlashCards.Domain.Enums;
 using Moq;
 
-namespace FlashCards.Application.Tests.Cards.Queries.PullCards;
+namespace FlashCards.Application.Tests.Decks.Queries.PullDecks;
 
 public class PullDecksQueryHandlerTests
 {
@@ -99,7 +99,7 @@ public class PullDecksQueryHandlerTests
         Assert.Empty(item2.DeckChildren);
 
         var item3 = result[2];
-        Assert.Equal(deck2, item2.Deck);
+        Assert.Equal(deck3, item3.Deck);
         Assert.Empty(item3.DeckCards);
         Assert.Single(item3.DeckChildren);
         Assert.Equal(deckChild, item3.DeckChildren[0]);

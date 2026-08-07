@@ -13,5 +13,5 @@ public interface IProgressRepository
     Task<bool> DeleteCardProgressByDeckAsync(Guid deckId, CancellationToken ct);
     Task<bool> DeleteCardProgressByDeckListAsync(Guid deckListId, CancellationToken ct);
     Task<CardProgress?> GetIndividualCardProgressAsync(Guid id, CancellationToken ct);
-    Task<IReadOnlyList<CardProgress>> GetCardProgressAsync(Guid[] cardIds, Guid[] deckIds, Guid[] deckListIds, CancellationToken ct);
+    Task<IReadOnlyList<CardProgress>> GetCardProgressAsync(Guid[] ids, CancellationToken ct);
 }

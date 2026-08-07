@@ -104,6 +104,11 @@ public class GetSyncHealthQueryHandlerTests
         {
             throw new NotImplementedException();
         }
+
+        public Task AddSyncChangesAsync(SyncChange[] changes, CancellationToken ct = default)
+        {
+            throw new NotImplementedException();
+        }
     }
 }
 
