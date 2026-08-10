@@ -60,7 +60,7 @@ public class ResetProgressCommandHandlerTests
             command,
             CancellationToken.None);
 
-        Assert.Same(dbProgress, result);
+        Assert.Same(dbProgress, result.Progresses);
 
         Assert.NotNull(capturedChanges);
         Assert.Equal(dbProgress.Length, capturedChanges.Length);
@@ -125,8 +125,8 @@ public class ResetProgressCommandHandlerTests
             command,
             CancellationToken.None);
 
-        Assert.Same(dbProgress, result);
-        Assert.Empty(result);
+        Assert.Same(dbProgress, result.Progresses);
+        Assert.Empty(result.Progresses);
 
         _syncRepository.Verify(x =>
             x.AddSyncChangesAsync(

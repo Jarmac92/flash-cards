@@ -44,7 +44,7 @@ public class ReviewProgressCommandHandlerTests
 
         var result = await Handler.Handle(command, CancellationToken.None);
 
-        Assert.Same(dbProgress, result);
+        Assert.Same(dbProgress, result.Progresses[0]);
 
         Assert.NotNull(capturedChange);
         Assert.Equal(dbProgress.Id, capturedChange.EntityId);
@@ -103,7 +103,7 @@ public class ReviewProgressCommandHandlerTests
 
         var result = await Handler.Handle(command, CancellationToken.None);
 
-        Assert.Same(addedProgress, result);
+        Assert.Same(addedProgress, result.Progresses[0]);
 
         Assert.NotNull(capturedChange);
         Assert.Equal(addedProgress.Id, capturedChange.EntityId);

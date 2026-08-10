@@ -40,7 +40,7 @@ public class ProgressController : ControllerBase
         return Ok(result);
     }
 
-    [HttpPost("reset")]
+    [HttpPatch("reset")]
     public async Task<IActionResult> ResetProgress([FromBody] ResetProgressRequest request, CancellationToken ct)
     {
         var command = new ResetProgressCommand(request.DeckId, request.DeckListId, request.NextReview);

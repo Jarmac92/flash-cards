@@ -1,4 +1,5 @@
 using FlashCards.Application.Interfaces;
+using FlashCards.Application.Progress.DTOs;
 using FlashCards.Domain.Entities;
 using FlashCards.Domain.Enums;
 using MediatR;
@@ -6,7 +7,7 @@ using MediatR;
 namespace FlashCards.Application.Progress.Commands.ResetProgress;
 
 public class ResetProgressCommandHandler
-    : IRequestHandler<ResetProgressCommand, IReadOnlyList<CardProgress>>
+    : IRequestHandler<ResetProgressCommand, ProgressSyncDto>
 {
     private readonly IProgressRepository _progressRepository;
     private readonly ISyncRepository _syncRepository;
@@ -23,13 +24,17 @@ public class ResetProgressCommandHandler
         _unitOfWork = unitOfWork;
     }
 
-    public async Task<IReadOnlyList<CardProgress>> Handle(ResetProgressCommand request, CancellationToken ct)
+    public async Task<ProgressSyncDto> Handle(ResetProgressCommand request, CancellationToken ct)
     {
         var dbProgress = await _progressRepository.ResetCardProgressByDeckAsync(request.DeckId, request.DeckListId, request.NextReview, ct);
 
         if (dbProgress.Count == 0)
         {
-            return dbProgress;
+            return new ProgressSyncDto
+            {
+                Progresses = (CardProgress[])dbProgress,
+                Sequence = null
+            };
         }
 
         var changedAt = DateTimeOffset.UtcNow;
@@ -48,6 +53,10 @@ public class ResetProgressCommandHandler
 
         await _unitOfWork.SaveChangesAsync(ct);
 
-        return dbProgress;
+        return new ProgressSyncDto
+        {
+            Progresses = (CardProgress[])dbProgress,
+            Sequence = changes.Max(x => x.Sequence)
+        };
     }
 }

@@ -1,4 +1,5 @@
 using FlashCards.Application.Interfaces;
+using FlashCards.Application.Progress.DTOs;
 using FlashCards.Domain.Entities;
 using FlashCards.Domain.Enums;
 using MediatR;
@@ -6,7 +7,7 @@ using MediatR;
 namespace FlashCards.Application.Progress.Commands.ReviewProgress;
 
 public class ReviewProgressCommandHandler
-    : IRequestHandler<ReviewProgressCommand, CardProgress>
+    : IRequestHandler<ReviewProgressCommand, ProgressSyncDto>
 {
     private readonly IProgressRepository _progressRepository;
     private readonly ISyncRepository _syncRepository;
@@ -23,7 +24,7 @@ public class ReviewProgressCommandHandler
         _unitOfWork = unitOfWork;
     }
 
-    public async Task<CardProgress> Handle(ReviewProgressCommand request, CancellationToken ct)
+    public async Task<ProgressSyncDto> Handle(ReviewProgressCommand request, CancellationToken ct)
     {
         var review = request.Progress;
 
@@ -41,18 +42,22 @@ public class ReviewProgressCommandHandler
             operation = Operation.Create;
         }
 
-        await _syncRepository.AddSyncChangeAsync(
-            new SyncChange
-            {
-                EntityId = dbProgress.Id,
-                EntityType = EntityType.CardProgress,
-                Operation = operation,
-                ChangedAt = DateTimeOffset.UtcNow
-            },
-            ct);
+        var change = new SyncChange
+        {
+            EntityId = dbProgress.Id,
+            EntityType = EntityType.CardProgress,
+            Operation = operation,
+            ChangedAt = DateTimeOffset.UtcNow
+        };
+
+        await _syncRepository.AddSyncChangeAsync(change, ct);
 
         await _unitOfWork.SaveChangesAsync(ct);
 
-        return dbProgress;
+        return new ProgressSyncDto
+        {
+            Progresses = [dbProgress],
+            Sequence = change.Sequence
+        };
     }
 }
