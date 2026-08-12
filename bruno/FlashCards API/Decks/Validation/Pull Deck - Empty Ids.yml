@@ -5,7 +5,7 @@ info:
 
 http:
   method: POST
-  url: "{{baseUrl}}/card/pull"
+  url: "{{baseUrl}}/deck/pull"
   body:
     type: json
     data: |-

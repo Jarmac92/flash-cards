@@ -1,16 +1,16 @@
 info:
-  name: Delete Card (Lifecycle)
+  name: Changes (Lifecycle)
   type: http
-  seq: 5
+  seq: 3
 
 http:
-  method: PATCH
-  url: "{{baseUrl}}/card/delete"
+  method: POST
+  url: "{{baseUrl}}/sync/changes"
   body:
     type: json
     data: |-
       {
-        "ids": ["{{cardId}}"]
+        "lastSequence": 0
       }
   auth: inherit
 
@@ -24,8 +24,12 @@ runtime:
 
         const body = res.getBody();
 
-        test("delete returns sequence", function () {
-          expect(body[0].sequence).to.be.greaterThan(0);
+        test("sync includes created deck", function () {
+          const deckId = bru.getVar("deckId");
+
+          expect(
+            body.changes.some(x => x.entityId === deckId && x.operation === "Create")
+          ).to.equal(true);
         });
 
 settings:

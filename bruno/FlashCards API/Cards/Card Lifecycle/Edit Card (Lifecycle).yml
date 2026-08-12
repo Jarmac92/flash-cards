@@ -1,0 +1,68 @@
+info:
+  name: Edit Card (Lifecycle)
+  type: http
+  seq: 4
+
+http:
+  method: PATCH
+  url: "{{baseUrl}}/card/edit"
+  body:
+    type: json
+    data: ""
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        const cardId = bru.getVar("cardId");
+        const frontBlockId = bru.getVar("frontBlockId");
+        const backBlockId = bru.getVar("backBlockId");
+
+        req.setBody(
+          {
+            card: {
+              id: cardId,
+              name: "Updated Physics Test Card",
+              createdAt: "2026-07-05T00:00:00Z",
+              updatedAt: "2026-07-05T00:00:00Z",
+              deletedAt: null
+            },
+            blocks: [
+              {
+                id: frontBlockId,
+                cardId: cardId,
+                side: "Front",
+                type: "Text",
+                textValue: "What is gravity?",
+                imageId: null
+              },
+              {
+                id: backBlockId,
+                cardId: cardId,
+                side: "Back",
+                type: "Text",
+                textValue: "A force that attracts masses toward each other.",
+                imageId: null
+              }
+            ],
+            deckCards: []
+          }
+        )
+    - type: tests
+      code: |-
+        test("status is 200", function () {
+          expect(res.status).to.equal(200);
+        });
+
+        const body = res.getBody();
+
+        test("card was edited", function () {
+          expect(body.card.name).to.equal("Updated Physics Test Card");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

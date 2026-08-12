@@ -1,7 +1,7 @@
 info:
   name: Health
   type: http
-  seq: 2
+  seq: 1
 
 http:
   method: POST
@@ -13,6 +13,28 @@ http:
         "lastSequence": 0
       }
   auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        const body = res.getBody();
+
+        test("should return server sequence", () => {
+          expect(body.serverSequence).to.be.a("number");
+          expect(body.serverSequence).to.be.gte(0);
+        });
+
+        test("should return server time", () => {
+          expect(body.serverTime).to.exist;
+
+          const date = new Date(body.serverTime);
+          expect(date.toString()).to.not.equal("Invalid Date");
+        });
+
+        test("should indicate if sync is needed", () => {
+          expect(body.syncNeeded).to.be.a("boolean");
+        });
 
 settings:
   encodeUrl: true

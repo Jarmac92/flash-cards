@@ -9,6 +9,5 @@ public class ReviewProgressCommandValidator : AbstractValidator<ReviewProgressCo
         RuleFor(x => x.Progress)
             .NotNull()
             .SetValidator(new CardProgressValidator());
-
     }
 }

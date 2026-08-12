@@ -8,31 +8,43 @@ http:
   url: "{{baseUrl}}/deck/create"
   body:
     type: json
-    data: |-
-      {
-        "deck": {
-          "id": "{{deckId}}",
-          "name": "Deck example"
-          "type": 0,
-          "createdAt": "2026-07-05T00:00:00Z",
-          "updatedAt": "2026-07-05T00:00:00Z"
-        },
-        "deckCards": [],
-        "deckChildren": [
-          {
-            "parentDeckId": "{{deckId}}",
-            "childDeckId": "{{childDeckId}}"
-          }
-        ]
-      }
+    data: ""
   auth: inherit
 
 runtime:
   scripts:
     - type: before-request
       code: |-
-        bru.setEnvVar('deckId', require('uuid').v4());
-        bru.setEnvVar('childDeckId', require('uuid').v4());
+        const deckId = require('uuid').v4();
+        const cardId = require('uuid').v4();
+        const childDeckId = require('uuid').v4();
+
+        req.setBody
+        (
+          {
+            deck: {
+              id: deckId,
+              name: "Chem 101",
+              type: 0,
+              createdAt: "2026-07-31T00:00:00Z",
+              updatedAt: "2026-07-31T00:00:00Z"
+            },
+            deckCards: [
+              {
+                DeckId: deckId,
+                CardId: cardId,
+                Position: 1,
+                Difficulty: 0
+              }
+            ],
+            deckChildren: [
+              {
+                parentDeckId: deckId,
+                childDeckId: childDeckId
+              }
+            ]
+          }  
+        )
     - type: tests
       code: |-
         const body = res.getBody();
@@ -42,7 +54,7 @@ runtime:
         });
 
         test("returns deck child validation error", function () {
-          expect(body.errors["Deck.DeckChildren"]).to.equal("A deck cannot contain sub decks.");
+          expect(body.errors["DeckChildren"][0]).to.equal("A deck cannot contain sub decks.");
         });
 
 settings:

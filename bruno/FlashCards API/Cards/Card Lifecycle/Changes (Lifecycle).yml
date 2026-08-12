@@ -1,18 +1,16 @@
 info:
-  name: Pull Deck
+  name: Changes (Lifecycle)
   type: http
-  seq: 2
+  seq: 3
 
 http:
   method: POST
-  url: "{{baseUrl}}/deck/pull"
+  url: "{{baseUrl}}/sync/changes"
   body:
     type: json
     data: |-
       {
-        "ids": [
-          "{{deckId}}"
-        ]
+        "lastSequence": 0
       }
   auth: inherit
 
@@ -26,9 +24,12 @@ runtime:
 
         const body = res.getBody();
 
-        test("pull returns created deck", function () {
-          expect(body.decks.length).to.equal(1);
-          expect(body.decks[0].deck.id).to.equal(bru.getEnvVar("deckId"));
+        test("sync includes created card", function () {
+          const cardId = bru.getVar("cardId");
+
+          expect(
+            body.changes.some(x => x.entityId === cardId && x.operation === "Create")
+          ).to.equal(true);
         });
 
 settings:

@@ -8,39 +8,46 @@ http:
   url: "{{baseUrl}}/card/edit"
   body:
     type: json
-    data: |-
-      {
-        "card": {
-          "id": null,
-          "name": "Updated Physics Test Card",
-          "createdAt": "2026-07-05T00:00:00Z",
-          "updatedAt": "2026-07-05T00:00:00Z",
-          "deletedAt": null
-        },
-        "blocks": [
-          {
-            "id": "{{frontBlockId}}",
-            "cardId": "{{cardId}}",
-            "side": "Front",
-            "type": "Text",
-            "textValue": "What is gravity?",
-            "imageId": null
-          },
-          {
-            "id": "{{backBlockId}}",
-            "cardId": "{{cardId}}",
-            "side": "Back",
-            "type": "Text",
-            "textValue": "A force that attracts masses toward each other.",
-            "imageId": null
-          }
-        ],
-        "deckCards": []
-      }
+    data: ""
   auth: inherit
 
 runtime:
   scripts:
+    - type: before-request
+      code: |-
+        const cardId = require('uuid').v4();
+        const frontBlockId = require('uuid').v4();
+        const backBlockId = require('uuid').v4();
+
+        req.setBody(
+          {
+            card: {
+              id: null,
+              name: "Physics Test Card",
+              createdAt: "2026-07-05T00:00:00Z",
+              updatedAt: "2026-07-05T00:00:00Z"
+            },
+            blocks: [
+              {
+                id: frontBlockId,
+                cardId: bru.getVar("cardId"),
+                side: "Front",
+                type: "Text",
+                textValue: "What is gravity?",
+                imageId: null
+              },
+              {
+                id: backBlockId,
+                cardId: bru.getVar("cardId"),
+                side: "Back",
+                type: "Text",
+                textValue: "A force of attraction between masses.",
+                imageId: null
+              }
+            ],
+            deckCards: []
+          }
+        )
     - type: tests
       code: |-
         test("status is 400", function () {

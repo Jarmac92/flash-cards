@@ -1,0 +1,50 @@
+info:
+  name: Review Progress - Missing Progress Id
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{baseUrl}}/progress/review"
+  body:
+    type: json
+    data: ""
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        const cardId = require('uuid').v4();
+        const deckId = require('uuid').v4();
+
+        req.setBody
+        (
+          {
+            progress: {
+              cardId: cardId,
+              deckId: deckId,
+              nextReview: "2026-08-10T00:00:00Z",
+              interval: 1,
+              intervalUnit: 0,
+              reviewCount: 1
+            }
+          }
+        )
+    - type: tests
+      code: |-
+        const body = res.getBody();
+
+        test("status is 400", function () {
+          expect(res.status).to.equal(400);
+        });
+
+        test("returns id validation error", function () {
+          expect(body.errors["Progress.Id"][0]).to.exist;
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

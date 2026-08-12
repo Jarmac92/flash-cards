@@ -24,11 +24,11 @@ runtime:
 
         const body = res.getBody();
 
-        test("sync includes created card", function () {
-          const cardId = bru.getEnvVar("cardId");
+        test("sync includes created progress", function () {
+          const progressId = bru.getVar("progressId");
 
           expect(
-            body.changes.some(x => x.entityId === cardId && x.operation === "Create")
+            body.changes.some(x => x.entityId === progressId && x.operation === "Create")
           ).to.equal(true);
         });
 

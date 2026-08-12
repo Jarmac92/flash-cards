@@ -1,0 +1,60 @@
+info:
+  name: Review Progress (New)
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{baseUrl}}/progress/review"
+  body:
+    type: json
+    data: ""
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        const progressId = require('uuid').v4();
+        const cardId = require('uuid').v4();
+        const deckId = require('uuid').v4();
+
+        bru.setVar("progressId", progressId);
+
+        req.setBody
+        (
+          {
+            progress: {
+              id: progressId,
+              cardId: cardId,
+              deckId: deckId,
+              nextReview: "2026-08-10T00:00:00Z",
+              interval: 1,
+              intervalUnit: 0,
+              reviewCount: 1
+            }
+          }
+        )
+    - type: tests
+      code: |-
+        test("status is 200", function () {
+          expect(res.status).to.equal(200);
+        });
+
+        const body = res.getBody();
+
+        test("response has progress", function () {
+          const cardProgressId = bru.getVar("progressId");
+
+          expect(body.progresses.some(p => p.id === cardProgressId)).to.be.true;
+        });
+
+        test("response has sequence", function () {
+          expect(body.sequence).to.be.greaterThan(0);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

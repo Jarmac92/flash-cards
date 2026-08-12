@@ -1,21 +1,28 @@
 info:
-  name: Delete Card
+  name: Delete Deck (Lifecycle)
   type: http
   seq: 5
 
 http:
   method: PATCH
-  url: "{{baseUrl}}/card/delete"
+  url: "{{baseUrl}}/deck/delete"
   body:
     type: json
-    data: |-
-      {
-        "ids": ["{{cardId}}"]
-      }
+    data: ""
   auth: inherit
 
 runtime:
   scripts:
+    - type: before-request
+      code: |-
+        const deckId = bru.getVar("deckId");
+
+        req.setBody
+        (
+          {
+            ids: [deckId]
+          }
+        )
     - type: tests
       code: |-
         test("status is 200", function () {

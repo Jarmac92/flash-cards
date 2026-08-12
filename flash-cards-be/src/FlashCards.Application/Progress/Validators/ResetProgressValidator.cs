@@ -11,7 +11,9 @@ public class ResetProgressCommandValidator : AbstractValidator<ResetProgressComm
             .NotEmpty();
 
         RuleFor(x => x.NextReview)
+            .NotEmpty()
+                .WithMessage("Next Review is required.")
             .Must(x => x.Offset == TimeSpan.Zero)
-            .WithMessage("Next Review must be in UTC.");
+                .WithMessage("Next Review must be in UTC.");
     }
 }

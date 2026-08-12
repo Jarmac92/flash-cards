@@ -4,5 +4,5 @@ namespace FlashCards.Api.Progress.DTOs;
 
 public class ReviewProgressRequest
 {
-    public required CardProgress progress;
+    public required CardProgress Progress { get; set; }
 }

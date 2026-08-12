@@ -8,43 +8,46 @@ http:
   url: "{{baseUrl}}/card/create"
   body:
     type: json
-    data: |-
-      {
-        "card": {
-          "id": "{{cardId}}",
-          "name": "Physics Test Card",
-          "createdAt": "2026-07-05T00:00:00Z",
-          "updatedAt": "2026-07-05T00:00:00Z"
-        },
-        "blocks": [
-          {
-            "id": "{{frontBlockId}}",
-            "cardId": "{{cardId}}",
-            "side": "Front",
-            "type": "Text",
-            "textValue": null,
-            "imageId": null
-          },
-          {
-            "id": "{{backBlockId}}",
-            "cardId": "{{cardId}}",
-            "side": "Back",
-            "type": "Text",
-            "textValue": "A force of attraction between masses.",
-            "imageId": null
-          }
-        ],
-        "deckCards": []
-      }
+    data: ""
   auth: inherit
 
 runtime:
   scripts:
     - type: before-request
       code: |-
-        bru.setEnvVar('cardId', require('uuid').v4());
-        bru.setEnvVar('frontBlockId', require('uuid').v4());
-        bru.setEnvVar('backBlockId', require('uuid').v4());
+        const cardId = require('uuid').v4();
+        const frontBlockId = require('uuid').v4();
+        const backBlockId = require('uuid').v4();
+
+        req.setBody(
+          {
+            card: {
+              id: cardId,
+              name: "Physics Test Card",
+              createdAt: "2026-07-05T00:00:00Z",
+              updatedAt: "2026-07-05T00:00:00Z"
+            },
+            blocks: [
+              {
+                id: frontBlockId,
+                cardId: bru.getVar("cardId"),
+                side: "Front",
+                type: "Text",
+                textValue: null,
+                imageId: null
+              },
+              {
+                id: backBlockId,
+                cardId: bru.getVar("cardId"),
+                side: "Back",
+                type: "Text",
+                textValue: "A force of attraction between masses.",
+                imageId: null
+              }
+            ],
+            deckCards: []
+          }
+        )
     - type: tests
       code: |-
         test("status is 400", function () {

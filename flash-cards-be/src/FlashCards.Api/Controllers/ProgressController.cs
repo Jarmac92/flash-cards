@@ -33,7 +33,7 @@ public class ProgressController : ControllerBase
     [HttpPost("review")]
     public async Task<IActionResult> ReviewProgress([FromBody] ReviewProgressRequest request, CancellationToken ct)
     {
-        var command = new ReviewProgressCommand(request.progress);
+        var command = new ReviewProgressCommand(request.Progress);
 
         var result = await _mediator.Send(command, ct);
 

@@ -33,8 +33,30 @@ runtime:
   scripts:
     - type: before-request
       code: |-
-        bru.setEnvVar('deckId', require('uuid').v4());
-        bru.setEnvVar('cardId', require('uuid').v4());
+        const deckId = require('uuid').v4();
+        const cardId = require('uuid').v4();
+
+        req.setBody
+        (
+          {
+            deck: {
+              id: deckId,
+              name: "Chem 101",
+              type: 1,
+              createdAt: "2026-07-31T00:00:00Z",
+              updatedAt: "2026-07-31T00:00:00Z"
+            },
+            deckCards: [
+              {
+                DeckId: deckId,
+                CardId: cardId,
+                Position: 1,
+                Difficulty: 0
+              }
+            ],
+            deckChildren: []
+          }  
+        )
     - type: tests
       code: |-
         const body = res.getBody();
@@ -44,7 +66,7 @@ runtime:
         });
 
         test("returns deck card validation error", function () {
-          expect(body.errors["Deck.DeckCards"]).to.equal("A deck list cannot contain cards.");
+          expect(body.errors["DeckCards"][0]).to.equal("A deck list cannot contain cards.");
         });
 
 settings:
