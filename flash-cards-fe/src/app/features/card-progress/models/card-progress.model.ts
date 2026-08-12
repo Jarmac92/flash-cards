@@ -1,4 +1,5 @@
 export interface CardProgress {
+  id: string;
   cardId: string;
   deckId: string;
   deckListId: string;
@@ -10,6 +11,7 @@ export interface CardProgress {
 }
 
 export interface CardProgressDto {
+  id: string;
   cardId: string;
   deckId: string;
   deckListId: string;

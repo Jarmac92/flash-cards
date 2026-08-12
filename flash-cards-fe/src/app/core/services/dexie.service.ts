@@ -25,7 +25,7 @@ export class DexieService extends DbService {
     this.db.version(this.version).stores({
       cards: '&id',
       blocks: '&id, cardId',
-      progress: '[cardId+deckId+deckListId], cardId, deckId, deckListId',
+      progress: '&id, cardId, deckId, deckListId',
       deckCards: '[deckId+cardId], deckId, cardId, difficulty',
       deckChildren: '[parentDeckId+childDeckId], parentDeckId, childDeckId',
       deck: '&id, type',
