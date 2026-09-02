@@ -109,7 +109,7 @@ export class DeckService {
     );
   }
 
-  editDeckCards(deckId: string, deckCards: DeckCard[]): Observable<void> {
+  private editDeckCards(deckId: string, deckCards: DeckCard[]): Observable<void> {
     const currentDeckCards = this.deckCardService.getDeckCardsByDeck(deckId);
 
     return this.db
@@ -123,7 +123,7 @@ export class DeckService {
       );
   }
 
-  editDeckChildren(deckId: string, deckChildren: DeckChild[]): Observable<void> {
+  private editDeckChildren(deckId: string, deckChildren: DeckChild[]): Observable<void> {
     const currentDeckChildren = this.deckChildService.getDeckChildrenByParent(deckId);
 
     return this.db

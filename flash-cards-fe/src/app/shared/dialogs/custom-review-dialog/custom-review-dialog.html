@@ -1,0 +1,32 @@
+<h2 mat-dialog-title>Custom Next Review</h2>
+<mat-dialog-content>
+  <div class="review-form">
+    <mat-form-field>
+      <mat-label>Interval</mat-label>
+      <input matInput type="number" [formField]="reviewForm.interval" data-testid="review-input"/>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-select [formField]="reviewForm.intervalUnit" data-testid="review-select">
+        <mat-option [value]="'Days'">Days</mat-option>
+        <mat-option [value]="'Hours'">Hours</mat-option>
+        <mat-option [value]="'Minutes'">Minutes</mat-option>
+      </mat-select>
+    </mat-form-field>
+  </div>
+  <div class="review-form-error">
+    @if (reviewForm.interval().invalid() && reviewForm.interval().dirty()) {
+      @for (error of reviewForm.interval().errors(); track error.kind) {
+        <mat-error>{{ error.message }}</mat-error>
+      }
+    }
+    @if (reviewForm.intervalUnit().invalid() && reviewForm.intervalUnit().dirty()) {
+      @for (error of reviewForm.intervalUnit().errors(); track error.kind) {
+        <mat-error>{{ error.message }}</mat-error>
+      }
+    }
+  </div>
+</mat-dialog-content>
+<mat-dialog-actions>
+  <button matButton mat-dialog-close cdkFocusInitial>Cancel</button>
+  <button matButton (click)="save()">Ok</button>
+</mat-dialog-actions>
