@@ -1,0 +1,43 @@
+info:
+  name: Reset Progress - Missing DeckId
+  type: http
+  seq: 2
+
+http:
+  method: PATCH
+  url: "{{baseUrl}}/progress/reset"
+  body:
+    type: json
+    data: ""
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        const deckListId = "00000000-0000-0000-0000-000000000000";
+
+        req.setBody
+        (
+          {
+            deckListId: deckListId,
+            nextReview: "2026-08-15T00:00:00Z"
+          }
+        )
+    - type: tests
+      code: |-
+        const body = res.getBody();
+
+        test("status is 400", function () {
+          expect(res.status).to.equal(400);
+        });
+
+        test("returns deckId validation error", function () {
+          expect(body.errors["DeckId"]).to.exist;
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

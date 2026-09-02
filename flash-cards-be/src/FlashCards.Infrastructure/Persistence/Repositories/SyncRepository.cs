@@ -43,4 +43,9 @@ public class SyncRepository : ISyncRepository
     {
         await _db.SyncChanges.AddAsync(change, ct);
     }
+
+    public async Task AddSyncChangesAsync(SyncChange[] changes, CancellationToken ct = default)
+    {
+        await _db.SyncChanges.AddRangeAsync(changes, ct);
+    }
 }

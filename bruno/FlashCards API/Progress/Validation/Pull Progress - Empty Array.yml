@@ -1,0 +1,35 @@
+info:
+  name: Pull Progress - Empty Array
+  type: http
+  seq: 4
+
+http:
+  method: POST
+  url: "{{baseUrl}}/progress/pull"
+  body:
+    type: json
+    data: |-
+      {
+        "ids": []
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        const body = res.getBody();
+
+        test("status is 400", function () {
+          expect(res.status).to.equal(400);
+        });
+
+        test("returns ids validation error", function () {
+          expect(body.errors.Ids[0]).to.exist;
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

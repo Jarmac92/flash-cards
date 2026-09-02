@@ -1,0 +1,39 @@
+info:
+  name: Changes (Lifecycle)
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: "{{baseUrl}}/sync/changes"
+  body:
+    type: json
+    data: |-
+      {
+        "lastSequence": 0
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("status is 200", function () {
+          expect(res.status).to.equal(200);
+        });
+
+        const body = res.getBody();
+
+        test("sync includes created progress", function () {
+          const progressId = bru.getVar("progressId");
+
+          expect(
+            body.changes.some(x => x.entityId === progressId && x.operation === "Create")
+          ).to.equal(true);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

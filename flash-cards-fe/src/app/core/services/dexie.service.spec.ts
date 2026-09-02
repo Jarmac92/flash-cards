@@ -2,7 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { DexieService } from './dexie.service';
 import Dexie from 'dexie';
 import { firstValueFrom } from 'rxjs';
-import { CardProgress } from '../../features/cards/models';
+import { CardProgress } from '../../features/card-progress/models';
+
 
 describe('DexieService', () => {
   let service: DexieService;
@@ -92,8 +93,9 @@ describe('DexieService', () => {
     expect(result).toEqual(cards);
   });
 
-  it('should get progress based on composite key', async () => {
+  it('should get progress based on id', async () => {
     const progress: CardProgress = {
+      id: 'id-1',
       cardId: 'card-1',
       deckId: 'deck-1',
       deckListId: 'deckList-1',
@@ -107,7 +109,7 @@ describe('DexieService', () => {
     await firstValueFrom(service.add('progress', progress));
 
     const result = await firstValueFrom(
-      service.get('progress', [progress.cardId, progress.deckId, progress.deckListId]),
+      service.get('progress', progress.id),
     );
 
     expect(result).toEqual(progress);

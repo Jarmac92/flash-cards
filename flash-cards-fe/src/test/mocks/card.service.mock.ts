@@ -33,7 +33,7 @@ export function createMockCardService(
     blocks$: blocksSubject.asObservable(),
     refresh: vi.fn(() => of(undefined)),
     getCard: vi.fn(),
-    getBlocks: vi.fn(),
+    getBlocks: vi.fn().mockReturnValue(initialBlocks),
     pull: vi.fn(() => of(undefined)),
     refreshFromSync: vi.fn(() => of(undefined)),
     add: vi.fn(() => of(undefined)),

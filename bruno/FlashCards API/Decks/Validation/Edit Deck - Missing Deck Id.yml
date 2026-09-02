@@ -8,22 +8,37 @@ http:
   url: "{{baseUrl}}/card/edit"
   body:
     type: json
-    data: |-
-      {
-        "deck": {
-          "id": null,
-          "name": "Deck example"
-          "type": 0,
-          "createdAt": "2026-07-05T00:00:00Z",
-          "updatedAt": "2026-07-05T00:00:00Z"
-        },
-        "deckCards": [],
-        "deckChildren": []
-      }
+    data: ""
   auth: inherit
 
 runtime:
   scripts:
+    - type: before-request
+      code: |-
+        const deckId = require('uuid').v4();
+        const cardId = require('uuid').v4();
+
+        req.setBody
+        (
+          {
+            deck: {
+              id: null,
+              name: "Chem 101",
+              type: 0,
+              createdAt: "2026-07-31T00:00:00Z",
+              updatedAt: "2026-07-31T00:00:00Z"
+            },
+            deckCards: [
+              {
+                DeckId: deckId,
+                CardId: cardId,
+                Position: 1,
+                Difficulty: 0
+              }
+            ],
+            deckChildren: []
+          }  
+        )
     - type: tests
       code: |-
         test("status is 400", function () {

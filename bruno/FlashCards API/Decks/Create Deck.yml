@@ -8,33 +8,39 @@ http:
   url: "{{baseUrl}}/deck/create"
   body:
     type: json
-    data: |-
-      {
-        "deck": {
-          "id": "{{deckId}}",
-          "name": "Chem 101",
-          "type": 0,
-          "createdAt": "2026-07-31T00:00:00Z",
-          "updatedAt": "2026-07-31T00:00:00Z"
-        },
-        "deckCards": [
-          {
-            "DeckId": "{{deckId}}",
-            "CardId": "{{cardId}}",
-            "Position": 1,
-            "Difficulty": 0
-          }
-        ],
-        "deckChildren": []
-      }
+    data: ""
   auth: inherit
 
 runtime:
   scripts:
     - type: before-request
       code: |-
-        bru.setEnvVar('deckId', require('uuid').v4());
-        bru.setEnvVar('cardId', require('uuid').v4());
+        const deckId = require('uuid').v4();
+        const cardId = require('uuid').v4();
+
+        bru.setVar("deckId", deckId);
+
+        req.setBody
+        (
+          {
+            deck: {
+              id: deckId,
+              name: "Chem 101",
+              type: 0,
+              createdAt: "2026-07-31T00:00:00Z",
+              updatedAt: "2026-07-31T00:00:00Z"
+            },
+            deckCards: [
+              {
+                DeckId: deckId,
+                CardId: cardId,
+                Position: 1,
+                Difficulty: 0
+              }
+            ],
+            deckChildren: []
+          }  
+        )
     - type: tests
       code: |-
         test("status is 200", function () {
@@ -44,14 +50,12 @@ runtime:
         const body = res.getBody();
 
         test("response has deck", function () {
-          expect(body.deck.id).to.equal(bru.getEnvVar("deckId"));
+          expect(body.deck.id).to.equal(bru.getVar("deckId"));
         });
 
         test("response has sequence", function () {
           expect(body.sequence).to.be.greaterThan(0);
         });
-
-        bru.setEnvVar("lastSequence", body.sequence);
 
 settings:
   encodeUrl: true

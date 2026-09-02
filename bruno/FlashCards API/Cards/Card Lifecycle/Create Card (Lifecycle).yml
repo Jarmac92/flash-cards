@@ -1,0 +1,80 @@
+info:
+  name: Create Card (Lifecycle)
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{baseUrl}}/card/create"
+  body:
+    type: json
+    data: ""
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        const cardId = require('uuid').v4();
+        const frontBlockId = require('uuid').v4();
+        const backBlockId = require('uuid').v4();
+
+        bru.setVar("cardId", cardId);
+        bru.setVar("frontBlockId", frontBlockId);
+        bru.setVar("backBlockId", backBlockId);
+
+        req.setBody(
+          {
+            card: {
+              id: cardId,
+              name: "Physics Test Card",
+              createdAt: "2026-07-05T00:00:00Z",
+              updatedAt: "2026-07-05T00:00:00Z"
+            },
+            blocks: [
+              {
+                id: frontBlockId,
+                cardId: cardId,
+                side: "Front",
+                type: "Text",
+                textValue: "What is gravity?",
+                imageId: null
+              },
+              {
+                id: backBlockId,
+                cardId: cardId,
+                side: "Back",
+                type: "Text",
+                textValue: "A force of attraction between masses.",
+                imageId: null
+              }
+            ],
+            deckCards: []
+          }
+        )
+    - type: after-response
+      code: |-
+        const body = res.getBody();
+
+        bru.setVar("lastSequence", body.sequence);
+    - type: tests
+      code: |-
+        test("status is 200", function () {
+          expect(res.status).to.equal(200);
+        });
+
+        const body = res.getBody();
+
+        test("response has card", function () {
+          expect(body.card.id).to.equal(bru.getVar("cardId"));
+        });
+
+        test("response has sequence", function () {
+          expect(body.sequence).to.be.greaterThan(0);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

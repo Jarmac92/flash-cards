@@ -1,0 +1,55 @@
+info:
+  name: Review Progress (Existing) (Lifecycle)
+  type: http
+  seq: 4
+
+http:
+  method: POST
+  url: "{{baseUrl}}/progress/review"
+  body:
+    type: json
+    data: ""
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        const progressId = bru.getVar("progressId");
+        const cardId = bru.getVar("cardId");
+        const deckId = bru.getVar("deckId");
+
+        req.setBody
+        (
+          {
+            progress: {
+              id: progressId,
+              cardId: cardId,
+              deckId: deckId,
+              lastReviewed: "2026-08-10T00:00:00Z",
+              nextReview: "2026-08-15T00:00:00Z",
+              interval: 2,
+              intervalUnit: 1,
+              reviewCount: 5
+            }
+          }
+        )
+    - type: tests
+      code: |-
+        test("status is 200", function () {
+          expect(res.status).to.equal(200);
+        });
+
+        const body = res.getBody();
+
+        test("progress was edited", function () {
+          expect(
+            body.progresses.some(progress => progress.reviewCount === 5)
+          ).to.equal(true);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

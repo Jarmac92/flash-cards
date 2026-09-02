@@ -1,0 +1,44 @@
+info:
+  name: Reset Progress - Missing NextReview
+  type: http
+  seq: 3
+
+http:
+  method: PATCH
+  url: "{{baseUrl}}/progress/reset"
+  body:
+    type: json
+    data: ""
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        const deckId = require('uuid').v4();
+        const deckListId = "00000000-0000-0000-0000-000000000000";
+
+        req.setBody
+        (
+          {
+            deckId: deckId,
+            deckListId: deckListId
+          }
+        )
+    - type: tests
+      code: |-
+        const body = res.getBody();
+
+        test("status is 400", function () {
+          expect(res.status).to.equal(400);
+        });
+
+        test("returns nextReview validation error", function () {
+          expect(body.errors["NextReview"]).to.exist;
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

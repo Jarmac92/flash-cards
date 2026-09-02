@@ -68,5 +68,10 @@ public class GetChangesQueryHandlerTests
         {
             return Task.FromResult(sequence >= OldestAvailableSequence - 1);
         }
+
+        public Task AddSyncChangesAsync(SyncChange[] changes, CancellationToken ct = default)
+        {
+            throw new NotImplementedException();
+        }
     }
 }

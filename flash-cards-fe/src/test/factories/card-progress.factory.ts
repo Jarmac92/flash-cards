@@ -1,0 +1,18 @@
+import { CardProgress } from "../../app/features/card-progress/models";
+
+export function createProgress(
+  overrides: Partial<CardProgress> = {}
+): CardProgress {
+  return {
+    id: crypto.randomUUID(),
+    cardId: crypto.randomUUID(),
+    deckId: crypto.randomUUID(),
+    deckListId: crypto.randomUUID(),
+    lastReviewed: null,
+    nextReview: new Date(),
+    interval: 1,
+    intervalUnit: "Minutes",
+    reviewCount: 0,
+    ...overrides,
+  };
+}

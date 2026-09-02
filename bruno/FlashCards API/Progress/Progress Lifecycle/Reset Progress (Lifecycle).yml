@@ -1,0 +1,54 @@
+info:
+  name: Reset Progress (Lifecycle)
+  type: http
+  seq: 5
+
+http:
+  method: PATCH
+  url: "{{baseUrl}}/progress/reset"
+  body:
+    type: json
+    data: ""
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        const deckId = bru.getVar("deckId");
+        const deckListId = "00000000-0000-0000-0000-000000000000"; 
+        const nextReview = "2026-08-17T00:00:00Z";
+
+        bru.setVar("nextReview", nextReview);
+
+        req.setBody
+        (
+          {
+            deckId: deckId,
+            deckListId: deckListId,
+            nextReview: nextReview
+          }
+        )
+    - type: tests
+      code: |-
+        test("status is 200", function () {
+          expect(res.status).to.equal(200);
+        });
+
+        const body = res.getBody();
+
+        test("progress was reset", function () {
+          const revDate = new Date(bru.getVar("nextReview")).getTime();
+
+          expect(
+            body.progresses.some(
+              progress => new Date(progress.nextReview).getTime() === revDate
+            )
+          ).to.equal(true);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

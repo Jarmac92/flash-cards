@@ -1,0 +1,45 @@
+info:
+  name: Pull Progress (Lifecycle)
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{baseUrl}}/progress/pull"
+  body:
+    type: json
+    data: ""
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        const progressId = bru.getVar("progressId");
+
+        req.setBody
+        (
+          {
+            ids: [
+              progressId
+            ]
+          }
+        )
+    - type: tests
+      code: |-
+        test("status is 200", function () {
+          expect(res.status).to.equal(200);
+        });
+
+        const body = res.getBody();
+
+        test("pull returns created progress", function () {
+          expect(body.length).to.equal(1);
+          expect(body[0].id).to.equal(bru.getVar("progressId"));
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

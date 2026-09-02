@@ -21,8 +21,12 @@ public class AppDbContext : DbContext
     {
         base.OnModelCreating(modelBuilder);
 
-        modelBuilder.Entity<CardProgress>()
-            .HasKey(x => new { x.CardId, x.DeckId, x.DeckListId });
+        modelBuilder.Entity<CardProgress>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+
+            entity.HasIndex(x => new { x.CardId, x.DeckId, x.DeckListId }).IsUnique();
+        });            
 
         modelBuilder.Entity<DeckCard>()
             .HasKey(x => new { x.DeckId, x.CardId });
