@@ -8,4 +8,5 @@ public interface ICardBlockRepository
     Task<CardBlock?> EditCardBlockAsync(CardBlock block, CancellationToken ct);
     Task<IReadOnlyList<CardBlock>> GetCardBlocksByCardAsync(Guid cardId, CancellationToken ct);
     Task<IReadOnlyList<CardBlock>> GetCardBlocksAsync(Guid[] cardIds, CancellationToken ct);
+    Task<IReadOnlyList<CardBlock>> GetAllBlocksAsync(CancellationToken ct);
 }

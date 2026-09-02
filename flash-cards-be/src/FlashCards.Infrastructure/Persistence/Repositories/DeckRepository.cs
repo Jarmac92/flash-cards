@@ -86,4 +86,9 @@ public class DeckRepository : IDeckRepository
     {
         return await _db.Decks.AsNoTracking().Where(c => ids.Contains(c.Id) && c.DeletedAt == null).ToListAsync(ct);
     }
+
+    public async Task<IReadOnlyList<Deck>> GetAllDecksAsync(CancellationToken ct)
+    {
+        return await _db.Decks.AsNoTracking().Where(d => d.DeletedAt == null).ToListAsync(ct);
+    }
 }

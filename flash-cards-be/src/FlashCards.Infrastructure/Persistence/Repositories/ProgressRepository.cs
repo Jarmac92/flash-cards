@@ -212,4 +212,9 @@ public class ProgressRepository : IProgressRepository
                 ids.Contains(p.Id))
             .ToListAsync(ct);
     }
+
+    public async Task<IReadOnlyList<CardProgress>> GetAllCardProgressAsync(CancellationToken ct)
+    {
+        return await _db.Progress.AsNoTracking().ToListAsync(ct);
+    }
 }

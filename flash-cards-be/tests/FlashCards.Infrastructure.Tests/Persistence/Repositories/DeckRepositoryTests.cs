@@ -291,4 +291,40 @@ public class DeckRepositoryTests
             Assert.Contains(decks, x => x.Id == getDeck2.Id);
         }
     }
+
+    [Fact]
+    public async Task Should_Get_All_Active_Decks()
+    {
+        await using var factory = new SqliteTestDbFactory();
+
+        var now = DateTimeOffset.UtcNow;
+        var deletedDeck = ValidDeck();
+        deletedDeck.CreatedAt = now;
+        deletedDeck.UpdatedAt = now;
+        deletedDeck.DeletedAt = now;
+
+        var getDeck = ValidDeck();
+
+        var getDeck2 = ValidDeck();
+
+        await using (var db = await factory.CreateContextAsync())
+        {
+            await db.Decks.AddRangeAsync([deletedDeck, getDeck, getDeck2]);
+
+            await db.SaveChangesAsync();
+        }
+
+        await using (var db = await factory.CreateContextAsync())
+        {
+            var repository = new DeckRepository(db);
+
+            var decks = await repository.GetAllDecksAsync(CancellationToken.None);
+
+            Assert.NotEmpty(decks);
+            Assert.Equal(2, decks.Count);
+            Assert.DoesNotContain(decks, x => x.Id == deletedDeck.Id);
+            Assert.Contains(decks, x => x.Id == getDeck.Id);
+            Assert.Contains(decks, x => x.Id == getDeck2.Id);
+        }
+    }
 }

@@ -11,4 +11,5 @@ public interface IDeckCardRepository
     Task<bool> DeleteDeckCardsByCardAsync(Guid cardId, Guid[] deckIds, CancellationToken ct);
     Task<bool> DeleteDeckCardsByDeckAsync(Guid deckId, Guid[] cardIds, CancellationToken ct);
     Task<IReadOnlyList<DeckCard>> GetDeckCardsAsync(Guid[] deckIds, Guid[] cardIds, CancellationToken ct);
+    Task<IReadOnlyList<DeckCard>> GetAllDeckCardsAsync(CancellationToken ct);
 }

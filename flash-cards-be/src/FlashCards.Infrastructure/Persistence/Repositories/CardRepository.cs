@@ -71,4 +71,9 @@ public class CardRepository : ICardRepository
     {
         return await _db.Cards.AsNoTracking().Where(c => ids.Contains(c.Id) && c.DeletedAt == null).ToListAsync(ct);
     }
+
+    public async Task<IReadOnlyList<FlashCard>> GetAllCardsAsync(CancellationToken ct)
+    {
+        return await _db.Cards.AsNoTracking().Where(c => c.DeletedAt == null).ToListAsync(ct);
+    }
 }

@@ -179,4 +179,9 @@ public class DeckCardRepository : IDeckCardRepository
                 (cardIds.Length > 0 && cardIds.Contains(dc.CardId)))
             .ToListAsync(ct);
     }
+
+    public async Task<IReadOnlyList<DeckCard>> GetAllDeckCardsAsync(CancellationToken ct)
+    {
+        return await _db.DeckCards.AsNoTracking().ToListAsync(ct);
+    }
 }

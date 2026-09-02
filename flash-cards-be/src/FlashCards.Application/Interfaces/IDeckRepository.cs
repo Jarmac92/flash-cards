@@ -10,4 +10,5 @@ public interface IDeckRepository
     Task<IReadOnlyList<Deck>> DeleteDecksAsync(Guid[] ids, CancellationToken ct);
     Task<Deck?> GetDeckAsync(Guid id, CancellationToken ct);
     Task<IReadOnlyList<Deck>> GetDecksAsync(Guid[] ids, CancellationToken ct);
+    Task<IReadOnlyList<Deck>> GetAllDecksAsync(CancellationToken ct);
 }

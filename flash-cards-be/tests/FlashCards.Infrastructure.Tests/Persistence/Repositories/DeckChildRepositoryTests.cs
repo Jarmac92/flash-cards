@@ -151,4 +151,33 @@ public class DeckChildRepositoryTests
             Assert.Contains(dbDeckChildren, x => x.ChildDeckId == childDeckId2);
         }
     }
+
+    [Fact]
+    public async Task Should_Get_All_Deck_Children()
+    {
+        await using var factory = new SqliteTestDbFactory();
+
+        var deckChild1 = ValidDeckChild();
+        var deckChild2 = ValidDeckChild();
+        var deckChild3 = ValidDeckChild();
+
+        await using (var db = await factory.CreateContextAsync())
+        {
+            await db.DeckChildren.AddRangeAsync(deckChild1, deckChild2, deckChild3);
+
+            await db.SaveChangesAsync();
+        }
+
+        await using (var db = await factory.CreateContextAsync())
+        {
+            var repository = new DeckChildRepository(db);
+
+            var dbDeckChildren = await repository.GetAllDeckChildrenAsync(CancellationToken.None);
+
+            Assert.Equal(3, dbDeckChildren.Count);
+            Assert.Contains(dbDeckChildren, x => x.ChildDeckId == deckChild1.ChildDeckId);
+            Assert.Contains(dbDeckChildren, x => x.ChildDeckId == deckChild2.ChildDeckId);
+            Assert.Contains(dbDeckChildren, x => x.ChildDeckId == deckChild3.ChildDeckId);
+        }
+    }
 }

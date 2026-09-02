@@ -9,4 +9,5 @@ public interface ICardRepository
     Task<IReadOnlyList<FlashCard>> DeleteCardsAsync(Guid[] ids, CancellationToken ct);
     Task<FlashCard?> GetCardAsync(Guid id, CancellationToken ct);
     Task<IReadOnlyList<FlashCard>> GetCardsAsync(Guid[] ids, CancellationToken ct);
+    Task<IReadOnlyList<FlashCard>> GetAllCardsAsync(CancellationToken ct);
 }

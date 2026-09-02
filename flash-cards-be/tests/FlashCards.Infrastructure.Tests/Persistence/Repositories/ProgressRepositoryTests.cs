@@ -516,4 +516,33 @@ public class ProgressRepositoryTests
             Assert.Contains(dbProgress, x => x.Id == progress2.Id);
         }
     }
+
+    [Fact]
+    public async Task Should_Get_All_Progress()
+    {
+        await using var factory = new SqliteTestDbFactory();
+
+        var progress1 = ValidProgress();
+        var progress2 = ValidProgress();
+        var progress3 = ValidProgress();
+
+        await using (var db = await factory.CreateContextAsync())
+        {
+            await db.Progress.AddRangeAsync(progress1, progress2, progress3);
+
+            await db.SaveChangesAsync();
+        }
+
+        await using (var db = await factory.CreateContextAsync())
+        {
+            var repository = new ProgressRepository(db);
+
+            var dbProgress = await repository.GetAllCardProgressAsync(CancellationToken.None);
+
+            Assert.Equal(3, dbProgress.Count);
+            Assert.Contains(dbProgress, x => x.Id == progress1.Id);
+            Assert.Contains(dbProgress, x => x.Id == progress2.Id);
+            Assert.Contains(dbProgress, x => x.Id == progress3.Id);
+        }
+    }
 }

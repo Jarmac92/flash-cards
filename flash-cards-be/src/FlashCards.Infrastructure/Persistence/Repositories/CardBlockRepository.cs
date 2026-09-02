@@ -48,4 +48,9 @@ public class CardBlockRepository : ICardBlockRepository
     {
         return await _db.Blocks.AsNoTracking().Where(cb => cb.CardId == cardId).ToListAsync(ct);
     }
+
+    public async Task<IReadOnlyList<CardBlock>> GetAllBlocksAsync(CancellationToken ct)
+    {
+        return await _db.Blocks.AsNoTracking().ToListAsync(ct);
+    }
 }

@@ -293,4 +293,56 @@ public class CardRepositoryTests
             Assert.Contains(cards, x => x.Id == getCard2.Id);
         }
     }
+
+    [Fact]
+    public async Task Should_Get_All_Active_Cards()
+    {
+        await using var factory = new SqliteTestDbFactory();
+
+        var now = DateTimeOffset.UtcNow;
+        var deletedCard = new FlashCard
+        {
+            Id = Guid.NewGuid(),
+            Name = "Test Question",
+            CreatedAt = now,
+            UpdatedAt = now,
+            DeletedAt = now
+        };
+
+        var getCard = new FlashCard
+        {
+            Id = Guid.NewGuid(),
+            Name = "Test Question 2",
+            CreatedAt = now,
+            UpdatedAt = now
+        };
+
+        var getCard2 = new FlashCard
+        {
+            Id = Guid.NewGuid(),
+            Name = "Test Question 3",
+            CreatedAt = now,
+            UpdatedAt = now
+        };
+
+        await using (var db = await factory.CreateContextAsync())
+        {
+            await db.Cards.AddRangeAsync([deletedCard, getCard, getCard2]);
+
+            await db.SaveChangesAsync();
+        }
+
+        await using (var db = await factory.CreateContextAsync())
+        {
+            var repository = new CardRepository(db);
+
+            var cards = await repository.GetAllCardsAsync(CancellationToken.None);
+
+            Assert.NotEmpty(cards);
+            Assert.Equal(2, cards.Count);
+            Assert.DoesNotContain(cards, x => x.Id == deletedCard.Id);
+            Assert.Contains(cards, x => x.Id == getCard.Id);
+            Assert.Contains(cards, x => x.Id == getCard2.Id);
+        }
+    }
 }
