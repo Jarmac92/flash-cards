@@ -7,6 +7,7 @@ export function createMockDbService() {
         put: vi.fn(),
         bulkPut: vi.fn(),
         delete: vi.fn(),
-        bulkDelete: vi.fn()
+        bulkDelete: vi.fn(),
+        transaction: vi.fn()
     }
 }

@@ -4,3 +4,7 @@ export * from './deck-card.factory';
 export * from './deck.factory';
 export * from './deck-request.factory';
 export * from './deck-child.factory';
+export * from './progress-sync.factory';
+export * from './card-sync.factory';
+export * from './deck-sync.factory';
+export * from './sync-change.factory';

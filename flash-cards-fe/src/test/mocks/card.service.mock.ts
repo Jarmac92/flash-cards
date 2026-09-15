@@ -9,8 +9,6 @@ type MockCardService = {
   refresh: ReturnType<typeof vi.fn>;
   getCard: ReturnType<typeof vi.fn>;
   getBlocks: ReturnType<typeof vi.fn>;
-  pull: ReturnType<typeof vi.fn>;
-  refreshFromSync: ReturnType<typeof vi.fn>;
   add: ReturnType<typeof vi.fn>;
   edit: ReturnType<typeof vi.fn>;
   delete: ReturnType<typeof vi.fn>;
@@ -28,14 +26,12 @@ export function createMockCardService(
 
   return {
     cardsSubject,
-    cards$: cardsSubject.asObservable(),
     blocksSubject,
+    cards$: cardsSubject.asObservable(),
     blocks$: blocksSubject.asObservable(),
     refresh: vi.fn(() => of(undefined)),
     getCard: vi.fn(),
     getBlocks: vi.fn().mockReturnValue(initialBlocks),
-    pull: vi.fn(() => of(undefined)),
-    refreshFromSync: vi.fn(() => of(undefined)),
     add: vi.fn(() => of(undefined)),
     edit: vi.fn(() => of(undefined)),
     delete: vi.fn(() => of(undefined)),

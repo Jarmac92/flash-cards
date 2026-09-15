@@ -1,4 +1,4 @@
-import { FlashCard } from "../../app/features/cards/models";
+import { FlashCard, FlashCardDto } from "../../app/features/cards/models";
 
 export function createCard(
   overrides: Partial<FlashCard> = {}
@@ -8,6 +8,19 @@ export function createCard(
     name: 'Default Card',
     createdAt: new Date(),
     updatedAt: new Date(),
+    deletedAt: null,
+    ...overrides,
+  };
+}
+
+export function createCardDto(
+  overrides: Partial<FlashCardDto> = {}
+): FlashCardDto {
+  return {
+    id: crypto.randomUUID(),
+    name: 'Default Card',
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
     deletedAt: null,
     ...overrides,
   };

@@ -10,5 +10,5 @@ public class FullSyncDto
     public DeckCard[] DeckCards { get; set; } = [];
     public DeckChild[] DeckChildren { get; set; } = [];
     public CardProgress[] CardProgresses { get; set; } = [];
-    public long? Sequence { get; set; }
+    public long Sequence { get; set; }
 }

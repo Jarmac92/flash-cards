@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { SyncService } from './sync.service';
+import { SyncData, SyncService } from './sync.service';
 import {
   HttpErrorResponse,
   HttpResponse,
@@ -12,8 +12,12 @@ import { of, firstValueFrom, throwError, Subject } from 'rxjs';
 import { errorInterceptor } from '../interceptors';
 import { HttpService } from './http.service';
 import { DbService } from './db.service';
-import { OfflineRequest, SyncChangeDto } from '../models';
+import { OfflineRequest } from '../models';
 import { Mock } from 'vitest';
+import { LocalStateService } from './local-state.service';
+import { createMockLocalStateService } from '../../../test/mocks';
+import { createMockSyncDataHandlerService } from '../../../test/mocks/sync-data-handler.service.mock';
+import { SyncDataHandlerService } from '.';
 
 describe('SyncService', () => {
   let service: SyncService;
@@ -26,6 +30,8 @@ describe('SyncService', () => {
     delete: Mock;
     getAll: Mock;
   };
+  let localState: ReturnType<typeof createMockLocalStateService>;
+  let syncDataHandler: ReturnType<typeof createMockSyncDataHandlerService>;
 
   beforeEach(() => {
     dbService = {
@@ -35,11 +41,15 @@ describe('SyncService', () => {
       delete: vi.fn(),
       getAll: vi.fn(),
     };
+    localState = createMockLocalStateService();
+    syncDataHandler = createMockSyncDataHandlerService();
 
     TestBed.configureTestingModule({
       providers: [
         SyncService,
         { provide: DbService, useValue: dbService },
+        { provide: LocalStateService, useValue: localState },
+        { provide: SyncDataHandlerService, useValue: syncDataHandler },
         HttpService,
         provideHttpClient(withInterceptors([errorInterceptor])),
         provideHttpClientTesting(),
@@ -114,14 +124,14 @@ describe('SyncService', () => {
 
   describe('runSync', () => {
     it('should run getChanges before syncQueue when sync is needed', async () => {
-      vi.spyOn(service, 'getCurrentSequence').mockReturnValue(of(5));
+      localState.getCurrentSequence.mockReturnValue(of(5));
       vi.spyOn(httpService, 'post').mockReturnValue(of({ syncNeeded: true }));
       vi.spyOn(service, 'getChanges').mockReturnValue(of(void 0));
       vi.spyOn(service, 'syncQueue').mockReturnValue(of(void 0));
 
       await firstValueFrom(service.runSync());
 
-      expect(service.getCurrentSequence).toHaveBeenCalled();
+      expect(localState.getCurrentSequence).toHaveBeenCalled();
       expect(httpService.post).toHaveBeenCalledWith('sync/health', {
         currentSequence: 5,
       });
@@ -130,7 +140,7 @@ describe('SyncService', () => {
     });
 
     it('should skip getChanges when sync is not needed', async () => {
-      vi.spyOn(service, 'getCurrentSequence').mockReturnValue(of(5));
+      localState.getCurrentSequence.mockReturnValue(of(5));
       vi.spyOn(httpService, 'post').mockReturnValue(of({ syncNeeded: false }));
       vi.spyOn(service, 'getChanges').mockReturnValue(of(void 0));
       vi.spyOn(service, 'syncQueue').mockReturnValue(of(void 0));
@@ -142,7 +152,7 @@ describe('SyncService', () => {
     });
 
     it('should not sync queue if health check fails', async () => {
-      vi.spyOn(service, 'getCurrentSequence').mockReturnValue(of(5));
+      localState.getCurrentSequence.mockReturnValue(of(5));
       vi.spyOn(httpService, 'post').mockReturnValue(throwError(() => new Error('failed')));
       vi.spyOn(service, 'syncQueue').mockReturnValue(of(void 0));
 
@@ -152,42 +162,11 @@ describe('SyncService', () => {
     });
   });
 
-  describe('getCurrentSequence', () => {
-    it('should return stored sequence', async () => {
-      vi.spyOn(dbService, 'get').mockReturnValue(of({ key: 'sequence', value: 5 }));
-
-      const result = await firstValueFrom(service.getCurrentSequence());
-
-      expect(result).toBe(5);
-    });
-
-    it('should return 0 when sequence is missing', async () => {
-      vi.spyOn(dbService, 'get').mockReturnValue(of(undefined));
-
-      const result = await firstValueFrom(service.getCurrentSequence());
-
-      expect(result).toBe(0);
-    });
-  });
-
-  describe('setCurrentSequence', () => {
-    it('should set sequence', async () => {
-      const putSpy = vi.spyOn(dbService, 'put').mockReturnValue(of(void 0));
-
-      await firstValueFrom(service.setCurrentSequence(5));
-
-      expect(putSpy).toHaveBeenCalledWith('settings', {
-        key: 'sequence',
-        value: 5,
-      });
-    });
-  });
-
   describe('getChanges', () => {
     it('should run handleSyncUpdate after post', async () => {
       const response = { needFullSync: false, changes: [] };
 
-      vi.spyOn(service, 'getCurrentSequence').mockReturnValue(of(5));
+      localState.getCurrentSequence.mockReturnValue(of(5));
       vi.spyOn(httpService, 'post').mockReturnValue(of(response));
 
       const handleSpy = vi.spyOn(service, 'handleSyncUpdate').mockReturnValue(of(void 0));
@@ -202,7 +181,7 @@ describe('SyncService', () => {
     });
 
     it('should not run handleSyncUpdate after post failure', async () => {
-      vi.spyOn(service, 'getCurrentSequence').mockReturnValue(of(5));
+      localState.getCurrentSequence.mockReturnValue(of(5));
       vi.spyOn(httpService, 'post').mockReturnValue(throwError(() => new Error('failed')));
 
       const handleSpy = vi.spyOn(service, 'handleSyncUpdate').mockReturnValue(of(void 0));
@@ -210,171 +189,6 @@ describe('SyncService', () => {
       await expect(firstValueFrom(service.getChanges())).rejects.toThrow('failed');
 
       expect(handleSpy).not.toHaveBeenCalled();
-    });
-  });
-
-  describe('handleSyncUpdate', () => {
-    it('should call for a full sync if needed', async () => {
-      const response = { needFullSync: true, changes: [] };
-
-      const fullSyncSpy = vi.spyOn(service, 'fullSync').mockReturnValue(of(void 0));
-
-      await firstValueFrom(service.handleSyncUpdate(response));
-
-      expect(fullSyncSpy).toHaveBeenCalled();
-    });
-
-    it('should return without processing when no changes are present', async () => {
-      const response = { needFullSync: false, changes: [] };
-
-      const deleteSpy = vi.spyOn(service, 'handleDelete');
-      const pullSpy = vi.spyOn(service, 'handlePull');
-      const setSequenceSpy = vi.spyOn(service, 'setCurrentSequence');
-
-      const result = await firstValueFrom(service.handleSyncUpdate(response));
-
-      expect(result).toBeUndefined();
-      expect(deleteSpy).not.toHaveBeenCalled();
-      expect(pullSpy).not.toHaveBeenCalled();
-      expect(setSequenceSpy).not.toHaveBeenCalled();
-    });
-
-    it('should call handleDelete for delete changes and update sequence', async () => {
-      const deleteChange: SyncChangeDto = {
-        sequence: 7,
-        entityType: 'FlashCard',
-        guid: '123',
-        operation: 'Delete',
-        changedAt: '2025-01-01T00:00:00.000Z',
-      };
-      const response = { needFullSync: false, changes: [deleteChange] };
-
-      const deleteSpy = vi.spyOn(service, 'handleDelete').mockReturnValue(of(void 0));
-      const setSequenceSpy = vi.spyOn(service, 'setCurrentSequence').mockReturnValue(of(void 0));
-
-      await firstValueFrom(service.handleSyncUpdate(response));
-
-      expect(deleteSpy).toHaveBeenCalled();
-      expect(setSequenceSpy).toHaveBeenCalledWith(7);
-    });
-
-    it('should call handlePull if create/update operations present in changes', async () => {
-      const createChange: SyncChangeDto = {
-        sequence: 8,
-        entityType: 'FlashCard',
-        guid: '456',
-        operation: 'Create',
-        changedAt: '2025-01-01T00:00:00.000Z',
-      };
-      const updateChange: SyncChangeDto = {
-        sequence: 9,
-        entityType: 'FlashCard',
-        guid: '789',
-        operation: 'Update',
-        changedAt: '2025-01-01T00:00:00.000Z',
-      };
-      const response = { needFullSync: false, changes: [createChange, updateChange] };
-
-      const pullSpy = vi.spyOn(service, 'handlePull').mockReturnValue(of(void 0));
-      const setSequenceSpy = vi.spyOn(service, 'setCurrentSequence').mockReturnValue(of(void 0));
-
-      await firstValueFrom(service.handleSyncUpdate(response));
-
-      expect(pullSpy).toHaveBeenCalledTimes(2);
-      expect(setSequenceSpy).toHaveBeenCalledWith(9);
-    });
-
-    it('should stop and not update sequence if handling a change fails', async () => {
-      const change: SyncChangeDto = {
-        sequence: 8,
-        entityType: 'FlashCard',
-        guid: '456',
-        operation: 'Create',
-        changedAt: '2025-01-01T00:00:00.000Z',
-      };
-
-      const response = { needFullSync: false, changes: [change] };
-
-      vi.spyOn(service, 'handlePull').mockReturnValue(throwError(() => new Error('failed')));
-
-      const setSequenceSpy = vi.spyOn(service, 'setCurrentSequence').mockReturnValue(of(void 0));
-
-      await expect(firstValueFrom(service.handleSyncUpdate(response))).rejects.toThrow('failed');
-
-      expect(setSequenceSpy).not.toHaveBeenCalled();
-    });
-
-    it('should call handlePull/handleDelete in order', async () => {
-      const createChange: SyncChangeDto = {
-        sequence: 8,
-        entityType: 'FlashCard',
-        guid: '456',
-        operation: 'Create',
-        changedAt: '2025-01-01T00:00:00.000Z',
-      };
-      const deleteChange: SyncChangeDto = {
-        sequence: 9,
-        entityType: 'FlashCard',
-        guid: '789',
-        operation: 'Delete',
-        changedAt: '2025-01-01T00:00:00.000Z',
-      };
-      const updateChange: SyncChangeDto = {
-        sequence: 10,
-        entityType: 'FlashCard',
-        guid: '123',
-        operation: 'Update',
-        changedAt: '2025-01-01T00:00:00.000Z',
-      };
-      const response = { needFullSync: false, changes: [deleteChange, createChange, updateChange] };
-
-      const pullSpy = vi.spyOn(service, 'handlePull').mockReturnValue(of(void 0));
-      const deleteSpy = vi.spyOn(service, 'handleDelete').mockReturnValue(of(void 0));
-      const setSequenceSpy = vi.spyOn(service, 'setCurrentSequence').mockReturnValue(of(void 0));
-
-      await firstValueFrom(service.handleSyncUpdate(response));
-
-      expect(pullSpy.mock.invocationCallOrder[0]).toBeLessThan(
-        deleteSpy.mock.invocationCallOrder[0],
-      );
-      expect(deleteSpy.mock.invocationCallOrder[0]).toBeLessThan(
-        pullSpy.mock.invocationCallOrder[1],
-      );
-      expect(pullSpy.mock.invocationCallOrder[1]).toBeLessThan(
-        setSequenceSpy.mock.invocationCallOrder[0],
-      );
-      expect(pullSpy.mock.calls[0][0].sequence).toBe(createChange.sequence);
-      expect(deleteSpy.mock.calls[0][0].sequence).toBe(deleteChange.sequence);
-      expect(pullSpy.mock.calls[1][0].sequence).toBe(updateChange.sequence);
-      expect(deleteSpy).toHaveBeenCalledTimes(1);
-      expect(pullSpy).toHaveBeenCalledTimes(2);
-      expect(setSequenceSpy).toHaveBeenCalledWith(10);
-    });
-
-    it('should not advance sequence if a change fails after one succeeds', async () => {
-      const createChange: SyncChangeDto = {
-        sequence: 8,
-        entityType: 'FlashCard',
-        guid: '456',
-        operation: 'Delete',
-        changedAt: '2025-01-01T00:00:00.000Z',
-      };
-      const updateChange: SyncChangeDto = {
-        sequence: 9,
-        entityType: 'FlashCard',
-        guid: '789',
-        operation: 'Update',
-        changedAt: '2025-01-01T00:00:00.000Z',
-      };
-      const response = { needFullSync: false, changes: [createChange, updateChange] };
-
-      vi.spyOn(service, 'handlePull').mockReturnValue(throwError(() => new Error('failed')));
-      vi.spyOn(service, 'handleDelete').mockReturnValue(of(void 0));
-      const setSequenceSpy = vi.spyOn(service, 'setCurrentSequence').mockReturnValue(of(void 0));
-
-      await expect(firstValueFrom(service.handleSyncUpdate(response))).rejects.toThrow('failed');
-
-      expect(setSequenceSpy).not.toHaveBeenCalled();
     });
   });
 
@@ -536,17 +350,30 @@ describe('SyncService', () => {
   });
 
   describe('handleRequest', () => {
-    it('should remove request from queue on success', async () => {
-      const offline1: OfflineRequest = {
-        id: '1',
-        method: 'POST',
-        path: 'mock/path',
-        payload: {},
-        createdAt: new Date('2026-01-02T00:00:00Z'),
-        status: 'Pending',
-      };
+    const offline1: OfflineRequest = {
+      id: '1',
+      method: 'POST',
+      path: 'mock/path',
+      payload: {},
+      createdAt: new Date('2026-01-02T00:00:00Z'),
+      status: 'Pending',
+    };
 
-      vi.spyOn(httpService, 'request').mockReturnValue(of(new HttpResponse({ status: 200 })));
+    const syncData = {} as SyncData;
+
+    beforeEach(() => {
+      vi.spyOn(syncDataHandler, 'handleRefresh').mockReturnValue(of(void 0));
+    });
+
+    it('should handle sync response and remove request from queue on success', async () => {
+      vi.spyOn(httpService, 'request').mockReturnValue(
+        of(
+          new HttpResponse<SyncData>({
+            status: 200,
+            body: syncData,
+          }),
+        ),
+      );
 
       const deleteSpy = vi.spyOn(dbService, 'delete').mockReturnValue(of(void 0));
       const putSpy = vi.spyOn(dbService, 'put').mockReturnValue(of(void 0));
@@ -558,22 +385,20 @@ describe('SyncService', () => {
         offline1.path,
         offline1.payload,
       );
+
+      expect(syncDataHandler.handleRefresh).toHaveBeenCalledWith(syncData);
       expect(deleteSpy).toHaveBeenCalledWith('queue', offline1.id);
       expect(putSpy).not.toHaveBeenCalled();
     });
 
     it('should update request status to Conflict on conflict error', async () => {
-      const offline1: OfflineRequest = {
-        id: '1',
-        method: 'POST',
-        path: 'mock/path',
-        payload: {},
-        createdAt: new Date('2026-01-02T00:00:00Z'),
-        status: 'Pending',
-      };
-
       vi.spyOn(httpService, 'request').mockReturnValue(
-        throwError(() => new HttpErrorResponse({ status: HttpStatusCode.Conflict })),
+        throwError(
+          () =>
+            new HttpErrorResponse({
+              status: HttpStatusCode.Conflict,
+            }),
+        ),
       );
 
       const deleteSpy = vi.spyOn(dbService, 'delete').mockReturnValue(of(void 0));
@@ -581,22 +406,22 @@ describe('SyncService', () => {
 
       await firstValueFrom(service.handleRequest(offline1));
 
+      expect(syncDataHandler.handleRefresh).not.toHaveBeenCalled();
       expect(deleteSpy).not.toHaveBeenCalled();
-      expect(putSpy).toHaveBeenCalledWith('queue', { ...offline1, status: 'Conflict' });
+      expect(putSpy).toHaveBeenCalledWith('queue', {
+        ...offline1,
+        status: 'Conflict',
+      });
     });
 
-    it('should update request from queue on fail', async () => {
-      const offline1: OfflineRequest = {
-        id: '1',
-        method: 'POST',
-        path: 'mock/path',
-        payload: {},
-        createdAt: new Date('2026-01-02T00:00:00Z'),
-        status: 'Pending',
-      };
-
+    it('should update request status to Failed on non-conflict http error', async () => {
       vi.spyOn(httpService, 'request').mockReturnValue(
-        throwError(() => new HttpErrorResponse({ status: HttpStatusCode.BadRequest })),
+        throwError(
+          () =>
+            new HttpErrorResponse({
+              status: HttpStatusCode.BadRequest,
+            }),
+        ),
       );
 
       const deleteSpy = vi.spyOn(dbService, 'delete').mockReturnValue(of(void 0));
@@ -604,53 +429,100 @@ describe('SyncService', () => {
 
       await firstValueFrom(service.handleRequest(offline1));
 
+      expect(syncDataHandler.handleRefresh).not.toHaveBeenCalled();
       expect(deleteSpy).not.toHaveBeenCalled();
-      expect(putSpy).toHaveBeenCalledWith('queue', { ...offline1, status: 'Failed' });
-    });
-
-    it('should mark request as Failed if http succeeds but db delete fails', async () => {
-      const offline1: OfflineRequest = {
-        id: '1',
-        method: 'POST',
-        path: 'mock/path',
-        payload: {},
-        createdAt: new Date('2026-01-02T00:00:00Z'),
-        status: 'Pending',
-      };
-
-      vi.spyOn(httpService, 'request').mockReturnValue(of(new HttpResponse({ status: 200 })));
-
-      vi.spyOn(dbService, 'delete').mockReturnValue(throwError(() => new Error('failed')));
-
-      vi.spyOn(dbService, 'put').mockReturnValue(of(void 0));
-
-      await firstValueFrom(service.handleRequest(offline1));
-
-      expect(dbService.put).toHaveBeenCalledWith('queue', {
+      expect(putSpy).toHaveBeenCalledWith('queue', {
         ...offline1,
         status: 'Failed',
       });
     });
 
-    it('should throw error if http returns error and db returns error', async () => {
-      const offline1: OfflineRequest = {
-        id: '1',
-        method: 'POST',
-        path: 'mock/path',
-        payload: {},
-        createdAt: new Date('2026-01-02T00:00:00Z'),
-        status: 'Pending',
-      };
-
+    it('should throw if sync response body is empty', async () => {
       vi.spyOn(httpService, 'request').mockReturnValue(
-        throwError(() => new HttpErrorResponse({ status: HttpStatusCode.Conflict })),
+        of(
+          new HttpResponse<SyncData>({
+            status: 200,
+            body: null,
+          }),
+        ),
       );
 
       const deleteSpy = vi.spyOn(dbService, 'delete').mockReturnValue(of(void 0));
+      const putSpy = vi.spyOn(dbService, 'put').mockReturnValue(of(void 0));
+
+      await expect(firstValueFrom(service.handleRequest(offline1))).rejects.toThrow(
+        'Sync response body was empty.',
+      );
+
+      expect(syncDataHandler.handleRefresh).not.toHaveBeenCalled();
+      expect(deleteSpy).not.toHaveBeenCalled();
+      expect(putSpy).not.toHaveBeenCalled();
+    });
+
+    it('should throw if handling sync response fails', async () => {
+      vi.spyOn(httpService, 'request').mockReturnValue(
+        of(
+          new HttpResponse<SyncData>({
+            status: 200,
+            body: syncData,
+          }),
+        ),
+      );
+
+      vi.spyOn(syncDataHandler, 'handleRefresh').mockReturnValue(
+        throwError(() => new Error('refresh failed')),
+      );
+
+      const deleteSpy = vi.spyOn(dbService, 'delete').mockReturnValue(of(void 0));
+      const putSpy = vi.spyOn(dbService, 'put').mockReturnValue(of(void 0));
+
+      await expect(firstValueFrom(service.handleRequest(offline1))).rejects.toThrow(
+        'refresh failed',
+      );
+
+      expect(deleteSpy).not.toHaveBeenCalled();
+      expect(putSpy).not.toHaveBeenCalled();
+    });
+
+    it('should throw if removing request from queue fails', async () => {
+      vi.spyOn(httpService, 'request').mockReturnValue(
+        of(
+          new HttpResponse<SyncData>({
+            status: 200,
+            body: syncData,
+          }),
+        ),
+      );
+
+      vi.spyOn(dbService, 'delete').mockReturnValue(throwError(() => new Error('delete failed')));
+
+      const putSpy = vi.spyOn(dbService, 'put').mockReturnValue(of(void 0));
+
+      await expect(firstValueFrom(service.handleRequest(offline1))).rejects.toThrow(
+        'delete failed',
+      );
+
+      expect(syncDataHandler.handleRefresh).toHaveBeenCalledWith(syncData);
+      expect(putSpy).not.toHaveBeenCalled();
+    });
+
+    it('should throw if http returns error and updating queue status fails', async () => {
+      vi.spyOn(httpService, 'request').mockReturnValue(
+        throwError(
+          () =>
+            new HttpErrorResponse({
+              status: HttpStatusCode.Conflict,
+            }),
+        ),
+      );
+
+      const deleteSpy = vi.spyOn(dbService, 'delete').mockReturnValue(of(void 0));
+
       vi.spyOn(dbService, 'put').mockReturnValue(throwError(() => new Error('failed')));
 
       await expect(firstValueFrom(service.handleRequest(offline1))).rejects.toThrow('failed');
 
+      expect(syncDataHandler.handleRefresh).not.toHaveBeenCalled();
       expect(deleteSpy).not.toHaveBeenCalled();
     });
   });

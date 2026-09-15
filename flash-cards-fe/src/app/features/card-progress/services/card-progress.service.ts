@@ -1,83 +1,28 @@
-import { Injectable } from '@angular/core';
-import { BehaviorSubject, map, Observable, of, switchMap, tap } from 'rxjs';
-import { CardProgress, CardProgressDto, CardProgressMapper, DeckContext } from '../models';
-import { DbService, HttpService, SyncService } from '../../../core/services';
-import { CardProgressSync, ResetProgressRequest, ReviewProgressRequest } from '../api';
+import { inject, Injectable } from '@angular/core';
+import { Observable, of, switchMap } from 'rxjs';
+import { CardProgress, DeckContext } from '../models';
+import { DbService, LocalStateService, SyncService } from '../../../core/services';
+import { ResetProgressRequest, ReviewProgressRequest } from '../api';
 
 @Injectable({
   providedIn: 'root',
 })
 export class CardProgressService {
-  private progress = new BehaviorSubject<CardProgress[]>([]);
-  public progress$ = this.progress.asObservable();
+  private readonly sync = inject(SyncService);
+  private readonly db = inject(DbService);
+  private readonly localState = inject(LocalStateService);
 
-  public progressByStudyDeckMap = new Map<string, CardProgress[]>();
-
-  constructor(
-    private sync: SyncService,
-    private http: HttpService,
-    private db: DbService,
-  ) {}
+  public readonly progress$ = this.localState.progress$;
 
   refresh(): Observable<void> {
-    return this.db.getAll('progress').pipe(
-      tap((progress) => {
-        this.progress.next(progress);
-        this.progressByStudyDeckMap = this.createDeckMap(progress);
-      }),
-      map(() => void 0),
-    );
-  }
-
-  getStudyKey(deckId: string, deckListId: string): string {
-    return `${deckId}:${deckListId}`;
-  }
-
-  createDeckMap(progress: CardProgress[]): Map<string, CardProgress[]> {
-    const progressMap = new Map<string, CardProgress[]>();
-
-    for (let prog of progress) {
-      const key = this.getStudyKey(prog.deckId, prog.deckListId);
-
-      progressMap.get(key)?.push(prog) ?? progressMap.set(key, [prog]);
-    }
-
-    return progressMap;
+    return this.localState.refreshProgress();
   }
 
   getDeckProgress(
     deckId: string,
     deckListId: string = DeckContext.DeckOnly,
   ): CardProgress[] | undefined {
-    const key = this.getStudyKey(deckId, deckListId);
-
-    return this.progressByStudyDeckMap.get(key);
-  }
-
-  pull(request: string[]): Observable<void> {
-    return this.http.post<CardProgressDto[]>('progress/pull', request).pipe(
-      switchMap((data) => {
-        const progress = data.map((x) => CardProgressMapper.fromDto(x));
-        return this.db.bulkPut('progress', progress);
-      }),
-      switchMap(() => this.refresh()),
-    );
-  }
-
-  refreshFromSync(progressSync: CardProgressSync): Observable<void> {
-    return this.db
-      .bulkPut(
-        'progress',
-        progressSync.progresses.map((x) => CardProgressMapper.fromDto(x)),
-      )
-      .pipe(
-        switchMap(() =>
-          progressSync.sequence !== undefined
-            ? this.sync.setCurrentSequence(progressSync.sequence)
-            : of(void 0),
-        ),
-        switchMap(() => this.refresh()),
-      );
+    return this.localState.getDeckProgress(deckId, deckListId);
   }
 
   review(request: ReviewProgressRequest): Observable<void> {
