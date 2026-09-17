@@ -58,7 +58,7 @@ public class DeckController : ControllerBase
     [HttpPatch("delete")]
     public async Task<IActionResult> Delete([FromBody] DeleteDeckRequest request, CancellationToken ct)
     {
-        var command = new DeleteDeckCommand(request.Ids);
+        var command = new DeleteDeckCommand(request.Items);
 
         var result = await _mediator.Send(command, ct);
 

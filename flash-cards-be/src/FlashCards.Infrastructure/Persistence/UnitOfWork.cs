@@ -1,4 +1,6 @@
+using FlashCards.Application.Common.Exceptions;
 using FlashCards.Application.Interfaces;
+using Microsoft.EntityFrameworkCore;
 
 namespace FlashCards.Infrastructure.Persistence;
 
@@ -11,8 +13,15 @@ public class UnitOfWork : IUnitOfWork
         _db = db;
     }
 
-    public Task<int> SaveChangesAsync(CancellationToken ct = default)
+    public async Task<int> SaveChangesAsync(CancellationToken ct = default)
     {
-        return _db.SaveChangesAsync(ct);
+        try
+        {
+            return await _db.SaveChangesAsync(ct);    
+        }
+        catch (DbUpdateConcurrencyException ex)
+        {
+            throw new ConcurrencyException(ex);
+        }
     }
 }

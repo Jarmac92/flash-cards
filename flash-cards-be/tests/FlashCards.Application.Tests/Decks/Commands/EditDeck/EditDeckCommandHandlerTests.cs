@@ -1,4 +1,6 @@
+using FlashCards.Application.Common.Exceptions;
 using FlashCards.Application.Decks.Commands.EditDeck;
+using FlashCards.Application.Decks.DTOs;
 using FlashCards.Application.Interfaces;
 using FlashCards.Domain.Entities;
 using FlashCards.Domain.Enums;
@@ -12,6 +14,7 @@ public class EditDeckCommandHandlerTests
     private readonly Mock<IDeckCardRepository> _deckCardRepository = new();
     private readonly Mock<IDeckChildRepository> _deckChildRepository = new();
     private readonly Mock<ISyncRepository> _syncRepository = new();
+    private readonly Mock<ISyncDataService> _syncDataService = new();
     private readonly Mock<IUnitOfWork> _unitOfWork = new();
 
     private EditDeckCommandHandler Handler => new(
@@ -19,6 +22,7 @@ public class EditDeckCommandHandlerTests
         _deckCardRepository.Object,
         _deckChildRepository.Object,
         _syncRepository.Object,
+        _syncDataService.Object,
         _unitOfWork.Object);
 
     private static Deck ValidDeck(Guid? id = null, string? name = null) => new()
@@ -118,6 +122,11 @@ public class EditDeckCommandHandlerTests
         _unitOfWork.Verify(
             x => x.SaveChangesAsync(It.IsAny<CancellationToken>()),
             Times.Once);
+
+        _syncDataService.Verify(x => x.GetCardSyncAsync(
+            It.IsAny<Guid>(),
+            It.IsAny<CancellationToken>()),
+            Times.Never);
 
         Assert.NotNull(result);
         Assert.Equal(deck, result.Deck);
@@ -537,7 +546,7 @@ public class EditDeckCommandHandlerTests
                 It.IsAny<Guid[]>(),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync([existing]);
-        
+
         _deckChildRepository
             .Setup(x => x.GetDeckChildrenAsync(
                 deckId,
@@ -738,5 +747,142 @@ public class EditDeckCommandHandlerTests
             Times.Never);
 
         Assert.Null(result);
+    }
+
+    [Fact]
+    public async Task Should_Throw_Conflict_With_Server_Data_When_Card_Changed()
+    {
+        var deck = ValidDeck();
+
+        var serverDeck = ValidDeck(id: deck.Id, name: "Server Version");
+
+        var serverSync = new DeckSyncDto
+        {
+            Deck = serverDeck,
+            DeckCards = [],
+            DeckChildren = [],
+            Sequence = 15
+        };
+
+        _deckRepository
+            .Setup(x => x.EditDeckAsync(
+                deck,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(deck);
+
+        _deckCardRepository
+            .Setup(x => x.GetDeckCardsAsync(
+                It.IsAny<Guid[]>(),
+                It.IsAny<Guid[]>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+
+        _deckChildRepository
+            .Setup(x => x.GetDeckChildrenAsync(
+                It.IsAny<Guid>(),
+                It.IsAny<CancellationToken>()
+            )).ReturnsAsync([]);
+
+        _syncRepository
+            .Setup(x => x.AddSyncChangeAsync(
+                It.IsAny<SyncChange>(),
+                It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+
+        _unitOfWork
+            .Setup(x => x.SaveChangesAsync(
+                It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new ConcurrencyException());
+
+        _syncDataService
+            .Setup(x => x.GetDeckSyncAsync(
+                deck.Id,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(serverSync);
+
+        var command = new EditDeckCommand(deck, [], []);
+
+        var exception = await Assert.ThrowsAsync<ConflictException<DeckSyncDto>>(
+            () => Handler.Handle(command, CancellationToken.None));
+
+        Assert.Equal(
+            "The deck has changed since it was synchronized.",
+            exception.Message);
+
+        Assert.Equal(serverSync, exception.ServerValue);
+
+        _syncDataService.Verify(x => x.GetDeckSyncAsync(
+            deck.Id,
+            It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task Should_Throw_Conflict_With_Null_Server_Data_When_Card_Was_Deleted()
+    {
+        var deck = ValidDeck();
+
+        var serverDeck = ValidDeck(id: deck.Id, name: "Server Version");
+
+        var serverSync = new DeckSyncDto
+        {
+            Deck = serverDeck,
+            DeckCards = [],
+            DeckChildren = [],
+            Sequence = 15
+        };
+
+        _deckRepository
+            .Setup(x => x.EditDeckAsync(
+                deck,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(deck);
+
+        _deckCardRepository
+            .Setup(x => x.GetDeckCardsAsync(
+                It.IsAny<Guid[]>(),
+                It.IsAny<Guid[]>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+
+        _deckChildRepository
+            .Setup(x => x.GetDeckChildrenAsync(
+                It.IsAny<Guid>(),
+                It.IsAny<CancellationToken>()
+            )).ReturnsAsync([]);
+
+        _syncRepository
+            .Setup(x => x.AddSyncChangeAsync(
+                It.IsAny<SyncChange>(),
+                It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+
+        _unitOfWork
+            .Setup(x => x.SaveChangesAsync(
+                It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new ConcurrencyException());
+
+        _syncDataService
+            .Setup(x => x.GetDeckSyncAsync(
+                deck.Id,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync((DeckSyncDto?)null);
+
+        var command = new EditDeckCommand(deck, [], []);
+
+        var exception =
+            await Assert.ThrowsAsync<ConflictException<DeckSyncDto?>>(
+                () => Handler.Handle(command, CancellationToken.None));
+
+        Assert.Equal(
+            "The deck was deleted since it was synchronized",
+            exception.Message);
+
+        Assert.Null(exception.ServerValue);
+
+        _syncDataService.Verify(x => x.GetDeckSyncAsync(
+            deck.Id,
+            It.IsAny<CancellationToken>()),
+            Times.Once);
     }
 }

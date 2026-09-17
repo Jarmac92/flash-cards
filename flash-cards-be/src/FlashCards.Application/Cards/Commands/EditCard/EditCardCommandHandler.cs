@@ -1,5 +1,6 @@
 using FlashCards.Application.Cards.Commands.EditCard;
 using FlashCards.Application.Cards.DTOs;
+using FlashCards.Application.Common.Exceptions;
 using FlashCards.Application.Interfaces;
 using FlashCards.Domain.Entities;
 using FlashCards.Domain.Enums;
@@ -12,6 +13,7 @@ public class EditCardCommandHandler
     private readonly ICardBlockRepository _blockRepository;
     private readonly IDeckCardRepository _deckCardRepository;
     private readonly ISyncRepository _syncRepository;
+    private readonly ISyncDataService _syncDataService;
     private readonly IUnitOfWork _unitOfWork;
 
     public EditCardCommandHandler(
@@ -19,6 +21,7 @@ public class EditCardCommandHandler
         ICardBlockRepository blockRepository,
         IDeckCardRepository deckCardRepository,
         ISyncRepository syncRepository,
+        ISyncDataService syncDataService,
         IUnitOfWork unitOfWork
     )
     {
@@ -26,6 +29,7 @@ public class EditCardCommandHandler
         _blockRepository = blockRepository;
         _deckCardRepository = deckCardRepository;
         _syncRepository = syncRepository;
+        _syncDataService = syncDataService;
         _unitOfWork = unitOfWork;
     }
 
@@ -124,7 +128,27 @@ public class EditCardCommandHandler
 
         await _syncRepository.AddSyncChangeAsync(change, ct);
 
-        await _unitOfWork.SaveChangesAsync(ct);
+        try
+        {
+            await _unitOfWork.SaveChangesAsync(ct);
+        }
+        catch (ConcurrencyException)
+        {
+            var serverCardSync = await _syncDataService.GetCardSyncAsync(request.Card.Id, ct);
+
+            if (serverCardSync is null)
+            {
+                throw new ConflictException<CardSyncDto?>(
+                    "The card was deleted since it was synchronized",
+                    null
+                );
+            }
+
+            throw new ConflictException<CardSyncDto>(
+                "The card has changed since it was synchronized.",
+                serverCardSync
+            );
+        }
 
         return new CardSyncDto
         {

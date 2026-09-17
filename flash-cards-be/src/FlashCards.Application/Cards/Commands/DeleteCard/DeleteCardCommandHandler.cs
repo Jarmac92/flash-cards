@@ -1,5 +1,7 @@
 using FlashCards.Application.Cards.Commands.DeleteCard;
 using FlashCards.Application.Cards.DTOs;
+using FlashCards.Application.Common.Exceptions;
+using FlashCards.Application.Decks.DTOs;
 using FlashCards.Application.Interfaces;
 using FlashCards.Domain.Entities;
 using FlashCards.Domain.Enums;
@@ -12,6 +14,7 @@ public class DeleteCardCommandHandler
     private readonly ICardBlockRepository _blockRepository;
     private readonly IDeckCardRepository _deckCardRepository;
     private readonly ISyncRepository _syncRepository;
+    private readonly ISyncDataService _syncDataService;
     private readonly IUnitOfWork _unitOfWork;
 
     public DeleteCardCommandHandler(
@@ -19,6 +22,7 @@ public class DeleteCardCommandHandler
         ICardBlockRepository blockRepository,
         IDeckCardRepository deckCardRepository,
         ISyncRepository syncRepository,
+        ISyncDataService syncDataService,
         IUnitOfWork unitOfWork
     )
     {
@@ -26,12 +30,13 @@ public class DeleteCardCommandHandler
         _blockRepository = blockRepository;
         _deckCardRepository = deckCardRepository;
         _syncRepository = syncRepository;
+        _syncDataService = syncDataService;
         _unitOfWork = unitOfWork;
     }
 
     public async Task<IReadOnlyList<CardSyncDto>> Handle(DeleteCardCommand request, CancellationToken ct)
     {
-        var cards = await _cardRepository.DeleteCardsAsync(request.Ids, ct);
+        var cards = await _cardRepository.DeleteCardsAsync(request.Items, ct);
 
         if (cards.Count == 0)
         {
@@ -58,7 +63,23 @@ public class DeleteCardCommandHandler
             await _syncRepository.AddSyncChangeAsync(change, ct);
         }
 
-        await _unitOfWork.SaveChangesAsync(ct);
+        try
+        {
+            await _unitOfWork.SaveChangesAsync(ct);
+        }
+        catch (ConcurrencyException)
+        {
+            var versionDictionary = request.Items.ToDictionary(x => x.Id, x => x.Version);
+
+            var serverSyncs = await _syncDataService.GetCardSyncsAsync([.. versionDictionary.Keys], ct);
+
+            var conflicts = serverSyncs.Where(sync => sync.Card.Version != versionDictionary[sync.Card.Id]).ToList();
+
+            throw new ConflictException<IReadOnlyList<CardSyncDto>>(
+                "One or more cards have changed since they were synchronized.",
+                conflicts
+            );
+        }
 
         return cards.Select(card => new CardSyncDto
         {

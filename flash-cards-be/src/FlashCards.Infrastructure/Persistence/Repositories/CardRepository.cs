@@ -1,3 +1,4 @@
+using FlashCards.Application.Common.DTOs;
 using FlashCards.Application.Interfaces;
 using FlashCards.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -36,30 +37,40 @@ public class CardRepository : ICardRepository
             return null;
         }
 
+        _db.Entry(dbCard).Property(x => x.Version).OriginalValue = card.Version;
+
         dbCard.Name = card.Name;
         dbCard.UpdatedAt = DateTimeOffset.UtcNow;
+        dbCard.Version++;
 
         return dbCard;
     }
 
-    public async Task<IReadOnlyList<FlashCard>> DeleteCardsAsync(Guid[] ids, CancellationToken ct)
+    public async Task<IReadOnlyList<FlashCard>> DeleteCardsAsync(DeleteItem[] items, CancellationToken ct)
     {
-        var dbCards = await _db.Cards.Where(c => ids.Contains(c.Id) && c.DeletedAt == null).ToListAsync(ct);
+        var ids = items.Select(x => x.Id).ToArray();
 
-        if (dbCards.Count == 0)
-        {
-            return [];
-        }
+        var cards = await _db.Cards
+            .Where(x => ids.Contains(x.Id) && x.DeletedAt == null)
+            .ToListAsync(ct);
 
+        var versions = items.ToDictionary(x => x.Id, x => x.Version);
         var now = DateTimeOffset.UtcNow;
 
-        foreach(var card in dbCards)
+        foreach (var card in cards)
         {
+            var expectedVersion = versions[card.Id];
+
+            _db.Entry(card)
+                .Property(x => x.Version)
+                .OriginalValue = expectedVersion;
+
             card.UpdatedAt = now;
             card.DeletedAt = now;
+            card.Version++;
         }
 
-        return dbCards;
+        return cards;
     }
 
     public async Task<FlashCard?> GetCardAsync(Guid id, CancellationToken ct)

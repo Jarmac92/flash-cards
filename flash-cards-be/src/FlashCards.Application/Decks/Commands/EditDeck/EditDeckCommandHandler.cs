@@ -1,4 +1,5 @@
 using System.Data;
+using FlashCards.Application.Common.Exceptions;
 using FlashCards.Application.Decks.Commands.EditDeck;
 using FlashCards.Application.Decks.DTOs;
 using FlashCards.Application.Interfaces;
@@ -13,6 +14,7 @@ public class EditDeckCommandHandler
     private readonly IDeckCardRepository _deckCardRepository;
     private readonly IDeckChildRepository _deckChildRepository;
     private readonly ISyncRepository _syncRepository;
+    private readonly ISyncDataService _syncDataService;
     private readonly IUnitOfWork _unitOfWork;
 
     public EditDeckCommandHandler(
@@ -20,6 +22,7 @@ public class EditDeckCommandHandler
         IDeckCardRepository deckCardRepository,
         IDeckChildRepository deckChildRepository,
         ISyncRepository syncRepository,
+        ISyncDataService syncDataService,
         IUnitOfWork unitOfWork
     )
     {
@@ -27,6 +30,7 @@ public class EditDeckCommandHandler
         _deckCardRepository = deckCardRepository;
         _deckChildRepository = deckChildRepository;
         _syncRepository = syncRepository;
+        _syncDataService = syncDataService;
         _unitOfWork = unitOfWork;
     }
 
@@ -147,7 +151,27 @@ public class EditDeckCommandHandler
 
         await _syncRepository.AddSyncChangeAsync(change, ct);
 
-        await _unitOfWork.SaveChangesAsync(ct);
+        try
+        {
+            await _unitOfWork.SaveChangesAsync(ct);   
+        }
+        catch (ConcurrencyException)
+        {
+            var serverDeckSync = await _syncDataService.GetDeckSyncAsync(request.Deck.Id, ct);
+
+            if (serverDeckSync is null)
+            {
+                throw new ConflictException<DeckSyncDto?>(
+                    "The deck was deleted since it was synchronized",
+                    null
+                );
+            }
+
+            throw new ConflictException<DeckSyncDto>(
+                "The deck has changed since it was synchronized.",
+                serverDeckSync
+            );
+        }
 
         return new DeckSyncDto
         {

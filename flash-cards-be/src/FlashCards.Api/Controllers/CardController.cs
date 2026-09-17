@@ -53,7 +53,7 @@ public class CardController : ControllerBase
     [HttpPatch("delete")]
     public async Task<IActionResult> Delete([FromBody] DeleteCardRequest request, CancellationToken ct)
     {
-        var command = new DeleteCardCommand(request.Ids);
+        var command = new DeleteCardCommand(request.Items);
 
         var result = await _mediator.Send(command, ct);
 

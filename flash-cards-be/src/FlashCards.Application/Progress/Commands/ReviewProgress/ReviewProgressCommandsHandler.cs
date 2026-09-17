@@ -1,3 +1,4 @@
+using FlashCards.Application.Common.Exceptions;
 using FlashCards.Application.Interfaces;
 using FlashCards.Application.Progress.DTOs;
 using FlashCards.Domain.Entities;
@@ -52,7 +53,28 @@ public class ReviewProgressCommandHandler
 
         await _syncRepository.AddSyncChangeAsync(change, ct);
 
-        await _unitOfWork.SaveChangesAsync(ct);
+        try
+        {
+            await _unitOfWork.SaveChangesAsync(ct);    
+        }
+        catch (ConcurrencyException)
+        {
+            var serverProgress = await _progressRepository.GetIndividualCardProgressAsync(request.Progress.Id, ct);
+
+            if (serverProgress is null)
+            {
+                throw new ConflictException<CardProgress?>(
+                    "Progress was deleted since it was synchronized",
+                    null
+                );
+            }
+
+            throw new ConflictException<CardProgress>(
+                "Progress has changed since it was synchronized.",
+                serverProgress
+            );
+        }
+        
 
         return new ProgressSyncDto
         {

@@ -14,7 +14,8 @@ public static class ProgressFactory
         DateTimeOffset? nextReview = null,
         int? interval = null,
         IntervalUnit? intervalUnit = null,
-        int? reviewCount = null
+        int? reviewCount = null,
+        long? version = null
     ) => new()
     {
         Id = id ?? Guid.NewGuid(),
@@ -25,6 +26,7 @@ public static class ProgressFactory
         NextReview = nextReview ?? DateTimeOffset.UtcNow.AddDays(1),
         Interval = interval ?? 1,
         IntervalUnit = intervalUnit ?? IntervalUnit.Days,
-        ReviewCount = reviewCount ?? 0
+        ReviewCount = reviewCount ?? 0,
+        Version = version ?? 1
     };
 }

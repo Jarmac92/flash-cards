@@ -1,3 +1,4 @@
+using FlashCards.Application.Common.Services;
 using FlashCards.Application.Interfaces;
 using FlashCards.Infrastructure.Persistence;
 using FlashCards.Infrastructure.Persistence.Repositories;
@@ -19,6 +20,7 @@ public static class DependencyInjection
         services.AddScoped<IDeckRepository, DeckRepository>();
         services.AddScoped<IDeckChildRepository, DeckChildRepository>();
         services.AddScoped<IProgressRepository, ProgressRepository>();
+        services.AddScoped<ISyncDataService, SyncDataService>();
 
         return services;
     }

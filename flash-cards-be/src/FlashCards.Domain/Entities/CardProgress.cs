@@ -13,4 +13,5 @@ public class CardProgress
     public int Interval { get; set; }
     public IntervalUnit IntervalUnit { get; set; }
     public int ReviewCount { get; set; }
+    public long Version { get; set; }
 }

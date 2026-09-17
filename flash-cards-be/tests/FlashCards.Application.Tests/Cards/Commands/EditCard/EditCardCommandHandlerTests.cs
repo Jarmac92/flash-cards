@@ -1,4 +1,6 @@
 using FlashCards.Application.Cards.Commands.EditCard;
+using FlashCards.Application.Cards.DTOs;
+using FlashCards.Application.Common.Exceptions;
 using FlashCards.Application.Interfaces;
 using FlashCards.Domain.Entities;
 using FlashCards.Domain.Enums;
@@ -13,12 +15,14 @@ public class EditCardCommandHandlerTests
     private readonly Mock<IDeckCardRepository> _deckCardRepository = new();
     private readonly Mock<ISyncRepository> _syncRepository = new();
     private readonly Mock<IUnitOfWork> _unitOfWork = new();
+    private readonly Mock<ISyncDataService> _syncDataService = new();
 
     private EditCardCommandHandler Handler => new(
         _cardRepository.Object,
         _blockRepository.Object,
         _deckCardRepository.Object,
         _syncRepository.Object,
+        _syncDataService.Object,
         _unitOfWork.Object);
 
     private static FlashCard ValidCard(Guid? id = null, string? name = null) => new()
@@ -123,6 +127,11 @@ public class EditCardCommandHandlerTests
         _unitOfWork.Verify(
             x => x.SaveChangesAsync(It.IsAny<CancellationToken>()),
             Times.Once);
+
+        _syncDataService.Verify(x => x.GetCardSyncAsync(
+            It.IsAny<Guid>(),
+            It.IsAny<CancellationToken>()),
+            Times.Never);
 
         Assert.NotNull(result);
         Assert.Equal(card, result.Card);
@@ -603,5 +612,122 @@ public class EditCardCommandHandlerTests
 
         Assert.NotNull(result);
         Assert.Equal([requested], result.DeckCards);
+    }
+
+    [Fact]
+    public async Task Should_Throw_Conflict_With_Server_Data_When_Card_Changed()
+    {
+        var cardId = Guid.NewGuid();
+        var card = ValidCard(id: cardId);
+
+        var serverCard = ValidCard(id: cardId, name: "Server Version");
+
+        var serverSync = new CardSyncDto
+        {
+            Card = serverCard,
+            Blocks = [],
+            DeckCards = [],
+            Sequence = 15
+        };
+
+        _cardRepository
+            .Setup(x => x.EditCardAsync(
+                card,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(card);
+
+        _deckCardRepository
+            .Setup(x => x.GetDeckCardsAsync(
+                It.IsAny<Guid[]>(),
+                It.IsAny<Guid[]>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+
+        _syncRepository
+            .Setup(x => x.AddSyncChangeAsync(
+                It.IsAny<SyncChange>(),
+                It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+
+        _unitOfWork
+            .Setup(x => x.SaveChangesAsync(
+                It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new ConcurrencyException());
+
+        _syncDataService
+            .Setup(x => x.GetCardSyncAsync(
+                cardId,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(serverSync);
+
+        var command = new EditCardCommand(card, [], []);
+
+        var exception = await Assert.ThrowsAsync<ConflictException<CardSyncDto>>(
+            () => Handler.Handle(command, CancellationToken.None));
+
+        Assert.Equal(
+            "The card has changed since it was synchronized.",
+            exception.Message);
+
+        Assert.Equal(serverSync, exception.ServerValue);
+
+        _syncDataService.Verify(x => x.GetCardSyncAsync(
+            cardId,
+            It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task Should_Throw_Conflict_With_Null_Server_Data_When_Card_Was_Deleted()
+    {
+        var cardId = Guid.NewGuid();
+        var card = ValidCard(id: cardId);
+
+        _cardRepository
+            .Setup(x => x.EditCardAsync(
+                card,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(card);
+
+        _deckCardRepository
+            .Setup(x => x.GetDeckCardsAsync(
+                It.IsAny<Guid[]>(),
+                It.IsAny<Guid[]>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+
+        _syncRepository
+            .Setup(x => x.AddSyncChangeAsync(
+                It.IsAny<SyncChange>(),
+                It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+
+        _unitOfWork
+            .Setup(x => x.SaveChangesAsync(
+                It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new ConcurrencyException());
+
+        _syncDataService
+            .Setup(x => x.GetCardSyncAsync(
+                cardId,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync((CardSyncDto?)null);
+
+        var command = new EditCardCommand(card, [], []);
+
+        var exception =
+            await Assert.ThrowsAsync<ConflictException<CardSyncDto?>>(
+                () => Handler.Handle(command, CancellationToken.None));
+
+        Assert.Equal(
+            "The card was deleted since it was synchronized",
+            exception.Message);
+
+        Assert.Null(exception.ServerValue);
+
+        _syncDataService.Verify(x => x.GetCardSyncAsync(
+            cardId,
+            It.IsAny<CancellationToken>()),
+            Times.Once);
     }
 }
