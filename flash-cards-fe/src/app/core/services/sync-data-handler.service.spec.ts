@@ -1,15 +1,36 @@
 import { TestBed } from '@angular/core/testing';
 
-import { SyncDataHandlerService } from './sync-data-handler.service';
-import { createMockDbService, createMockDeckStateService, createMockHttpService, createMockLocalStateService } from '../../../test/mocks';
+import { EntityRef, SyncDataHandlerService } from './sync-data-handler.service';
+import {
+  createMockDbService,
+  createMockDeckStateService,
+  createMockHttpService,
+  createMockLocalStateService,
+} from '../../../test/mocks';
 import { DbService, DbTransaction } from './db.service';
-import { firstValueFrom, from, of } from 'rxjs';
+import { defer, firstValueFrom, from, of } from 'rxjs';
 import { LocalStateService } from './local-state.service';
 import { HttpService } from './http.service';
 import { DeckStateService } from './deck-state.service';
-import { createBlock, createCardDto, createCardProgressSync, createCardSync, createDeckCard, createDeckChild, createDeckDto, createDeckSync, createSyncChange } from '../../../test/factories';
+import {
+  createBlock,
+  createCard,
+  createCardDto,
+  createCardProgressSync,
+  createCardRequest,
+  createCardSync,
+  createConflictRequest,
+  createDeck,
+  createDeckCard,
+  createDeckChild,
+  createDeckDto,
+  createDeckRequest,
+  createDeckSync,
+  createReviewProgressRequest,
+  createSyncChange,
+} from '../../../test/factories';
 import { FullSync } from '../models/responses/full-sync.model';
-import { createProgressDto } from '../../../test/factories/card-progress.factory';
+import { createProgress, createProgressDto } from '../../../test/factories/card-progress.factory';
 import { FlashCardMapper } from '../../features/cards/models';
 import { DeckMapper } from '../../features/decks/models';
 import { CardProgressMapper } from '../../features/card-progress/models';
@@ -102,15 +123,7 @@ describe('SyncDataHandler', () => {
       await firstValueFrom(service.fullSync(response));
 
       expect(db.transaction).toHaveBeenCalledWith(
-        [
-          'cards',
-          'blocks',
-          'deck',
-          'deckCards',
-          'deckChildren',
-          'progress',
-          'settings',
-        ],
+        ['cards', 'blocks', 'deck', 'deckCards', 'deckChildren', 'progress', 'settings'],
         expect.any(Function),
       );
 
@@ -122,15 +135,11 @@ describe('SyncDataHandler', () => {
       expect(tx.clear).toHaveBeenCalledWith('deckChildren');
       expect(tx.clear).toHaveBeenCalledWith('progress');
 
-      expect(tx.bulkAdd).toHaveBeenCalledWith('cards', [
-        FlashCardMapper.fromDto(cardDto),
-      ]);
+      expect(tx.bulkAdd).toHaveBeenCalledWith('cards', [FlashCardMapper.fromDto(cardDto)]);
 
       expect(tx.bulkAdd).toHaveBeenCalledWith('blocks', [block]);
 
-      expect(tx.bulkAdd).toHaveBeenCalledWith('deck', [
-        DeckMapper.fromDto(deckDto),
-      ]);
+      expect(tx.bulkAdd).toHaveBeenCalledWith('deck', [DeckMapper.fromDto(deckDto)]);
 
       expect(tx.bulkAdd).toHaveBeenCalledWith('deckCards', [deckCard]);
       expect(tx.bulkAdd).toHaveBeenCalledWith('deckChildren', [deckChild]);
@@ -183,12 +192,7 @@ describe('SyncDataHandler', () => {
       vi.spyOn(service, 'fetchProgress').mockReturnValue(of(progress));
 
       const result = await firstValueFrom(
-        service.pullChanges([
-          cardChange,
-          deckChange,
-          progressChange,
-          deleteChange,
-        ]),
+        service.pullChanges([cardChange, deckChange, progressChange, deleteChange]),
       );
 
       expect(service.fetchCards).toHaveBeenCalledWith({
@@ -218,9 +222,7 @@ describe('SyncDataHandler', () => {
       const fetchDecks = vi.spyOn(service, 'fetchDecks');
       const fetchProgress = vi.spyOn(service, 'fetchProgress');
 
-      const result = await firstValueFrom(
-        service.pullChanges([deleteChange]),
-      );
+      const result = await firstValueFrom(service.pullChanges([deleteChange]));
 
       expect(fetchCards).not.toHaveBeenCalled();
       expect(fetchDecks).not.toHaveBeenCalled();
@@ -282,28 +284,18 @@ describe('SyncDataHandler', () => {
 
       await firstValueFrom(service.applyChanges(changes, 50));
 
-      expect(tx.bulkPut).toHaveBeenCalledWith('cards', [
-        FlashCardMapper.fromDto(cardSync.card),
-      ]);
+      expect(tx.bulkPut).toHaveBeenCalledWith('cards', [FlashCardMapper.fromDto(cardSync.card)]);
 
-      expect(tx.bulkPut).toHaveBeenCalledWith(
-        'blocks',
-        cardSync.blocks,
-      );
+      expect(tx.bulkPut).toHaveBeenCalledWith('blocks', cardSync.blocks);
 
-      expect(tx.bulkPut).toHaveBeenCalledWith('deck', [
-        DeckMapper.fromDto(deckSync.deck),
-      ]);
+      expect(tx.bulkPut).toHaveBeenCalledWith('deck', [DeckMapper.fromDto(deckSync.deck)]);
 
       expect(tx.bulkPut).toHaveBeenCalledWith('deckCards', [
         ...cardSync.deckCards,
         ...deckSync.deckCards,
       ]);
 
-      expect(tx.bulkPut).toHaveBeenCalledWith(
-        'deckChildren',
-        deckSync.deckChildren,
-      );
+      expect(tx.bulkPut).toHaveBeenCalledWith('deckChildren', deckSync.deckChildren);
 
       expect(tx.bulkPut).toHaveBeenCalledWith('progress', [
         CardProgressMapper.fromDto(progressDto),
@@ -322,9 +314,12 @@ describe('SyncDataHandler', () => {
         guid: 'progress-1',
       });
 
-      const handleDelete = vi
-        .spyOn(service, 'handleDelete')
-        .mockResolvedValue(undefined);
+      const deleteRef: EntityRef = {
+        entityType: 'CardProgress',
+        id: deleteChange.guid,
+      };
+
+      const handleDelete = vi.spyOn(service, 'handleDelete').mockResolvedValue(undefined);
 
       const changes: ApplySyncs = {
         cards: [],
@@ -335,10 +330,7 @@ describe('SyncDataHandler', () => {
 
       await firstValueFrom(service.applyChanges(changes, 10));
 
-      expect(handleDelete).toHaveBeenCalledWith(
-        tx,
-        deleteChange,
-      );
+      expect(handleDelete).toHaveBeenCalledWith(tx, deleteRef);
 
       expect(tx.put).toHaveBeenCalledWith('settings', {
         key: 'sequence',
@@ -349,21 +341,14 @@ describe('SyncDataHandler', () => {
 
   describe('handleDelete', () => {
     it('deletes card progress', async () => {
-      const change = createSyncChange({
+      const target: EntityRef = {
         entityType: 'CardProgress',
-        operation: 'Delete',
-        guid: 'progress-1',
-      });
+        id: 'progress-1',
+      };
 
-      await service.handleDelete(
-        tx as unknown as DbTransaction,
-        change,
-      );
+      await service.handleDelete(tx as unknown as DbTransaction, target);
 
-      expect(tx.delete).toHaveBeenCalledWith(
-        'progress',
-        'progress-1',
-      );
+      expect(tx.delete).toHaveBeenCalledWith('progress', 'progress-1');
 
       expect(tx.bulkDelete).not.toHaveBeenCalled();
     });
@@ -390,24 +375,16 @@ describe('SyncDataHandler', () => {
       localState.getDeckCardsByDeck.mockReturnValue(deckCards);
       localState.getDeckChildren.mockReturnValue(deckChildren);
 
-      const change = createSyncChange({
+      const target: EntityRef = {
         entityType: 'Deck',
-        operation: 'Delete',
-        guid: 'deck-1',
-      });
+        id: 'deck-1',
+      };
 
-      await service.handleDelete(
-        tx as unknown as DbTransaction,
-        change,
-      );
+      await service.handleDelete(tx as unknown as DbTransaction, target);
 
-      expect(localState.getDeckCardsByDeck).toHaveBeenCalledWith(
-        'deck-1',
-      );
+      expect(localState.getDeckCardsByDeck).toHaveBeenCalledWith('deck-1');
 
-      expect(localState.getDeckChildren).toHaveBeenCalledWith(
-        'deck-1',
-      );
+      expect(localState.getDeckChildren).toHaveBeenCalledWith('deck-1');
 
       expect(tx.delete).toHaveBeenCalledWith('deck', 'deck-1');
 
@@ -416,9 +393,7 @@ describe('SyncDataHandler', () => {
         ['deck-1', 'card-2'],
       ]);
 
-      expect(tx.bulkDelete).toHaveBeenCalledWith('deckChildren', [
-        ['deck-1', 'deck-2'],
-      ]);
+      expect(tx.bulkDelete).toHaveBeenCalledWith('deckChildren', [['deck-1', 'deck-2']]);
     });
 
     it('deletes a card and its deck cards and blocks', async () => {
@@ -443,33 +418,22 @@ describe('SyncDataHandler', () => {
       localState.getDeckCardsByCard.mockReturnValue(deckCards);
       localState.getBlocks.mockReturnValue(blocks);
 
-      const change = createSyncChange({
+      const target: EntityRef = {
         entityType: 'FlashCard',
-        operation: 'Delete',
-        guid: 'card-1',
-      });
+        id: 'card-1',
+      };
 
-      await service.handleDelete(
-        tx as unknown as DbTransaction,
-        change,
-      );
+      await service.handleDelete(tx as unknown as DbTransaction, target);
 
-      expect(localState.getDeckCardsByCard).toHaveBeenCalledWith(
-        'card-1',
-      );
+      expect(localState.getDeckCardsByCard).toHaveBeenCalledWith('card-1');
 
       expect(localState.getBlocks).toHaveBeenCalledWith('card-1');
 
       expect(tx.delete).toHaveBeenCalledWith('cards', 'card-1');
 
-      expect(tx.bulkDelete).toHaveBeenCalledWith('deckCards', [
-        ['deck-1', 'card-1'],
-      ]);
+      expect(tx.bulkDelete).toHaveBeenCalledWith('deckCards', [['deck-1', 'card-1']]);
 
-      expect(tx.bulkDelete).toHaveBeenCalledWith('blocks', [
-        'block-1',
-        'block-2',
-      ]);
+      expect(tx.bulkDelete).toHaveBeenCalledWith('blocks', ['block-1', 'block-2']);
     });
   });
 
@@ -479,14 +443,9 @@ describe('SyncDataHandler', () => {
 
       http.post.mockReturnValue(of(response));
 
-      const result = await firstValueFrom(
-        service.fetchDecks(['deck-1']),
-      );
+      const result = await firstValueFrom(service.fetchDecks(['deck-1']));
 
-      expect(http.post).toHaveBeenCalledWith(
-        'deck/pull',
-        ['deck-1'],
-      );
+      expect(http.post).toHaveBeenCalledWith('deck/pull', ['deck-1']);
 
       expect(result).toEqual(response);
     });
@@ -501,14 +460,9 @@ describe('SyncDataHandler', () => {
 
       http.post.mockReturnValue(of(response));
 
-      const result = await firstValueFrom(
-        service.fetchCards(request),
-      );
+      const result = await firstValueFrom(service.fetchCards(request));
 
-      expect(http.post).toHaveBeenCalledWith(
-        'card/pull',
-        request,
-      );
+      expect(http.post).toHaveBeenCalledWith('card/pull', request);
 
       expect(result).toEqual(response);
     });
@@ -518,14 +472,9 @@ describe('SyncDataHandler', () => {
 
       http.post.mockReturnValue(of(response));
 
-      const result = await firstValueFrom(
-        service.fetchProgress(['progress-1']),
-      );
+      const result = await firstValueFrom(service.fetchProgress(['progress-1']));
 
-      expect(http.post).toHaveBeenCalledWith(
-        'progress/pull',
-        ['progress-1'],
-      );
+      expect(http.post).toHaveBeenCalledWith('progress/pull', ['progress-1']);
 
       expect(result).toEqual(response);
     });
@@ -536,13 +485,9 @@ describe('SyncDataHandler', () => {
       const sync1 = createDeckSync();
       const sync2 = createDeckSync();
 
-      const spy = vi
-        .spyOn(service, 'refreshDecksFromSync')
-        .mockReturnValue(of(undefined));
+      const spy = vi.spyOn(service, 'refreshDecksFromSync').mockReturnValue(of(undefined));
 
-      await firstValueFrom(
-        service.handleRefresh([sync1, sync2]),
-      );
+      await firstValueFrom(service.handleRefresh([sync1, sync2]));
 
       expect(spy).toHaveBeenCalledWith(sync1, sync2);
     });
@@ -550,9 +495,7 @@ describe('SyncDataHandler', () => {
     it('routes card syncs to refreshCardsFromSync', async () => {
       const sync = createCardSync();
 
-      const spy = vi
-        .spyOn(service, 'refreshCardsFromSync')
-        .mockReturnValue(of(undefined));
+      const spy = vi.spyOn(service, 'refreshCardsFromSync').mockReturnValue(of(undefined));
 
       await firstValueFrom(service.handleRefresh(sync));
 
@@ -562,9 +505,7 @@ describe('SyncDataHandler', () => {
     it('routes progress syncs to refreshProgressFromSync', async () => {
       const sync = createCardProgressSync();
 
-      const spy = vi
-        .spyOn(service, 'refreshProgressFromSync')
-        .mockReturnValue(of(undefined));
+      const spy = vi.spyOn(service, 'refreshProgressFromSync').mockReturnValue(of(undefined));
 
       await firstValueFrom(service.handleRefresh(sync));
 
@@ -575,24 +516,13 @@ describe('SyncDataHandler', () => {
       const deckSync = createDeckSync();
       const cardSync = createCardSync();
 
-      const refreshDecks = vi.spyOn(
-        service,
-        'refreshDecksFromSync',
-      );
+      const refreshDecks = vi.spyOn(service, 'refreshDecksFromSync');
 
-      const refreshCards = vi.spyOn(
-        service,
-        'refreshCardsFromSync',
-      );
+      const refreshCards = vi.spyOn(service, 'refreshCardsFromSync');
 
-      const refreshProgress = vi.spyOn(
-        service,
-        'refreshProgressFromSync',
-      );
+      const refreshProgress = vi.spyOn(service, 'refreshProgressFromSync');
 
-      await firstValueFrom(
-        service.handleRefresh([deckSync, cardSync]),
-      );
+      await firstValueFrom(service.handleRefresh([deckSync, cardSync]));
 
       expect(refreshDecks).not.toHaveBeenCalled();
       expect(refreshCards).not.toHaveBeenCalled();
@@ -619,9 +549,7 @@ describe('SyncDataHandler', () => {
       localState.refreshDeckCards.mockReturnValue(of(undefined));
       localState.refreshDeckChildren.mockReturnValue(of(undefined));
 
-      await firstValueFrom(
-        service.refreshDecksFromSync(sync1, sync2),
-      );
+      await firstValueFrom(service.refreshDecksFromSync(sync1, sync2));
 
       expect(db.transaction).toHaveBeenCalledWith(
         ['deck', 'deckChildren', 'deckCards', 'settings'],
@@ -633,29 +561,17 @@ describe('SyncDataHandler', () => {
         DeckMapper.fromDto(sync2.deck),
       ]);
 
-      expect(deckState.replaceDeckCardsTx).toHaveBeenCalledWith(
-        tx,
-        sync1.deck.id,
-        sync1.deckCards,
-      );
+      expect(deckState.replaceDeckCardsTx).toHaveBeenCalledWith(tx, sync1.deck.id, sync1.deckCards);
 
-      expect(deckState.replaceDeckCardsTx).toHaveBeenCalledWith(
-        tx,
-        sync2.deck.id,
-        sync2.deckCards,
-      );
+      expect(deckState.replaceDeckCardsTx).toHaveBeenCalledWith(tx, sync2.deck.id, sync2.deckCards);
 
-      expect(
-        deckState.replaceDeckChildrenTx,
-      ).toHaveBeenCalledWith(
+      expect(deckState.replaceDeckChildrenTx).toHaveBeenCalledWith(
         tx,
         sync1.deck.id,
         sync1.deckChildren,
       );
 
-      expect(
-        deckState.replaceDeckChildrenTx,
-      ).toHaveBeenCalledWith(
+      expect(deckState.replaceDeckChildrenTx).toHaveBeenCalledWith(
         tx,
         sync2.deck.id,
         sync2.deckChildren,
@@ -668,9 +584,7 @@ describe('SyncDataHandler', () => {
 
       expect(localState.refreshDecks).toHaveBeenCalledOnce();
       expect(localState.refreshDeckCards).toHaveBeenCalledOnce();
-      expect(
-        localState.refreshDeckChildren,
-      ).toHaveBeenCalledOnce();
+      expect(localState.refreshDeckChildren).toHaveBeenCalledOnce();
     });
 
     it('does not update sequence when no sync contains one', async () => {
@@ -685,9 +599,7 @@ describe('SyncDataHandler', () => {
       localState.refreshDeckCards.mockReturnValue(of(undefined));
       localState.refreshDeckChildren.mockReturnValue(of(undefined));
 
-      await firstValueFrom(
-        service.refreshDecksFromSync(sync),
-      );
+      await firstValueFrom(service.refreshDecksFromSync(sync));
 
       expect(tx.put).not.toHaveBeenCalled();
     });
@@ -710,9 +622,7 @@ describe('SyncDataHandler', () => {
       localState.refreshCards.mockReturnValue(of(undefined));
       localState.refreshDeckCards.mockReturnValue(of(undefined));
 
-      await firstValueFrom(
-        service.refreshCardsFromSync(sync1, sync2),
-      );
+      await firstValueFrom(service.refreshCardsFromSync(sync1, sync2));
 
       expect(db.transaction).toHaveBeenCalledWith(
         ['cards', 'blocks', 'deckCards', 'settings'],
@@ -724,10 +634,7 @@ describe('SyncDataHandler', () => {
         FlashCardMapper.fromDto(sync2.card),
       ]);
 
-      expect(tx.bulkPut).toHaveBeenCalledWith('blocks', [
-        ...sync1.blocks,
-        ...sync2.blocks,
-      ]);
+      expect(tx.bulkPut).toHaveBeenCalledWith('blocks', [...sync1.blocks, ...sync2.blocks]);
 
       expect(deckState.replaceCardDeckCardsTx).toHaveBeenCalledWith(
         tx,
@@ -759,9 +666,7 @@ describe('SyncDataHandler', () => {
       localState.refreshCards.mockReturnValue(of(undefined));
       localState.refreshDeckCards.mockReturnValue(of(undefined));
 
-      await firstValueFrom(
-        service.refreshCardsFromSync(sync),
-      );
+      await firstValueFrom(service.refreshCardsFromSync(sync));
 
       expect(tx.put).not.toHaveBeenCalled();
     });
@@ -789,14 +694,9 @@ describe('SyncDataHandler', () => {
 
       localState.refreshProgress.mockReturnValue(of(undefined));
 
-      await firstValueFrom(
-        service.refreshProgressFromSync(sync1, sync2),
-      );
+      await firstValueFrom(service.refreshProgressFromSync(sync1, sync2));
 
-      expect(db.transaction).toHaveBeenCalledWith(
-        ['progress', 'settings'],
-        expect.any(Function),
-      );
+      expect(db.transaction).toHaveBeenCalledWith(['progress', 'settings'], expect.any(Function));
 
       expect(tx.bulkPut).toHaveBeenCalledWith('progress', [
         CardProgressMapper.fromDto(progress1),
@@ -818,13 +718,854 @@ describe('SyncDataHandler', () => {
 
       localState.refreshProgress.mockReturnValue(of(undefined));
 
-      await firstValueFrom(
-        service.refreshProgressFromSync(sync),
-      );
+      await firstValueFrom(service.refreshProgressFromSync(sync));
 
       expect(tx.put).not.toHaveBeenCalled();
     });
   });
+
+  describe('handleConflict', () => {
+    it('refreshes from the server value when the server entity still exists', async () => {
+      const serverValue = createCardSync();
+
+      const request = createConflictRequest({
+        path: 'card/edit',
+        error: {
+          title: 'Conflict',
+          status: 409,
+          serverValue,
+        },
+      });
+
+      const refreshSpy = vi.spyOn(service, 'handleRefresh').mockReturnValue(of(void 0));
+
+      await firstValueFrom(service.handleConflict(request));
+
+      expect(refreshSpy).toHaveBeenCalledWith(serverValue);
+      expect(db.transaction).not.toHaveBeenCalled();
+    });
+
+    it('refreshes from multiple server values', async () => {
+      const serverValue = [
+        createCardSync({
+          card: createCardDto({ id: 'card-1' }),
+        }),
+        createCardSync({
+          card: createCardDto({ id: 'card-2' }),
+        }),
+      ];
+
+      const request = createConflictRequest({
+        path: 'card/delete',
+        error: {
+          title: 'Conflict',
+          status: 409,
+          serverValue,
+        },
+      });
+
+      const refreshSpy = vi.spyOn(service, 'handleRefresh').mockReturnValue(of(void 0));
+
+      await firstValueFrom(service.handleConflict(request));
+
+      expect(refreshSpy).toHaveBeenCalledWith(serverValue);
+      expect(db.transaction).not.toHaveBeenCalled();
+    });
+
+    it('deletes the local card when the server card was deleted', async () => {
+      const request = createConflictRequest({
+        path: 'card/edit',
+        payload: createCardRequest({
+          card: createCard({
+            id: 'card-1',
+          }),
+        }),
+        error: {
+          title: 'Conflict',
+          status: 409,
+          serverValue: null,
+        },
+      });
+
+      const handleDeleteSpy = vi.spyOn(service, 'handleDelete').mockResolvedValue();
+
+      db.transaction.mockImplementation((_stores, callback) =>
+        defer(() => callback(tx as unknown as DbTransaction)),
+      );
+
+      await firstValueFrom(service.handleConflict(request));
+
+      expect(db.transaction).toHaveBeenCalledWith(
+        ['cards', 'blocks', 'deck', 'deckCards', 'deckChildren', 'progress'],
+        expect.any(Function),
+      );
+
+      expect(handleDeleteSpy).toHaveBeenCalledWith(tx, {
+        entityType: 'FlashCard',
+        id: 'card-1',
+      });
+    });
+
+    it('deletes the local deck when the server deck was deleted', async () => {
+      const request = createConflictRequest({
+        path: 'deck/edit',
+        payload: createDeckRequest({
+          deck: createDeck({
+            id: 'deck-1',
+          }),
+        }),
+        error: {
+          title: 'Conflict',
+          status: 409,
+          serverValue: null,
+        },
+      });
+
+      const handleDeleteSpy = vi.spyOn(service, 'handleDelete').mockResolvedValue();
+
+      db.transaction.mockImplementation((_stores, callback) =>
+        defer(() => callback(tx as unknown as DbTransaction)),
+      );
+
+      await firstValueFrom(service.handleConflict(request));
+
+      expect(handleDeleteSpy).toHaveBeenCalledWith(tx, {
+        entityType: 'Deck',
+        id: 'deck-1',
+      });
+    });
+
+    it('deletes local progress when server progress was deleted', async () => {
+      const request = createConflictRequest({
+        path: 'progress/review',
+        payload: createReviewProgressRequest({
+          progress: createProgress({
+            id: 'progress-1',
+          }),
+        }),
+        error: {
+          title: 'Conflict',
+          status: 409,
+          serverValue: null,
+        },
+      });
+
+      const handleDeleteSpy = vi.spyOn(service, 'handleDelete').mockResolvedValue();
+
+      db.transaction.mockImplementation((_stores, callback) =>
+        defer(() => callback(tx as unknown as DbTransaction)),
+      );
+
+      await firstValueFrom(service.handleConflict(request));
+
+      expect(handleDeleteSpy).toHaveBeenCalledWith(tx, {
+        entityType: 'CardProgress',
+        id: 'progress-1',
+      });
+    });
+
+    it('throws when a delete target cannot be determined', () => {
+      const request = createConflictRequest({
+        path: 'unknown/path',
+        error: {
+          title: 'Conflict',
+          status: 409,
+          serverValue: null,
+        },
+      });
+
+      expect(() => service.handleConflict(request)).toThrow(
+        'Cannot determine delete target for unknown/path',
+      );
+    });
+  });
+
+  describe('buildConflictDisplay', () => {
+    describe('card/edit', () => {
+      it('shows the card as deleted when serverValue is null', () => {
+        const request = createConflictRequest({
+          path: 'card/edit',
+          displayName: 'Card One',
+          payload: createCardRequest({
+            card: createCard({
+              id: 'card-1',
+              name: 'Card One',
+            }),
+            blocks: [],
+          }),
+          error: {
+            title: 'Conflict',
+            detail: 'This card was deleted on another device.',
+            status: 409,
+            serverValue: null,
+          },
+        });
+
+        const result = service.buildConflictDisplay(request);
+
+        expect(result).toEqual({
+          message: 'This card was deleted on another device.',
+          items: [
+            {
+              item: 'Card One',
+              fields: [
+                {
+                  label: 'Name',
+                  local: 'Card One',
+                  server: 'Deleted',
+                },
+              ],
+              changes: [],
+            },
+          ],
+        });
+      });
+
+      it('falls back to the error title when detail is undefined', () => {
+        const request = createConflictRequest({
+          path: 'card/edit',
+          payload: createCardRequest({
+            card: createCard({
+              name: 'Card One',
+            }),
+            blocks: [],
+          }),
+          error: {
+            title: 'Card conflict',
+            status: 409,
+            serverValue: null,
+          },
+        });
+
+        const result = service.buildConflictDisplay(request);
+
+        expect(result.message).toBe('Card conflict');
+      });
+
+      it('shows a changed card name', () => {
+        const request = createConflictRequest({
+          path: 'card/edit',
+          payload: createCardRequest({
+            card: createCard({
+              id: 'card-1',
+              name: 'Local Name',
+            }),
+            blocks: [],
+          }),
+          error: {
+            title: 'Conflict',
+            status: 409,
+            serverValue: createCardSync({
+              card: createCardDto({
+                id: 'card-1',
+                name: 'Server Name',
+              }),
+              blocks: [],
+            }),
+          },
+        });
+
+        const result = service.buildConflictDisplay(request);
+
+        expect(result.items).toEqual([
+          {
+            item: 'Local Name',
+            fields: [
+              {
+                label: 'Name',
+                local: 'Local Name',
+                server: 'Server Name',
+              },
+            ],
+            changes: [],
+          },
+        ]);
+      });
+
+      it('does not show the name when it has not changed', () => {
+        const request = createConflictRequest({
+          path: 'card/edit',
+          payload: createCardRequest({
+            card: createCard({
+              id: 'card-1',
+              name: 'Same Name',
+            }),
+            blocks: [],
+          }),
+          error: {
+            title: 'Conflict',
+            status: 409,
+            serverValue: createCardSync({
+              card: createCardDto({
+                id: 'card-1',
+                name: 'Same Name',
+              }),
+              blocks: [],
+            }),
+          },
+        });
+
+        const result = service.buildConflictDisplay(request);
+
+        expect(result.items[0].fields).toEqual([]);
+      });
+
+      it('shows changed text blocks', () => {
+        const request = createConflictRequest({
+          path: 'card/edit',
+          payload: createCardRequest({
+            card: createCard({
+              id: 'card-1',
+              name: 'Card One',
+            }),
+            blocks: [
+              createBlock({
+                id: 'front-1',
+                cardId: 'card-1',
+                side: 'Front',
+                type: 'Text',
+                textValue: 'Local front',
+              }),
+              createBlock({
+                id: 'back-1',
+                cardId: 'card-1',
+                side: 'Back',
+                type: 'Text',
+                textValue: 'Local back',
+              }),
+            ],
+          }),
+          error: {
+            title: 'Conflict',
+            status: 409,
+            serverValue: createCardSync({
+              card: createCardDto({
+                id: 'card-1',
+                name: 'Card One',
+              }),
+              blocks: [
+                createBlock({
+                  id: 'front-1',
+                  cardId: 'card-1',
+                  side: 'Front',
+                  type: 'Text',
+                  textValue: 'Server front',
+                }),
+                createBlock({
+                  id: 'back-1',
+                  cardId: 'card-1',
+                  side: 'Back',
+                  type: 'Text',
+                  textValue: 'Server back',
+                }),
+              ],
+            }),
+          },
+        });
+
+        const result = service.buildConflictDisplay(request);
+
+        expect(result.items[0].fields).toEqual([
+          {
+            label: 'Front',
+            local: 'Local front',
+            server: 'Server front',
+          },
+          {
+            label: 'Back',
+            local: 'Local back',
+            server: 'Server back',
+          },
+        ]);
+      });
+
+      it('shows a locally existing block as deleted on the server', () => {
+        const request = createConflictRequest({
+          path: 'card/edit',
+          payload: createCardRequest({
+            card: createCard({
+              id: 'card-1',
+              name: 'Card One',
+            }),
+            blocks: [
+              createBlock({
+                id: 'front-1',
+                cardId: 'card-1',
+                side: 'Front',
+                type: 'Text',
+                textValue: 'Local front',
+              }),
+            ],
+          }),
+          error: {
+            title: 'Conflict',
+            status: 409,
+            serverValue: createCardSync({
+              card: createCardDto({
+                id: 'card-1',
+                name: 'Card One',
+              }),
+              blocks: [],
+            }),
+          },
+        });
+
+        const result = service.buildConflictDisplay(request);
+
+        expect(result.items[0].fields).toContainEqual({
+          label: 'Front',
+          local: 'Local front',
+          server: 'Deleted',
+        });
+      });
+
+      it('shows a server block as deleted locally', () => {
+        const request = createConflictRequest({
+          path: 'card/edit',
+          payload: createCardRequest({
+            card: createCard({
+              id: 'card-1',
+              name: 'Card One',
+            }),
+            blocks: [],
+          }),
+          error: {
+            title: 'Conflict',
+            status: 409,
+            serverValue: createCardSync({
+              card: createCardDto({
+                id: 'card-1',
+                name: 'Card One',
+              }),
+              blocks: [
+                createBlock({
+                  id: 'front-1',
+                  cardId: 'card-1',
+                  side: 'Front',
+                  type: 'Text',
+                  textValue: 'Server front',
+                }),
+              ],
+            }),
+          },
+        });
+
+        const result = service.buildConflictDisplay(request);
+
+        expect(result.items[0].fields).toContainEqual({
+          label: 'Front',
+          local: 'Deleted',
+          server: 'Server front',
+        });
+      });
+
+      it('ignores non-text blocks', () => {
+        const request = createConflictRequest({
+          path: 'card/edit',
+          payload: createCardRequest({
+            card: createCard({
+              id: 'card-1',
+              name: 'Card One',
+            }),
+            blocks: [
+              createBlock({
+                id: 'image-1',
+                cardId: 'card-1',
+                side: 'Front',
+                type: 'Image',
+                textValue: null,
+              }),
+            ],
+          }),
+          error: {
+            title: 'Conflict',
+            status: 409,
+            serverValue: createCardSync({
+              card: createCardDto({
+                id: 'card-1',
+                name: 'Card One',
+              }),
+              blocks: [],
+            }),
+          },
+        });
+
+        const result = service.buildConflictDisplay(request);
+
+        expect(result.items[0].fields).toEqual([]);
+      });
+    });
+
+    describe('progress/review', () => {
+      it('shows progress differences', () => {
+        const localNextReview = new Date('2026-09-30T12:00:00Z');
+        const serverNextReview = new Date('2026-10-01T12:00:00Z');
+
+        const request = createConflictRequest({
+          path: 'progress/review',
+          displayName: 'Card One',
+          payload: createReviewProgressRequest({
+            progress: createProgress({
+              nextReview: localNextReview,
+              interval: 2,
+              intervalUnit: 'Days',
+              reviewCount: 4,
+            }),
+          }),
+          error: {
+            title: 'Conflict',
+            status: 409,
+            serverValue: createCardProgressSync({
+              progresses: [
+                createProgressDto({
+                  nextReview: serverNextReview.toISOString(),
+                  interval: 5,
+                  intervalUnit: 'Days',
+                  reviewCount: 7,
+                }),
+              ],
+            }),
+          },
+        });
+
+        const result = service.buildConflictDisplay(request);
+
+        expect(result).toEqual({
+          items: [
+            {
+              item: 'Card One',
+              fields: [
+                {
+                  label: 'Next review',
+                  local: localNextReview.toLocaleString(),
+                  server: serverNextReview.toLocaleString(),
+                },
+                {
+                  label: 'Interval',
+                  local: '2 Days',
+                  server: '5 Days',
+                },
+                {
+                  label: 'Reviews',
+                  local: '4',
+                  server: '7',
+                },
+              ],
+              changes: [],
+            },
+          ],
+        });
+      });
+    });
+
+    describe('deck/edit', () => {
+      it('shows the deck as deleted when serverValue is null', () => {
+        const request = createConflictRequest({
+          path: 'deck/edit',
+          payload: createDeckRequest({
+            deck: createDeck({
+              id: 'deck-1',
+              name: 'Deck One',
+            }),
+          }),
+          error: {
+            title: 'Conflict',
+            detail: 'Deck was deleted.',
+            status: 409,
+            serverValue: null,
+          },
+        });
+
+        expect(service.buildConflictDisplay(request)).toEqual({
+          message: 'Deck was deleted.',
+          items: [
+            {
+              item: 'Deck One',
+              fields: [
+                {
+                  label: 'Name',
+                  local: 'Deck One',
+                  server: 'Deleted',
+                },
+              ],
+              changes: [],
+            },
+          ],
+        });
+      });
+
+      it('shows deck name, card and child deck differences', () => {
+        localState.getCardName.mockImplementation((id: string) => {
+          switch (id) {
+            case 'card-local':
+              return 'Local Card';
+            case 'card-server':
+              return 'Server Card';
+            default:
+              return '';
+          }
+        });
+
+        localState.getDeckName.mockImplementation((id: string) => {
+          switch (id) {
+            case 'child-local':
+              return 'Local Child';
+            case 'child-server':
+              return 'Server Child';
+            default:
+              return '';
+          }
+        });
+
+        const request = createConflictRequest({
+          path: 'deck/edit',
+          payload: createDeckRequest({
+            deck: createDeck({
+              id: 'deck-1',
+              name: 'Local Deck',
+            }),
+            deckCards: [
+              createDeckCard({
+                deckId: 'deck-1',
+                cardId: 'card-shared',
+              }),
+              createDeckCard({
+                deckId: 'deck-1',
+                cardId: 'card-local',
+              }),
+            ],
+            deckChildren: [
+              createDeckChild({
+                parentDeckId: 'deck-1',
+                childDeckId: 'child-shared',
+              }),
+              createDeckChild({
+                parentDeckId: 'deck-1',
+                childDeckId: 'child-local',
+              }),
+            ],
+          }),
+          error: {
+            title: 'Conflict',
+            status: 409,
+            serverValue: createDeckSync({
+              deck: createDeckDto({
+                id: 'deck-1',
+                name: 'Server Deck',
+              }),
+              deckCards: [
+                createDeckCard({
+                  deckId: 'deck-1',
+                  cardId: 'card-shared',
+                }),
+                createDeckCard({
+                  deckId: 'deck-1',
+                  cardId: 'card-server',
+                }),
+              ],
+              deckChildren: [
+                createDeckChild({
+                  parentDeckId: 'deck-1',
+                  childDeckId: 'child-shared',
+                }),
+                createDeckChild({
+                  parentDeckId: 'deck-1',
+                  childDeckId: 'child-server',
+                }),
+              ],
+            }),
+          },
+        });
+
+        const result = service.buildConflictDisplay(request);
+
+        expect(result).toEqual({
+          items: [
+            {
+              item: 'Local Deck',
+              fields: [
+                {
+                  label: 'Name',
+                  local: 'Local Deck',
+                  server: 'Server Deck',
+                },
+              ],
+              changes: [
+                {
+                  label: 'Cards',
+                  local: ['Local Card'],
+                  server: ['Server Card'],
+                },
+                {
+                  label: 'Child decks',
+                  local: ['Local Child'],
+                  server: ['Server Child'],
+                },
+              ],
+            },
+          ],
+        });
+      });
+
+      it('omits card and child deck changes when both sides are identical', () => {
+        const deckCards = [
+          createDeckCard({
+            deckId: 'deck-1',
+            cardId: 'card-1',
+          }),
+        ];
+
+        const deckChildren = [
+          createDeckChild({
+            parentDeckId: 'deck-1',
+            childDeckId: 'deck-2',
+          }),
+        ];
+
+        const request = createConflictRequest({
+          path: 'deck/edit',
+          payload: createDeckRequest({
+            deck: createDeck({
+              id: 'deck-1',
+              name: 'Deck One',
+            }),
+            deckCards,
+            deckChildren,
+          }),
+          error: {
+            title: 'Conflict',
+            status: 409,
+            serverValue: createDeckSync({
+              deck: createDeckDto({
+                id: 'deck-1',
+                name: 'Deck One',
+              }),
+              deckCards,
+              deckChildren,
+            }),
+          },
+        });
+
+        const result = service.buildConflictDisplay(request);
+
+        expect(result.items[0].changes).toEqual([]);
+      });
+    });
+
+    describe('card/delete', () => {
+      it('shows every server card that prevented deletion', () => {
+        const request = createConflictRequest({
+          path: 'card/delete',
+          error: {
+            title: 'Conflict',
+            status: 409,
+            serverValue: [
+              createCardSync({
+                card: createCardDto({
+                  id: 'card-1',
+                  name: 'Card One',
+                }),
+              }),
+              createCardSync({
+                card: createCardDto({
+                  id: 'card-2',
+                  name: 'Card Two',
+                }),
+              }),
+            ],
+          },
+        });
+
+        const result = service.buildConflictDisplay(request);
+
+        expect(result.items).toEqual([
+          {
+            item: 'Card One',
+            fields: [
+              {
+                label: 'Name',
+                local: 'Deleted',
+                server: 'Card One',
+              },
+            ],
+            changes: [],
+          },
+          {
+            item: 'Card Two',
+            fields: [
+              {
+                label: 'Name',
+                local: 'Deleted',
+                server: 'Card Two',
+              },
+            ],
+            changes: [],
+          },
+        ]);
+      });
+    });
+
+    describe('deck/delete', () => {
+      it('shows every server deck that prevented deletion', () => {
+        const request = createConflictRequest({
+          path: 'deck/delete',
+          error: {
+            title: 'Conflict',
+            status: 409,
+            serverValue: [
+              createDeckSync({
+                deck: createDeckDto({
+                  id: 'deck-1',
+                  name: 'Deck One',
+                }),
+              }),
+              createDeckSync({
+                deck: createDeckDto({
+                  id: 'deck-2',
+                  name: 'Deck Two',
+                }),
+              }),
+            ],
+          },
+        });
+
+        const result = service.buildConflictDisplay(request);
+
+        expect(result.items).toEqual([
+          {
+            item: 'Deck One',
+            fields: [
+              {
+                label: 'Name',
+                local: 'Deleted',
+                server: 'Deck One',
+              },
+            ],
+            changes: [],
+          },
+          {
+            item: 'Deck Two',
+            fields: [
+              {
+                label: 'Name',
+                local: 'Deleted',
+                server: 'Deck Two',
+              },
+            ],
+            changes: [],
+          },
+        ]);
+      });
+    });
+
+    it('throws for an unsupported conflict type', () => {
+      const request = createConflictRequest({
+        path: 'unknown/path',
+      });
+
+      expect(() => service.buildConflictDisplay(request)).toThrow(
+        'An error has occured while displaying conflict.',
+      );
+    });
+  });
 });
-
-

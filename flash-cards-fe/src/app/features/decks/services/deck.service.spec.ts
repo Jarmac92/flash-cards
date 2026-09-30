@@ -10,6 +10,7 @@ import {
 } from '../../../../test/mocks';
 import { DbService, HttpService, LocalStateService, SyncService } from '../../../core/services';
 import { DeckService } from './deck.service';
+import { DeleteItem } from '../../../core/models';
 
 describe('DeckService', () => {
   let service: DeckService;
@@ -85,7 +86,7 @@ describe('DeckService', () => {
         method: 'POST',
         path: 'deck/create',
         payload: mockDeckRequest,
-        status: 'Pending',
+        queueStatus: 'Pending',
       }),
     );
 
@@ -142,7 +143,7 @@ describe('DeckService', () => {
         method: 'PATCH',
         path: 'deck/edit',
         payload: mockDeckRequest,
-        status: 'Pending',
+        queueStatus: 'Pending',
       }),
     );
 
@@ -177,8 +178,8 @@ describe('DeckService', () => {
       expect.objectContaining({
         method: 'PATCH',
         path: 'deck/delete',
-        payload: { ids: [deletedDeck.id] },
-        status: 'Pending',
+        payload: { items: [new DeleteItem(deletedDeck.id, deletedDeck.version)] },
+        queueStatus: 'Pending',
       }),
     );
   });

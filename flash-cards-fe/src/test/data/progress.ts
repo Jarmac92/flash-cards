@@ -12,5 +12,6 @@ export const mockProgressDto : CardProgressDto = {
     nextReview: mockProgress.nextReview.toISOString(),
     interval: mockProgress.interval,
     intervalUnit: mockProgress.intervalUnit,
-    reviewCount: mockProgress.reviewCount
+    reviewCount: mockProgress.reviewCount,
+    version: 1
 }

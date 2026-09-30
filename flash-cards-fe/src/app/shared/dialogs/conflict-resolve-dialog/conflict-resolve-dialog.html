@@ -1,0 +1,75 @@
+<h2 mat-dialog-title>Resolve Conflict</h2>
+<mat-dialog-content>
+  @if (display().message) {
+    <div class="conflict-message">
+      {{ display().message }}
+    </div>
+  }
+  <div class="conflicts">
+    @for (item of display().items; track item.item) {
+      <mat-card appearance="outlined">
+        <mat-card-header>
+          <mat-card-title>{{ item.item }}</mat-card-title>
+        </mat-card-header>
+
+        <mat-card-content>
+          <div class="comparison-header">
+            <span></span>
+            <strong>Local</strong>
+            <strong>Server</strong>
+          </div>
+
+          @for (field of item.fields; track field.label) {
+            <div class="comparison-row">
+              <span class="label">{{ field.label }}</span>
+
+              <span>
+                {{ field.local }}
+              </span>
+
+              <span>
+                {{ field.server }}
+              </span>
+            </div>
+          }
+
+          @for (field of item.changes; track field.label) {
+            <div class="comparison-row comparison-row-changes">
+              <span class="label">{{ field.label }}</span>
+
+              <div class="change-list local-changes">
+                @for (change of field.local; track change) {
+                  <span>{{ change }}</span>
+                } @empty {
+                  <span>—</span>
+                }
+              </div>
+
+              <div class="change-list server-changes">
+                @for (change of field.server; track change) {
+                  <span>{{ change }}</span>
+                } @empty {
+                  <span>—</span>
+                }
+              </div>
+            </div>
+          }
+        </mat-card-content>
+      </mat-card>
+    }
+  </div>
+
+  <mat-radio-group
+    aria-label="Choose which version to keep"
+    [ngModel]="selectedValue()"
+    (ngModelChange)="selectedValue.set($event)"
+  >
+    <mat-radio-button value="local"> Keep local </mat-radio-button>
+
+    <mat-radio-button value="server"> Keep server </mat-radio-button>
+  </mat-radio-group>
+</mat-dialog-content>
+<mat-dialog-actions>
+  <button matButton mat-dialog-close cdkFocusInitial>Cancel</button>
+  <button matButton (click)="resolve()">Ok</button>
+</mat-dialog-actions>

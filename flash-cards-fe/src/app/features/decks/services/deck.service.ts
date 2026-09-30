@@ -3,6 +3,7 @@ import { Observable, map, switchMap, forkJoin, of } from "rxjs";
 import { SyncService, DbService, LocalStateService, DeckStateService } from "../../../core/services";
 import { Deck } from "../models";
 import { DeckRequest } from "../api/deck-request.model";
+import { DeleteItem, getDisplayNames } from "../../../core/models";
 
 @Injectable({
   providedIn: 'root',
@@ -55,7 +56,9 @@ export class DeckService {
           path: 'deck/create',
           payload: request,
           createdAt: new Date(),
-          status: 'Pending',
+          queueStatus: 'Pending',
+          displayName: request.deck.name,
+          displayOperation: 'Add Deck'
         }),
       ),
       map(() => void 0),
@@ -94,7 +97,9 @@ export class DeckService {
           path: 'deck/edit',
           payload: request,
           createdAt: new Date(),
-          status: 'Pending',
+          queueStatus: 'Pending',
+          displayName: request.deck.name,
+          displayOperation: 'Edit Deck'
         }),
       ),
       map(() => void 0),
@@ -116,10 +121,12 @@ export class DeckService {
           method: 'PATCH',
           path: 'deck/delete',
           payload: {
-            ids: decks.map(deck => deck.id),
+            items: decks.map(deck => new DeleteItem(deck.id, deck.version)),
           },
           createdAt: now,
-          status: 'Pending',
+          queueStatus: 'Pending',
+          displayName: getDisplayNames(decks.map(deck => deck.name)),
+          displayOperation: 'Delete Deck(s)'
         }),
       ),
       map(() => void 0),

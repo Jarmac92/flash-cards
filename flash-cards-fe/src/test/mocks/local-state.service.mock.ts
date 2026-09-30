@@ -36,6 +36,7 @@ type MockLocalStateService = {
   getLastPosition: ReturnType<typeof vi.fn>;
   getDeckChildrenByParent: ReturnType<typeof vi.fn>;
   getDeck: ReturnType<typeof vi.fn>;
+  getDeckName: ReturnType<typeof vi.fn>;
   deckDeleted: ReturnType<typeof vi.fn>;
   getStudyKey: ReturnType<typeof vi.fn>;
   getDeckProgress: ReturnType<typeof vi.fn>;
@@ -90,6 +91,7 @@ export function createMockLocalStateService(
     getLastPosition: vi.fn(),
     getDeckChildrenByParent: vi.fn().mockReturnValue([]),
     getDeck: vi.fn(),
+    getDeckName: vi.fn(),
     deckDeleted: vi.fn().mockReturnValue(false),
     getStudyKey: vi.fn(),
     getDeckProgress: vi.fn(),

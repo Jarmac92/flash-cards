@@ -1,8 +1,12 @@
-import { DestroyRef, Injectable } from '@angular/core';
+import { DestroyRef, inject, Injectable } from '@angular/core';
 import {
+  BehaviorSubject,
   catchError,
   concatMap,
+  defer,
+  EMPTY,
   exhaustMap,
+  finalize,
   from,
   last,
   map,
@@ -16,8 +20,11 @@ import {
 } from 'rxjs';
 import { DbService, HttpService, LocalStateService } from '.';
 import {
+  ApiProblem,
   ChangesResponse,
+  ConflictProblem,
   OfflineRequest,
+  PendingOfflineRequest,
   SyncChangeMapper,
   SyncHealthResponseDto,
 } from '../models';
@@ -35,15 +42,21 @@ export type SyncData = CardSync | DeckSync | CardProgressSync;
   providedIn: 'root',
 })
 export class SyncService {
-  private syncTrigger = new Subject<void>();
+  private readonly http = inject(HttpService);
+  private readonly db = inject(DbService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly syncDataHandler = inject(SyncDataHandlerService);
+  private readonly localState = inject(LocalStateService);
 
-  constructor(
-    private http: HttpService,
-    private db: DbService,
-    private destroyRef: DestroyRef,
-    private syncDataHandler: SyncDataHandlerService,
-    private localState: LocalStateService,
-  ) {
+  private syncTrigger = new Subject<void>();
+  readonly queue$ = this.db
+    .watchAll<OfflineRequest, 'queue'>('queue')
+    .pipe(map((reqs) => [...reqs].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())));
+
+  private readonly syncing = new BehaviorSubject(false);
+  readonly isSyncing$ = this.syncing.asObservable();
+
+  constructor() {
     this.syncTrigger
       .pipe(
         exhaustMap(() => this.runSync().pipe(catchError(() => of(void 0)))),
@@ -60,22 +73,35 @@ export class SyncService {
     this.syncTrigger.next();
   }
 
-  runSync(): Observable<void> {
-    return this.localState.getCurrentSequence().pipe(
-      switchMap((sequence) =>
-        this.http.post<SyncHealthResponseDto>('sync/health', {
-          currentSequence: sequence,
-        }),
-      ),
-      switchMap((health) => {
-        if (health.syncNeeded) {
-          return this.getChanges();
-        }
+  private syncLock(operation: () => Observable<void>): Observable<void> {
+    return defer(() => {
+      if (this.syncing.value) {
+        return EMPTY;
+      }
 
-        return of(void 0);
-      }),
-      switchMap(() => this.syncQueue()),
-      map(() => void 0),
+      this.syncing.next(true);
+
+      return operation().pipe(finalize(() => this.syncing.next(false)));
+    });
+  }
+
+  runSync(): Observable<void> {
+    return this.syncLock(() =>
+      this.localState.getCurrentSequence().pipe(
+        switchMap((sequence) =>
+          this.http.post<SyncHealthResponseDto>('sync/health', {
+            currentSequence: sequence,
+          }),
+        ),
+        switchMap((health) => {
+          if (health.syncNeeded) {
+            return this.getChanges();
+          }
+
+          return of(void 0);
+        }),
+        switchMap(() => this.syncQueue()),
+      ),
     );
   }
 
@@ -93,7 +119,7 @@ export class SyncService {
     if (res.needFullSync) {
       return this.http
         .get<FullSync>('sync/full')
-        .pipe(switchMap((res) => this.syncDataHandler.fullSync(res)));
+        .pipe(switchMap((response) => this.syncDataHandler.fullSync(response)));
     }
 
     if (res.changes.length === 0) {
@@ -111,13 +137,21 @@ export class SyncService {
       .pipe(switchMap((data) => this.syncDataHandler.applyChanges(data, latestSequence)));
   }
 
+  manualFullSync(): Observable<void> {
+    return this.syncLock(() =>
+      this.http
+        .get<FullSync>('sync/full')
+        .pipe(switchMap((response) => this.syncDataHandler.fullSync(response))),
+    );
+  }
+
   getQueue(): Observable<OfflineRequest[]> {
     return this.db
       .getAll('queue')
-      .pipe(map((reqs) => [...reqs].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())));
+      .pipe(map((reqs) => [...reqs].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())));
   }
 
-  addToQueue(req: OfflineRequest): Observable<void> {
+  addToQueue(req: PendingOfflineRequest): Observable<void> {
     return this.db.add('queue', req);
   }
 
@@ -127,7 +161,7 @@ export class SyncService {
 
   syncQueue(): Observable<void> {
     return this.getQueue().pipe(
-      concatMap((reqs) => from([...reqs].filter((x) => x.status === 'Pending'))),
+      concatMap((reqs) => from([...reqs].filter((x) => x.queueStatus === 'Pending'))),
       concatMap((req) => this.handleRequest(req)),
       last(undefined, void 0),
       map(() => void 0),
@@ -147,9 +181,23 @@ export class SyncService {
 
       catchError((err: unknown) => {
         if (err instanceof HttpErrorResponse) {
-          const status = err.status === HttpStatusCode.Conflict ? 'Conflict' : 'Failed';
+          if (err.status === 0) {
+            return throwError(() => err);
+          }
 
-          return this.db.put('queue', { ...req, status });
+          if (err.status === HttpStatusCode.Conflict) {
+            return this.db.put('queue', {
+              ...req,
+              queueStatus: 'Conflict',
+              error: err.error as ConflictProblem<unknown>,
+            });
+          }
+
+          return this.db.put('queue', {
+            ...req,
+            queueStatus: 'Failed',
+            error: err.error as ApiProblem,
+          });
         }
 
         return throwError(() => err);

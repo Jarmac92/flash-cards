@@ -9,7 +9,7 @@ import {
 } from '../../../../test/mocks';
 import { DbService, HttpService, LocalStateService, SyncService } from '../../../core/services';
 import { firstValueFrom, of } from 'rxjs';
-import { mockProgress } from '../../../../test/data';
+import { mockDeck, mockProgress } from '../../../../test/data';
 import { mockReviewRequest } from '../../../../test/data/review-progress-request';
 import { CardProgress } from '../models';
 import { mockResetRequest } from '../../../../test/data/reset-progress-request';
@@ -76,6 +76,8 @@ describe('Progress', () => {
 
     localState.getDeckProgress.mockReturnValue([mockProgress]);
 
+    db.get.mockReturnValue([mockDeck]);
+
     await firstValueFrom(service.review(mockReviewRequest));
 
     expect(db.put).toHaveBeenCalledWith('progress', mockReviewRequest.progress);
@@ -85,7 +87,7 @@ describe('Progress', () => {
         method: 'POST',
         path: 'progress/review',
         payload: mockReviewRequest,
-        status: 'Pending',
+        queueStatus: 'Pending',
       }),
     );
 
@@ -108,8 +110,6 @@ describe('Progress', () => {
   });
 
   it('resets progress, refreshes, and queues sync service', async () => {
-    db.bulkPut.mockReturnValue(of(undefined));
-
     const resetProgress: CardProgress = {
       ...mockProgress,
       interval: 0,
@@ -125,6 +125,8 @@ describe('Progress', () => {
 
     localState.getDeckProgress.mockReturnValue([resetProgress]);
 
+    db.get.mockReturnValue([mockDeck]);
+
     await firstValueFrom(service.refresh());
 
     await firstValueFrom(service.reset(mockResetRequest));
@@ -136,7 +138,7 @@ describe('Progress', () => {
         method: 'POST',
         path: 'progress/reset',
         payload: mockResetRequest,
-        status: 'Pending',
+        queueStatus: 'Pending',
       }),
     );
 

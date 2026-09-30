@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { DbService, DbTransaction } from './db.service';
-import { Dexie, Table } from 'dexie';
+import { Dexie, liveQuery, Table } from 'dexie';
 import { from, Observable, map } from 'rxjs';
 import { DbKey, DbTables, StoreName } from '../types';
 
@@ -144,9 +144,19 @@ export class DexieService extends DbService {
 
           bulkDelete: async <K extends StoreName>(storeName: K, keys: DbKey[]) => {
             await db.table(storeName).bulkDelete(keys);
-          }
+          },
         }),
       ),
     );
+  }
+
+  watchAll<T, K extends StoreName>(storeName: K): Observable<T[]> {
+    const db = this.db;
+
+    if (!db) {
+      throw new Error('DB not initialized.');
+    }
+
+    return from(liveQuery(() => db.table<T>(storeName).toArray()));
   }
 }

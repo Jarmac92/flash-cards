@@ -7,7 +7,8 @@ export const mockDeck : Deck = {
     type: 'Deck',
     createdAt: new Date(),
     updatedAt: new Date(),
-    deletedAt: null
+    deletedAt: null,
+    version: 1
 }
 
 export const mockDeckDto : DeckDto = {
@@ -17,7 +18,8 @@ export const mockDeckDto : DeckDto = {
     type: 'Deck',
     createdAt: mockDeck.createdAt.toISOString(),
     updatedAt: mockDeck.updatedAt.toISOString(),
-    deletedAt: null
+    deletedAt: null,
+    version: 1
 }
 
 export const mockDeck2 : Deck = {
@@ -27,5 +29,6 @@ export const mockDeck2 : Deck = {
     type: 'Deck',
     createdAt: new Date(),
     updatedAt: new Date(),
-    deletedAt: null
+    deletedAt: null,
+    version: 1
 }

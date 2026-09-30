@@ -6,6 +6,7 @@ export interface Deck {
     createdAt: Date;
     updatedAt: Date;
     deletedAt: Date | null;
+    version: number;
 }
 
 export interface DeckDto {
@@ -16,6 +17,7 @@ export interface DeckDto {
     createdAt: string;
     updatedAt: string;
     deletedAt: string | null;
+    version: number;
 }
 
 export const DeckMapper = {

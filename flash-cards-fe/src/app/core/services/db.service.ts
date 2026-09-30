@@ -26,6 +26,8 @@ export abstract class DbService {
     storeNames: StoreName[],
     operation: (tx: DbTransaction) => Promise<T>,
   ): Observable<T>;
+
+  abstract watchAll<T, K extends StoreName>(storeName: K): Observable<T[]>;
 }
 
 export interface DbTransaction {

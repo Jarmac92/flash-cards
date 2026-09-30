@@ -4,6 +4,7 @@ export interface FlashCard {
   createdAt: Date;
   updatedAt: Date;
   deletedAt: Date | null;
+  version: number;
 }
 
 export interface FlashCardDto {
@@ -12,6 +13,7 @@ export interface FlashCardDto {
   createdAt: string;
   updatedAt: string;
   deletedAt: string | null;
+  version: number;
 }
 
 export const FlashCardMapper = {

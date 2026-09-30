@@ -15,32 +15,21 @@ import { DbService } from './db.service';
 import { OfflineRequest } from '../models';
 import { Mock } from 'vitest';
 import { LocalStateService } from './local-state.service';
-import { createMockLocalStateService } from '../../../test/mocks';
+import { createMockDbService, createMockLocalStateService } from '../../../test/mocks';
 import { createMockSyncDataHandlerService } from '../../../test/mocks/sync-data-handler.service.mock';
 import { SyncDataHandlerService } from '.';
+import { createFailedRequest, createPendingRequest } from '../../../test/factories';
 
 describe('SyncService', () => {
   let service: SyncService;
   let httpService: HttpService;
   let httpMock: HttpTestingController;
-  let dbService: {
-    get: Mock;
-    put: Mock;
-    add: Mock;
-    delete: Mock;
-    getAll: Mock;
-  };
+  let dbService: ReturnType<typeof createMockDbService>;
   let localState: ReturnType<typeof createMockLocalStateService>;
   let syncDataHandler: ReturnType<typeof createMockSyncDataHandlerService>;
 
   beforeEach(() => {
-    dbService = {
-      get: vi.fn(),
-      put: vi.fn(),
-      add: vi.fn(),
-      delete: vi.fn(),
-      getAll: vi.fn(),
-    };
+    dbService = createMockDbService();
     localState = createMockLocalStateService();
     syncDataHandler = createMockSyncDataHandlerService();
 
@@ -194,42 +183,20 @@ describe('SyncService', () => {
 
   describe('getQueue', () => {
     it('should return stored sync queue', async () => {
-      const offline1: OfflineRequest = {
-        id: '1',
-        method: 'POST',
-        path: 'mock/path',
-        payload: {},
-        createdAt: new Date('2026-01-02T00:00:00Z'),
-        status: 'Pending',
-      };
-
-      const offline2: OfflineRequest = {
-        id: '2',
-        method: 'PUT',
-        path: 'mock/path2',
-        payload: {},
-        createdAt: new Date('2026-01-01T00:00:00Z'),
-        status: 'Failed',
-      };
+      const offline1 = createPendingRequest();
+      const offline2 = createPendingRequest();
 
       vi.spyOn(dbService, 'getAll').mockReturnValue(of([offline1, offline2]));
 
       const result = await firstValueFrom(service.getQueue());
 
-      expect(result).toEqual([offline2, offline1]);
+      expect(result).toEqual([offline1, offline2]);
     });
   });
 
   describe('addToQueue', () => {
     it('should add to queue', async () => {
-      const offline1: OfflineRequest = {
-        id: '1',
-        method: 'POST',
-        path: 'mock/path',
-        payload: {},
-        createdAt: new Date(),
-        status: 'Pending',
-      };
+      const offline1 = createPendingRequest();
 
       const addSpy = vi.spyOn(dbService, 'add').mockReturnValue(of(void 0));
 
@@ -241,14 +208,7 @@ describe('SyncService', () => {
 
   describe('deleteFromQueue', () => {
     it('should delete from queue', async () => {
-      const offline1: OfflineRequest = {
-        id: '1',
-        method: 'POST',
-        path: 'mock/path',
-        payload: {},
-        createdAt: new Date(),
-        status: 'Pending',
-      };
+      const offline1 = createPendingRequest();
 
       const deleteSpy = vi.spyOn(dbService, 'delete').mockReturnValue(of(void 0));
 
@@ -260,23 +220,8 @@ describe('SyncService', () => {
 
   describe('syncQueue', () => {
     it('should only handle pending values', async () => {
-      const offline1: OfflineRequest = {
-        id: '1',
-        method: 'POST',
-        path: 'mock/path',
-        payload: {},
-        createdAt: new Date('2026-01-02T00:00:00Z'),
-        status: 'Pending',
-      };
-
-      const offline2: OfflineRequest = {
-        id: '2',
-        method: 'PUT',
-        path: 'mock/path2',
-        payload: {},
-        createdAt: new Date('2026-01-01T00:00:00Z'),
-        status: 'Failed',
-      };
+      const offline1 = createPendingRequest();
+      const offline2 = createFailedRequest();
 
       vi.spyOn(service, 'getQueue').mockReturnValue(of([offline2, offline1]));
 
@@ -289,32 +234,9 @@ describe('SyncService', () => {
     });
 
     it('should call handle request with multiple pending values in order of oldest date first', async () => {
-      const offline1: OfflineRequest = {
-        id: '1',
-        method: 'POST',
-        path: 'mock/path',
-        payload: {},
-        createdAt: new Date('2026-01-02T00:00:00Z'),
-        status: 'Pending',
-      };
-
-      const offline2: OfflineRequest = {
-        id: '2',
-        method: 'PUT',
-        path: 'mock/path2',
-        payload: {},
-        createdAt: new Date('2026-01-01T00:00:00Z'),
-        status: 'Pending',
-      };
-
-      const offline3: OfflineRequest = {
-        id: '3',
-        method: 'PATCH',
-        path: 'mock/path3',
-        payload: {},
-        createdAt: new Date('2026-01-03T00:00:00Z'),
-        status: 'Failed',
-      };
+      const offline1 = createPendingRequest({createdAt: new Date(2026, 0, 1)});
+      const offline2 = createPendingRequest({createdAt: new Date()});
+      const offline3 = createFailedRequest();
 
       vi.spyOn(dbService, 'getAll').mockReturnValue(of([offline1, offline2, offline3]));
 
@@ -350,14 +272,7 @@ describe('SyncService', () => {
   });
 
   describe('handleRequest', () => {
-    const offline1: OfflineRequest = {
-      id: '1',
-      method: 'POST',
-      path: 'mock/path',
-      payload: {},
-      createdAt: new Date('2026-01-02T00:00:00Z'),
-      status: 'Pending',
-    };
+    const offline1 = createPendingRequest();
 
     const syncData = {} as SyncData;
 
@@ -410,7 +325,8 @@ describe('SyncService', () => {
       expect(deleteSpy).not.toHaveBeenCalled();
       expect(putSpy).toHaveBeenCalledWith('queue', {
         ...offline1,
-        status: 'Conflict',
+        queueStatus: 'Conflict',
+        error: null
       });
     });
 
@@ -433,7 +349,8 @@ describe('SyncService', () => {
       expect(deleteSpy).not.toHaveBeenCalled();
       expect(putSpy).toHaveBeenCalledWith('queue', {
         ...offline1,
-        status: 'Failed',
+        queueStatus: 'Failed',
+        error: null
       });
     });
 

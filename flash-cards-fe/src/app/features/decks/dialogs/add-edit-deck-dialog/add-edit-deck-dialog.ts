@@ -25,6 +25,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { CdkDrag, CdkDragDrop, CdkDropList, moveItemInArray } from '@angular/cdk/drag-drop';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTableModule } from '@angular/material/table';
+import { version } from 'typescript';
 
 export interface DeckData {
   name: string;
@@ -213,6 +214,7 @@ export class AddEditDeckDialog {
       createdAt: this.editDeck?.createdAt ?? now,
       updatedAt: now,
       deletedAt: null,
+      version: this.editDeck?.version ?? 1
     };
 
     let deckChildren: DeckChild[] = [];

@@ -11,6 +11,7 @@ export function createDeck(
     createdAt: new Date(),
     updatedAt: new Date(),
     deletedAt: null,
+    version: 1,
     ...overrides,
   };
 }
@@ -26,6 +27,7 @@ export function createDeckDto(
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
     deletedAt: null,
+    version: 1,
     ...overrides,
   };
 }

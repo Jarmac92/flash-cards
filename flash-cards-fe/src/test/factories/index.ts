@@ -8,3 +8,7 @@ export * from './progress-sync.factory';
 export * from './card-sync.factory';
 export * from './deck-sync.factory';
 export * from './sync-change.factory';
+export * from './offline-request.factory';
+export * from './card-request.factory';
+export * from './review-progress-request.factory';
+export * from './card-progress.factory';

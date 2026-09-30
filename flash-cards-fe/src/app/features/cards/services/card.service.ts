@@ -3,6 +3,7 @@ import { Observable, forkJoin, map, switchMap, of } from "rxjs";
 import { SyncService, DbService, LocalStateService, DeckStateService } from "../../../core/services";
 import { CardRequest } from "../api";
 import { FlashCard, CardBlock } from "../models";
+import { DeleteItem, getDisplayNames } from "../../../core/models";
 
 @Injectable({
   providedIn: 'root',
@@ -58,7 +59,9 @@ export class CardService {
           path: 'card/create',
           payload: request,
           createdAt: new Date(),
-          status: 'Pending',
+          queueStatus: 'Pending',
+          displayName: request.card.name,
+          displayOperation: 'Add Card'
         }),
       ),
       map(() => void 0),
@@ -89,7 +92,9 @@ export class CardService {
           path: 'card/edit',
           payload: request,
           createdAt: new Date(),
-          status: 'Pending',
+          queueStatus: 'Pending',
+          displayName: request.card.name,
+          displayOperation: 'Edit Card'
         }),
       ),
       map(() => void 0),
@@ -111,10 +116,12 @@ export class CardService {
           method: 'PATCH',
           path: 'card/delete',
           payload: {
-            ids: cards.map(card => card.id),
+            items: cards.map(card => new DeleteItem(card.id, card.version)),
           },
           createdAt: now,
-          status: 'Pending',
+          queueStatus: 'Pending',
+          displayName: getDisplayNames(cards.map(card => card.name)),
+          displayOperation: 'Delete Card(s)'
         }),
       ),
       map(() => void 0),

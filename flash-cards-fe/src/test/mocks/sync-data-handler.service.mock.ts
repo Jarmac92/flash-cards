@@ -13,6 +13,8 @@ type MockSyncDataHandlerService = {
     refreshCardsFromSync: ReturnType<typeof vi.fn>;
     refreshProgressFromSync: ReturnType<typeof vi.fn>;
     getLatestSequence: ReturnType<typeof vi.fn>;
+    buildConflictDisplay: ReturnType<typeof vi.fn>;
+    handleConflict: ReturnType<typeof vi.fn>;
 };
 
 export function createMockSyncDataHandlerService(
@@ -31,7 +33,10 @@ export function createMockSyncDataHandlerService(
     refreshCardsFromSync: vi.fn(() => of(undefined)),
     refreshProgressFromSync: vi.fn(() => of(undefined)),
     getLatestSequence: vi.fn(),
-
+    buildConflictDisplay: vi.fn(() => ({
+        items: [],
+      })),
+    handleConflict: vi.fn(() => of(undefined)),
     ...overrides,
   };
 }

@@ -42,9 +42,7 @@ export class LocalStateService {
       this.refreshProgress(),
       this.refreshDeckCards(),
       this.refreshDeckChildren(),
-    ]).pipe(
-      map(() => void 0)
-    )
+    ]).pipe(map(() => void 0));
   }
 
   refreshCards(): Observable<void> {
@@ -182,6 +180,10 @@ export class LocalStateService {
     return this.deckMap.get(deckId);
   }
 
+  getDeckName(deckId: string): string {
+    return this.deckMap.get(deckId)?.name ?? 'Unknown Deck';
+  }
+
   deckDeleted(deckId: string): boolean {
     return !!this.deckMap.get(deckId)?.deletedAt;
   }
@@ -212,7 +214,9 @@ export class LocalStateService {
   }
 
   getDeckChildren(deckId: string): DeckChild[] {
-    return this.deckChildren.value.filter(dc => dc.parentDeckId === deckId || dc.childDeckId === deckId);
+    return this.deckChildren.value.filter(
+      (dc) => dc.parentDeckId === deckId || dc.childDeckId === deckId,
+    );
   }
 
   setCurrentSequence(sequence: number): Observable<void> {

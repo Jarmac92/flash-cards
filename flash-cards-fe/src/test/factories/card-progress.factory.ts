@@ -13,6 +13,7 @@ export function createProgress(
     interval: 1,
     intervalUnit: "Minutes",
     reviewCount: 0,
+    version: 1,
     ...overrides,
   };
 }
@@ -30,6 +31,7 @@ export function createProgressDto(
     interval: 1,
     intervalUnit: "Minutes",
     reviewCount: 0,
+    version: 1,
     ...overrides,
   };
 }

@@ -1,24 +1,26 @@
 import { inject, Injectable } from '@angular/core';
 import { DbService, DbTransaction } from './db.service';
-import {
-  forkJoin,
-  map,
-  Observable,
-  of,
-  switchMap,
-} from 'rxjs';
-import { ApplySyncs, SyncChange } from '../models';
+import { forkJoin, map, Observable, of, switchMap } from 'rxjs';
+import { ApplySyncs, ConflictDisplay, ConflictDisplayChange, ConflictDisplayField, ConflictOfflineRequest, SyncChange } from '../models';
 import { LocalStateService } from './local-state.service';
 import { DeckSync } from '../../features/decks/api';
 import { HttpService } from './http.service';
 import { DeckMapper } from '../../features/decks/models';
 import { DeckStateService } from './deck-state.service';
-import { CardSync, PullCardsRequest } from '../../features/cards/api';
-import { FlashCardMapper } from '../../features/cards/models';
+import { CardRequest, CardSync, PullCardsRequest } from '../../features/cards/api';
+import { CardBlock, FlashCardMapper } from '../../features/cards/models';
 import { CardProgressDto, CardProgressMapper } from '../../features/card-progress/models';
 import { SyncData } from './sync.service';
-import { CardProgressSync } from '../../features/card-progress/api';
+import { CardProgressSync, ReviewProgressRequest } from '../../features/card-progress/api';
 import { FullSync } from '../models/responses/full-sync.model';
+import { DeckRequest } from '../../features/decks/api/deck-request.model';
+import { DeckChild } from '../../features/deck-children/models';
+import { DeckCard } from '../../features/deck-cards/models';
+
+export type EntityRef = {
+  id: string;
+  entityType: 'CardProgress' | 'Deck' | 'FlashCard';
+};
 
 @Injectable({
   providedIn: 'root',
@@ -112,7 +114,11 @@ export class SyncDataHandlerService {
       ['cards', 'blocks', 'deck', 'deckCards', 'deckChildren', 'progress', 'settings'],
       async (tx) => {
         for (const change of changes.deletes) {
-          await this.handleDelete(tx, change);
+          const target = this.syncChangeToEntityRef(change);
+
+          if (target) {
+            await this.handleDelete(tx, target);
+          }
         }
 
         await tx.bulkPut('cards', cards);
@@ -130,22 +136,36 @@ export class SyncDataHandlerService {
     );
   }
 
-  async handleDelete(tx: DbTransaction, change: SyncChange): Promise<void> {
+  private syncChangeToEntityRef(change: SyncChange): EntityRef | undefined {
     switch (change.entityType) {
+      case 'FlashCard':
+      case 'Deck':
       case 'CardProgress':
-        await tx.delete('progress', change.guid);
+        return {
+          id: change.guid,
+          entityType: change.entityType,
+        };
+      default:
+        return undefined;
+    }
+  }
+
+  async handleDelete(tx: DbTransaction, target: EntityRef): Promise<void> {
+    switch (target.entityType) {
+      case 'CardProgress':
+        await tx.delete('progress', target.id);
         break;
 
       case 'Deck': {
         const deckCardIds = this.localState
-          .getDeckCardsByDeck(change.guid)
+          .getDeckCardsByDeck(target.id)
           .map((dc) => [dc.deckId, dc.cardId] as [string, string]);
 
         const deckChildIds = this.localState
-          .getDeckChildren(change.guid)
+          .getDeckChildren(target.id)
           .map((dc) => [dc.parentDeckId, dc.childDeckId] as [string, string]);
 
-        await tx.delete('deck', change.guid);
+        await tx.delete('deck', target.id);
         await tx.bulkDelete('deckCards', deckCardIds);
         await tx.bulkDelete('deckChildren', deckChildIds);
         break;
@@ -153,12 +173,12 @@ export class SyncDataHandlerService {
 
       case 'FlashCard': {
         const deckCardIds = this.localState
-          .getDeckCardsByCard(change.guid)
+          .getDeckCardsByCard(target.id)
           .map((dc) => [dc.deckId, dc.cardId] as [string, string]);
 
-        const blockIds = this.localState.getBlocks(change.guid).map((block) => block.id);
+        const blockIds = this.localState.getBlocks(target.id).map((block) => block.id);
 
-        await tx.delete('cards', change.guid);
+        await tx.delete('cards', target.id);
         await tx.bulkDelete('deckCards', deckCardIds);
         await tx.bulkDelete('blocks', blockIds);
         break;
@@ -292,5 +312,292 @@ export class SyncDataHandlerService {
     const sequences = syncs.map((x) => x.sequence).filter((x): x is number => x !== undefined);
 
     return sequences.length ? Math.max(...sequences) : undefined;
+  }
+
+  handleConflict(request: ConflictOfflineRequest): Observable<void> {
+    const serverValue = request.error.serverValue;
+
+    if (serverValue != null) {
+      return this.handleRefresh(serverValue as SyncData | SyncData[]);
+    }
+
+    const target = this.conflictToEntityRef(request);
+
+    return this.db.transaction(
+      ['cards', 'blocks', 'deck', 'deckCards', 'deckChildren', 'progress'],
+      async (tx) => {
+        await this.handleDelete(tx, target);
+      },
+    );
+  }
+
+  private conflictToEntityRef(request: ConflictOfflineRequest): EntityRef {
+    switch (request.path) {
+      case 'card/edit':
+        return {
+          entityType: 'FlashCard',
+          id: (request.payload as CardRequest).card.id,
+        };
+
+      case 'deck/edit':
+        return {
+          entityType: 'Deck',
+          id: (request.payload as DeckRequest).deck.id,
+        };
+
+      case 'progress/review':
+        return {
+          entityType: 'CardProgress',
+          id: (request.payload as ReviewProgressRequest).progress.id,
+        };
+
+      default:
+        throw new Error(`Cannot determine delete target for ${request.path}`);
+    }
+  }
+
+  buildConflictDisplay(request: ConflictOfflineRequest): ConflictDisplay {
+    const serverValue = request.error.serverValue;
+
+    switch (request.path) {
+      case 'card/edit': {
+        const local = request.payload as CardRequest;
+
+        if (serverValue === null) {
+          return {
+            message: request.error.detail ?? request.error.title,
+            items: [
+              {
+                item: local.card.name,
+                fields: [
+                  {
+                    label: 'Name',
+                    local: local.card.name,
+                    server: 'Deleted',
+                  },
+                ],
+                changes: [],
+              },
+            ],
+          };
+        }
+
+        const server = serverValue as CardSync;
+
+        const fields: ConflictDisplayField[] = [];
+
+        if (local.card.name !== server.card.name) {
+          fields.push({
+            label: 'Name',
+            local: local.card.name,
+            server: server.card.name,
+          });
+        }
+
+        fields.push(...this.getCardBlockDifferences(local.blocks, server.blocks));
+
+        return {
+          items: [
+            {
+              item: local.card.name,
+              fields,
+              changes: [],
+            },
+          ],
+        };
+      }
+
+      case 'progress/review': {
+        const local = (request.payload as ReviewProgressRequest).progress;
+
+        const server = (serverValue as CardProgressSync).progresses[0];
+
+        return {
+          items: [
+            {
+              item: request.displayName,
+              fields: [
+                {
+                  label: 'Next review',
+                  local: this.formatDate(local.nextReview),
+                  server: this.formatDate(server.nextReview),
+                },
+                {
+                  label: 'Interval',
+                  local: `${local.interval} ${local.intervalUnit}`,
+                  server: `${server.interval} ${server.intervalUnit}`,
+                },
+                {
+                  label: 'Reviews',
+                  local: String(local.reviewCount),
+                  server: String(server.reviewCount),
+                },
+              ],
+              changes: [],
+            },
+          ],
+        };
+      }
+
+      case 'deck/edit': {
+        const local = request.payload as DeckRequest;
+
+        if (serverValue === null) {
+          return {
+            message: request.error.detail ?? request.error.title,
+            items: [
+              {
+                item: local.deck.name,
+                fields: [
+                  {
+                    label: 'Name',
+                    local: local.deck.name,
+                    server: 'Deleted',
+                  },
+                ],
+                changes: [],
+              },
+            ],
+          };
+        }
+
+        const server = serverValue as DeckSync;
+
+        return {
+          items: [
+            {
+              item: local.deck.name,
+
+              fields: [
+                {
+                  label: 'Name',
+                  local: local.deck.name,
+                  server: server.deck.name,
+                },
+              ],
+
+              changes: [
+                this.getDeckCardDifferences(local.deckCards, server.deckCards),
+                this.getDeckChildDifferences(local.deckChildren, server.deckChildren),
+              ].filter((x) => x.local.length > 0 || x.server.length > 0),
+            },
+          ],
+        };
+      }
+
+      case 'card/delete': {
+        const serverCards = serverValue as CardSync[];
+
+        return {
+          items: serverCards.map((server) => ({
+            item: server.card.name,
+            fields: [
+              {
+                label: 'Name',
+                local: 'Deleted',
+                server: server.card.name,
+              },
+            ],
+            changes: [],
+          })),
+        };
+      }
+
+      case 'deck/delete': {
+        const serverDecks = serverValue as DeckSync[];
+
+        return {
+          items: serverDecks.map((server) => ({
+            item: server.deck.name,
+            fields: [
+              {
+                label: 'Name',
+                local: 'Deleted',
+                server: server.deck.name,
+              },
+            ],
+            changes: [],
+          })),
+        };
+      }
+
+      default: {
+        throw new Error('An error has occured while displaying conflict.');
+      }
+    }
+  }
+
+  private getDeckCardDifferences(local: DeckCard[], server: DeckCard[]): ConflictDisplayChange {
+    const localIds = new Set(local.map((x) => x.cardId));
+    const serverIds = new Set(server.map((x) => x.cardId));
+
+    return {
+      label: 'Cards',
+      local: local.filter((x) => !serverIds.has(x.cardId)).map((x) => this.localState.getCardName(x.cardId)),
+      server: server.filter((x) => !localIds.has(x.cardId)).map((x) => this.localState.getCardName(x.cardId)),
+    };
+  }
+
+  private getDeckChildDifferences(local: DeckChild[], server: DeckChild[]): ConflictDisplayChange {
+    const localIds = new Set(local.map((x) => x.childDeckId));
+    const serverIds = new Set(server.map((x) => x.childDeckId));
+
+    return {
+      label: 'Child decks',
+      local: local
+        .filter((x) => !serverIds.has(x.childDeckId))
+        .map((x) => this.localState.getDeckName(x.childDeckId)),
+      server: server
+        .filter((x) => !localIds.has(x.childDeckId))
+        .map((x) => this.localState.getDeckName(x.childDeckId)),
+    };
+  }
+
+  private getCardBlockDifferences(local: CardBlock[], server: CardBlock[]): ConflictDisplayField[] {
+    const serverMap = new Map(server.filter((x) => x.type === 'Text').map((x) => [x.id, x]));
+
+    const fields: ConflictDisplayField[] = [];
+
+    for (const localBlock of local.filter((x) => x.type === 'Text')) {
+      const serverBlock = serverMap.get(localBlock.id);
+
+      if (!serverBlock) {
+        fields.push({
+          label: this.getBlockLabel(localBlock),
+          local: localBlock.textValue ?? '',
+          server: 'Deleted',
+        });
+
+        continue;
+      }
+
+      if (localBlock.textValue !== serverBlock.textValue) {
+        fields.push({
+          label: this.getBlockLabel(localBlock),
+          local: localBlock.textValue ?? '',
+          server: serverBlock.textValue ?? '',
+        });
+      }
+
+      serverMap.delete(localBlock.id);
+    }
+
+    for (const serverBlock of serverMap.values()) {
+      fields.push({
+        label: this.getBlockLabel(serverBlock),
+        local: 'Deleted',
+        server: serverBlock.textValue ?? '',
+      });
+    }
+
+    return fields;
+  }
+
+  private formatDate(value: Date | string): string {
+    return new Date(value).toLocaleString();
+  }
+
+  private getBlockLabel(block: CardBlock): string {
+    return block.side === 'Front' ? 'Front' : 'Back';
   }
 }

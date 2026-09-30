@@ -299,6 +299,7 @@ export class Study {
       interval: interval,
       intervalUnit: intervalValue,
       reviewCount: (this.selectedProgress?.reviewCount ?? 0) + 1,
+      version: this.selectedProgress ? this.selectedProgress.version : 1
     };
 
     const request: ReviewProgressRequest = {

@@ -1,9 +1,11 @@
 import { TestBed } from '@angular/core/testing';
 import { DexieService } from './dexie.service';
 import Dexie from 'dexie';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, take, toArray } from 'rxjs';
 import { CardProgress } from '../../features/card-progress/models';
 import { mockCard, mockDeck, mockDeck2 } from '../../../test/data';
+import { FlashCard } from '../../features/cards/models';
+import { createCard } from '../../../test/factories';
 
 describe('DexieService', () => {
   let service: DexieService;
@@ -31,6 +33,7 @@ describe('DexieService', () => {
       createdAt: new Date(),
       updatedAt: new Date(),
       deletedAt: null,
+      version: 1,
     };
 
     await firstValueFrom(service.add('cards', card));
@@ -47,6 +50,7 @@ describe('DexieService', () => {
       createdAt: new Date(),
       updatedAt: new Date(),
       deletedAt: null,
+      version: 1,
     };
 
     await firstValueFrom(service.put('cards', card));
@@ -70,6 +74,7 @@ describe('DexieService', () => {
       createdAt: new Date(),
       updatedAt: new Date(),
       deletedAt: null,
+      version: 1,
     };
 
     await firstValueFrom(service.add('cards', card));
@@ -82,8 +87,22 @@ describe('DexieService', () => {
 
   it('should bulk add and bulk get items', async () => {
     const cards = [
-      { id: 'card-1', name: 'One', createdAt: new Date(), updatedAt: new Date(), deletedAt: null },
-      { id: 'card-2', name: 'Two', createdAt: new Date(), updatedAt: new Date(), deletedAt: null },
+      {
+        id: 'card-1',
+        name: 'One',
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        deletedAt: null,
+        version: 1,
+      },
+      {
+        id: 'card-2',
+        name: 'Two',
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        deletedAt: null,
+        version: 1,
+      },
     ];
 
     await firstValueFrom(service.bulkAdd('cards', cards));
@@ -104,6 +123,7 @@ describe('DexieService', () => {
       interval: 5,
       intervalUnit: 'Minutes',
       reviewCount: 0,
+      version: 1,
     };
 
     await firstValueFrom(service.add('progress', progress));
@@ -117,9 +137,9 @@ describe('DexieService', () => {
     const now = new Date('2026-01-01T00:00:00Z');
 
     const cards = [
-      { id: 'card-1', name: 'One', createdAt: now, updatedAt: now, deletedAt: null },
-      { id: 'card-2', name: 'Two', createdAt: now, updatedAt: now, deletedAt: null },
-      { id: 'card-3', name: 'Three', createdAt: now, updatedAt: now, deletedAt: null },
+      { id: 'card-1', name: 'One', createdAt: now, updatedAt: now, deletedAt: null, version: 1 },
+      { id: 'card-2', name: 'Two', createdAt: now, updatedAt: now, deletedAt: null, version: 1 },
+      { id: 'card-3', name: 'Three', createdAt: now, updatedAt: now, deletedAt: null, version: 1 },
     ];
 
     await firstValueFrom(service.bulkAdd('cards', cards));
@@ -261,6 +281,58 @@ describe('DexieService', () => {
 
       expect(decks).toEqual([]);
       expect(cards).toEqual([]);
+    });
+  });
+
+  describe('watchAll', () => {
+    it('should throw when db is not initialized', () => {
+      service['db'] = undefined;
+
+      expect(() => service.watchAll<FlashCard, 'cards'>('cards')).toThrow('DB not initialized.');
+    });
+
+    it('should emit all items from the store', async () => {
+      const cards = [
+        createCard({ id: crypto.randomUUID() }),
+        createCard({ id: crypto.randomUUID() }),
+      ];
+
+      await service['db']!.table('cards').bulkAdd(cards);
+
+      const result = await firstValueFrom(
+        service.watchAll<FlashCard, 'cards'>('cards').pipe(take(1)),
+      );
+
+      expect(result).toHaveLength(cards.length);
+      expect(result).toEqual(expect.arrayContaining(cards));
+    });
+
+    it('should emit again when the store changes', async () => {
+      const card = createCard({
+        id: crypto.randomUUID(),
+      });
+
+      const emissions: FlashCard[][] = [];
+
+      const subscription = service
+        .watchAll<FlashCard, 'cards'>('cards')
+        .subscribe((value) => emissions.push(value));
+
+      try {
+        await vi.waitFor(() => {
+          expect(emissions).toEqual([[]]);
+        });
+
+        await service['db']!.table('cards').add(card);
+
+        await vi.waitFor(() => {
+          expect(emissions).toHaveLength(2);
+        });
+
+        expect(emissions[1]).toEqual([card]);
+      } finally {
+        subscription.unsubscribe();
+      }
     });
   });
 });

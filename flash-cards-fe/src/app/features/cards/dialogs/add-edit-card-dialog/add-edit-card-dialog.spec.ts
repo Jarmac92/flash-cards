@@ -241,6 +241,7 @@ describe('AddEditCardDialog', () => {
       createdAt: new Date('2024-01-01'),
       updatedAt: new Date('2024-01-02'),
       deletedAt: null,
+      version: 1
     };
 
     component.editFrontBlock = {

@@ -16,6 +16,7 @@ import {
 } from '../../../../test/mocks';
 import { DbService, HttpService, LocalStateService, SyncService } from '../../../core/services';
 import { CardService } from './card.service';
+import { DeleteItem } from '../../../core/models';
 
 describe('CardService', () => {
   let service: CardService;
@@ -74,70 +75,6 @@ describe('CardService', () => {
     expect(result).toEqual(false);
   });
 
-  // it('pulls data from backend and updates front end', async () => {
-  //   http.post.mockReturnValue(of(mockCardSyncs));
-
-  //   db.bulkPut.mockReturnValue(of(undefined));
-
-  //   deckCardService.refresh.mockReturnValue(of(undefined));
-
-  //   db.getAll.mockImplementation((table: string) => {
-  //     if (table === 'cards') return of([mockCard]);
-  //     if (table === 'blocks') return of(mockBlocks);
-  //     return of([]);
-  //   });
-
-  //   await firstValueFrom(service.pull(mockPullCardsRequest));
-
-  //   expect(service.getCard(mockCardDto.id)).toEqual(mockCard);
-  //   expect(service.getBlocks(mockCardDto.id)).toEqual(mockBlocks);
-  // });
-
-  // it('applies backend card sync and sets current sequence', async () => {
-  //   db.put.mockReturnValue(of(undefined));
-  //   db.bulkPut.mockReturnValue(of(undefined));
-  //   db.bulkDelete.mockReturnValue(of(undefined));
-
-  //   deckCardService.getDeckCardsByCard.mockReturnValue([]);
-  //   deckCardService.refresh.mockReturnValue(of(undefined));
-
-  //   db.getAll.mockImplementation((table: string) => {
-  //     if (table === 'cards') return of([mockCard]);
-  //     if (table === 'blocks') return of(mockBlocks);
-  //     return of([]);
-  //   });
-
-  //   sync.setCurrentSequence.mockReturnValue(of(undefined));
-
-  //   await firstValueFrom(service.refreshFromSync(mockCardSync));
-
-  //   expect(db.put).toHaveBeenCalledWith('cards', mockCard);
-  //   expect(db.bulkPut).toHaveBeenCalledWith('blocks', mockBlocks);
-  //   expect(sync.setCurrentSequence).toHaveBeenCalledWith(12);
-
-  //   expect(service.getCard(mockCard.id)).toEqual(mockCard);
-  // });
-
-  // it('does not refresh deck cards when sync has no deck cards', async () => {
-  //   const syncWithoutDeckCards = {
-  //     ...mockCardSync,
-  //     deckCards: [],
-  //   };
-
-  //   db.put.mockReturnValue(of(undefined));
-  //   db.bulkPut.mockReturnValue(of(undefined));
-  //   db.getAll.mockImplementation((table: string) => {
-  //     if (table === 'cards') return of([mockCard]);
-  //     if (table === 'blocks') return of(mockBlocks);
-  //     return of([]);
-  //   });
-  //   sync.setCurrentSequence.mockReturnValue(of(undefined));
-
-  //   await firstValueFrom(service.refreshFromSync(syncWithoutDeckCards));
-
-  //   expect(deckCardService.refresh).not.toHaveBeenCalled();
-  // });
-
   it('adds a card, blocks, deck cards, refreshes, and queues sync service', async () => {
     db.add.mockReturnValue(of(undefined));
     db.bulkAdd.mockReturnValue(of(undefined));
@@ -165,7 +102,7 @@ describe('CardService', () => {
         method: 'POST',
         path: 'card/create',
         payload: mockCardRequest,
-        status: 'Pending',
+        queueStatus: 'Pending',
       }),
     );
 
@@ -236,7 +173,7 @@ describe('CardService', () => {
         method: 'PATCH',
         path: 'card/edit',
         payload: mockCardRequest,
-        status: 'Pending',
+        queueStatus: 'Pending',
       }),
     );
 
@@ -297,8 +234,8 @@ describe('CardService', () => {
       expect.objectContaining({
         method: 'PATCH',
         path: 'card/delete',
-        payload: { ids: [deletedCard.id] },
-        status: 'Pending',
+        payload: { items: [new DeleteItem(deletedCard.id, deletedCard.version)] },
+        queueStatus: 'Pending',
       }),
     );
   });
