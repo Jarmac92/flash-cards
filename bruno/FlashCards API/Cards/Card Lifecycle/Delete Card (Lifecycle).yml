@@ -20,7 +20,12 @@ runtime:
         req.setBody
         (
           {
-            ids: [cardId]
+            items: [
+              {
+                id: cardId,
+                version: 1
+              }
+            ]
           }
         )
     - type: tests
@@ -40,3 +45,4 @@ settings:
   timeout: 0
   followRedirects: true
   maxRedirects: 5
+  forwardAuthorizationHeader: true
