@@ -46,6 +46,30 @@ public class CardRepository : ICardRepository
         return dbCard;
     }
 
+    public async Task<FlashCard?> RestoreCardAsync(
+        FlashCard card,
+        CancellationToken ct)
+    {
+        var dbCard = await _db.Cards
+            .FirstOrDefaultAsync(c => c.Id == card.Id, ct);
+
+        if (dbCard is null || dbCard.DeletedAt is null)
+        {
+            return null;
+        }
+
+        _db.Entry(dbCard)
+            .Property(x => x.Version)
+            .OriginalValue = dbCard.Version;
+
+        dbCard.Name = card.Name;
+        dbCard.DeletedAt = null;
+        dbCard.UpdatedAt = DateTimeOffset.UtcNow;
+        dbCard.Version++;
+
+        return dbCard;
+    }
+
     public async Task<IReadOnlyList<FlashCard>> DeleteCardsAsync(DeleteItem[] items, CancellationToken ct)
     {
         var ids = items.Select(x => x.Id).ToArray();

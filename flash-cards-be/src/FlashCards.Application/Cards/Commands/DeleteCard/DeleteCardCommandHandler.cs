@@ -1,7 +1,6 @@
 using FlashCards.Application.Cards.Commands.DeleteCard;
 using FlashCards.Application.Cards.DTOs;
 using FlashCards.Application.Common.Exceptions;
-using FlashCards.Application.Decks.DTOs;
 using FlashCards.Application.Interfaces;
 using FlashCards.Domain.Entities;
 using FlashCards.Domain.Enums;

@@ -2,6 +2,7 @@ using FlashCards.Api.Cards.DTOs;
 using FlashCards.Application.Cards.Commands.CreateCard;
 using FlashCards.Application.Cards.Commands.DeleteCard;
 using FlashCards.Application.Cards.Commands.EditCard;
+using FlashCards.Application.Cards.Commands.RestoreCard;
 using FlashCards.Application.Cards.Queries.PullCards;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
@@ -54,6 +55,16 @@ public class CardController : ControllerBase
     public async Task<IActionResult> Delete([FromBody] DeleteCardRequest request, CancellationToken ct)
     {
         var command = new DeleteCardCommand(request.Items);
+
+        var result = await _mediator.Send(command, ct);
+
+        return Ok(result);
+    }
+
+    [HttpPatch("restore")]
+    public async Task<IActionResult> Restore([FromBody] CardRequest request, CancellationToken ct)
+    {
+        var command = new RestoreCardCommand(request.Card, request.Blocks, request.DeckCards);
 
         var result = await _mediator.Send(command, ct);
 

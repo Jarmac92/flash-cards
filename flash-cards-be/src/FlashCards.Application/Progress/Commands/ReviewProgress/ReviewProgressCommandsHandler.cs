@@ -55,7 +55,7 @@ public class ReviewProgressCommandHandler
 
         try
         {
-            await _unitOfWork.SaveChangesAsync(ct);    
+            await _unitOfWork.SaveChangesAsync(ct);
         }
         catch (ConcurrencyException)
         {
@@ -63,18 +63,17 @@ public class ReviewProgressCommandHandler
 
             if (serverProgress is null)
             {
-                throw new ConflictException<CardProgress?>(
-                    "Progress was deleted since it was synchronized",
-                    null
+                throw new Exception(
+                    "Progress was deleted since it was synchronized"
                 );
             }
 
-            throw new ConflictException<CardProgress>(
+            throw new ConflictException<ProgressSyncDto>(
                 "Progress has changed since it was synchronized.",
-                serverProgress
+                new ProgressSyncDto { Progresses = [serverProgress] }
             );
         }
-        
+
 
         return new ProgressSyncDto
         {

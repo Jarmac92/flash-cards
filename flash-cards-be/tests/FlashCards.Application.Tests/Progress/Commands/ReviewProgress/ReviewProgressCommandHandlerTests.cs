@@ -1,6 +1,7 @@
 using FlashCards.Application.Common.Exceptions;
 using FlashCards.Application.Interfaces;
 using FlashCards.Application.Progress.Commands.ReviewProgress;
+using FlashCards.Application.Progress.DTOs;
 using FlashCards.Application.Tests.TestData;
 using FlashCards.Domain.Entities;
 using FlashCards.Domain.Enums;
@@ -125,9 +126,10 @@ public class ReviewProgressCommandHandlerTests
     }
 
     [Fact]
-    public async Task Should_Throw_Conflict_With_Server_Data_When_Card_Changed()
+    public async Task Should_Throw_Conflict_With_Server_Data_When_Card_Progress_Changed()
     {
         var progress = ProgressFactory.ValidProgress();
+        var progressSync = new ProgressSyncDto { Progresses = [progress] };
 
         _progressRepository
             .Setup(x => x.EditIndividualCardProgressAsync(
@@ -154,18 +156,18 @@ public class ReviewProgressCommandHandlerTests
 
         var command = new ReviewProgressCommand(progress);
 
-        var exception = await Assert.ThrowsAsync<ConflictException<CardProgress>>(
+        var exception = await Assert.ThrowsAsync<ConflictException<ProgressSyncDto>>(
             () => Handler.Handle(command, CancellationToken.None));
 
         Assert.Equal(
             "Progress has changed since it was synchronized.",
             exception.Message);
 
-        Assert.Equal(progress, exception.ServerValue);
+        Assert.Equivalent(progressSync, exception.ServerValue);
     }
 
     [Fact]
-    public async Task Should_Throw_Conflict_With_Null_Server_Data_When_Card_Was_Deleted()
+    public async Task Should_Throw_Exception_When_Card_Progress_Was_Deleted()
     {
         var progress = ProgressFactory.ValidProgress();
 
@@ -195,13 +197,11 @@ public class ReviewProgressCommandHandlerTests
         var command = new ReviewProgressCommand(progress);
 
         var exception =
-            await Assert.ThrowsAsync<ConflictException<CardProgress?>>(
+            await Assert.ThrowsAsync<Exception>(
                 () => Handler.Handle(command, CancellationToken.None));
 
         Assert.Equal(
             "Progress was deleted since it was synchronized",
             exception.Message);
-
-        Assert.Null(exception.ServerValue);
     }
 }

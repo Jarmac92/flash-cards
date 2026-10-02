@@ -169,6 +169,95 @@ public class DeckRepositoryTests
     }
 
     [Fact]
+    public async Task Should_Return_Null_If_Not_Found_On_Restore()
+    {
+        await using var factory = new SqliteTestDbFactory();
+
+        var now = DateTimeOffset.UtcNow;
+        var deck = ValidDeck();
+        deck.CreatedAt = now;
+        deck.UpdatedAt = now;
+        deck.DeletedAt = now;
+
+        await using (var db = await factory.CreateContextAsync())
+        {
+            var repository = new DeckRepository(db);
+
+            var restoreDeck = await repository.RestoreDeckAsync(deck, CancellationToken.None);
+
+            Assert.Null(restoreDeck);
+        }
+    }
+
+    [Fact]
+    public async Task Should_Return_Null_If_DeletedAt_Null_On_Restore()
+    {
+        await using var factory = new SqliteTestDbFactory();
+
+        var now = DateTimeOffset.UtcNow;
+        var deck = ValidDeck();
+        deck.CreatedAt = now;
+        deck.UpdatedAt = now;
+        deck.DeletedAt = null;
+
+        await using (var db = await factory.CreateContextAsync())
+        {
+            await db.Decks.AddAsync(deck);
+
+            await db.SaveChangesAsync();
+        }
+
+        await using (var db = await factory.CreateContextAsync())
+        {
+            var repository = new DeckRepository(db);
+
+            var restoreDeck = await repository.RestoreDeckAsync(deck, CancellationToken.None);
+
+            Assert.Null(restoreDeck);
+        }
+    }
+
+    [Fact]
+    public async Task Should_Set_Values_On_Restore()
+    {
+        await using var factory = new SqliteTestDbFactory();
+        var now = DateTimeOffset.UtcNow;
+        var deck = ValidDeck();
+        deck.CreatedAt = now;
+        deck.UpdatedAt = now;
+        deck.DeletedAt = now;
+
+        await using (var db = await factory.CreateContextAsync())
+        {
+            await db.Decks.AddAsync(deck);
+
+            await db.SaveChangesAsync();
+        }
+
+        await using (var db = await factory.CreateContextAsync())
+        {
+            var repository = new DeckRepository(db);
+
+            deck.Name = "New Deck";
+
+            await repository.RestoreDeckAsync(deck, CancellationToken.None);
+
+            await db.SaveChangesAsync();
+        }
+
+        await using (var db = await factory.CreateContextAsync())
+        {
+            var restoreDeck = await db.Decks.FirstOrDefaultAsync(x => x.Id == deck.Id);
+
+            Assert.NotNull(restoreDeck);
+            Assert.Equal("New Deck", restoreDeck.Name);
+            Assert.True(restoreDeck.UpdatedAt > restoreDeck.CreatedAt);
+            Assert.Equal(2, restoreDeck.Version);
+            Assert.Null(restoreDeck.DeletedAt);
+        }
+    }
+
+    [Fact]
     public async Task Should_Set_Date_On_Edit_By_Id()
     {
         await using var factory = new SqliteTestDbFactory();

@@ -47,6 +47,26 @@ public class DeckRepository : IDeckRepository
         return dbDeck;
     }
 
+    public async Task<Deck?> RestoreDeckAsync(Deck deck, CancellationToken ct)
+    {
+        var dbDeck = await _db.Decks.FirstOrDefaultAsync(c => c.Id == deck.Id, ct);
+
+        if (dbDeck is null || dbDeck.DeletedAt is null)
+        {
+            return null;
+        }
+
+        _db.Entry(dbDeck).Property(x => x.Version).OriginalValue = dbDeck.Version;
+
+        dbDeck.Name = deck.Name;
+        dbDeck.Description = deck.Description;
+        dbDeck.DeletedAt = null;
+        dbDeck.UpdatedAt = DateTimeOffset.UtcNow;
+        dbDeck.Version++;
+
+        return dbDeck;
+    }
+
     public async Task<Deck?> EditDeckAsync(Guid deckId, CancellationToken ct)
     {
         var dbDeck = await _db.Decks.FirstOrDefaultAsync(c => c.Id == deckId && c.DeletedAt == null, ct);
@@ -60,6 +80,8 @@ public class DeckRepository : IDeckRepository
 
         return dbDeck;
     }
+
+    
 
     public async Task<IReadOnlyList<Deck>> DeleteDecksAsync(DeleteItem[] items, CancellationToken ct)
     {
