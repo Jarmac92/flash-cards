@@ -1,0 +1,53 @@
+info:
+  name: Restore Deck - Invalid Deck Card
+  type: http
+  seq: 8
+
+http:
+  method: PATCH
+  url: "{{baseUrl}}/card/restore"
+  body:
+    type: json
+    data: ""
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        const deckId = require('uuid').v4();
+        const cardId = require('uuid').v4();
+
+        req.setBody
+        (
+          {
+            deck: {
+              id: deckId,
+              name: "Chem 101",
+              type: 0,
+              createdAt: "2026-07-31T00:00:00Z",
+              updatedAt: "2026-07-31T00:00:00Z"
+            },
+            deckCards: [
+              {
+                DeckId: null,
+                CardId: cardId,
+                Position: 1,
+                Difficulty: 0
+              }
+            ],
+            deckChildren: []
+          }  
+        )
+    - type: tests
+      code: |-
+        test("status is 400", function () {
+          expect(res.status).to.equal(400);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

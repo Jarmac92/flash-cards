@@ -682,4 +682,53 @@ public class DeckCardRepositoryTests
             Assert.Contains(dbDeckCards, x => x.CardId == deckCard4.CardId);
         }
     }
+
+    [Fact]
+    public async Task Should_Get_All_Deck_Cards()
+    {
+        await using var factory = new SqliteTestDbFactory();
+
+        var deckCard = new DeckCard
+        {
+            CardId = Guid.NewGuid(),
+            DeckId = Guid.NewGuid(),
+            Difficulty = CardDifficulty.Easy,
+            Position = 0
+        };
+
+        var deckCard2 = new DeckCard
+        {
+            CardId = Guid.NewGuid(),
+            DeckId = Guid.NewGuid(),
+            Difficulty = CardDifficulty.Easy,
+            Position = 0
+        };
+
+        var deckCard3 = new DeckCard
+        {
+            CardId = Guid.NewGuid(),
+            DeckId = Guid.NewGuid(),
+            Difficulty = CardDifficulty.Easy,
+            Position = 0
+        };
+
+        await using (var db = await factory.CreateContextAsync())
+        {
+            await db.DeckCards.AddRangeAsync(deckCard, deckCard2, deckCard3);
+
+            await db.SaveChangesAsync();
+        }
+
+        await using (var db = await factory.CreateContextAsync())
+        {
+            var repository = new DeckCardRepository(db);
+
+            var dbDeckCards = await repository.GetAllDeckCardsAsync(CancellationToken.None);
+
+            Assert.Equal(3, dbDeckCards.Count);
+            Assert.Contains(dbDeckCards, x => x.CardId == deckCard.CardId);
+            Assert.Contains(dbDeckCards, x => x.CardId == deckCard2.CardId);
+            Assert.Contains(dbDeckCards, x => x.CardId == deckCard3.CardId);
+        }
+    }
 }

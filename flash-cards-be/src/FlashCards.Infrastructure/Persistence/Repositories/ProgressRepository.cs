@@ -34,11 +34,14 @@ public class ProgressRepository : IProgressRepository
             return null;
         }
 
+        _db.Entry(dbProgress).Property(x => x.Version).OriginalValue = progress.Version;
+
         dbProgress.Interval = progress.Interval;
         dbProgress.IntervalUnit = progress.IntervalUnit;
         dbProgress.LastReviewed = progress.LastReviewed;
         dbProgress.NextReview = progress.NextReview;
         dbProgress.ReviewCount = progress.ReviewCount;
+        dbProgress.Version++;
 
         return dbProgress;
     }
@@ -211,5 +214,10 @@ public class ProgressRepository : IProgressRepository
             .Where(p =>
                 ids.Contains(p.Id))
             .ToListAsync(ct);
+    }
+
+    public async Task<IReadOnlyList<CardProgress>> GetAllCardProgressAsync(CancellationToken ct)
+    {
+        return await _db.Progress.AsNoTracking().ToListAsync(ct);
     }
 }

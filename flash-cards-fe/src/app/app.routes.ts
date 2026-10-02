@@ -1,8 +1,5 @@
 import { Routes } from '@angular/router';
 import { Layout } from './layout/layout';
-import { CardManagement } from './pages/card-management/card-management';
-import { DeckManagement } from './pages/deck-management/deck-management';
-import { Study } from './pages/study/study';
 
 export const routes: Routes = [
   {
@@ -16,16 +13,26 @@ export const routes: Routes = [
       },
       {
         path: 'cards',
-        component: CardManagement,
+        loadComponent: () =>
+            import('./pages/card-management/card-management')
+                .then(m => m.CardManagement)
       },
       {
         path: 'decks',
-        component: DeckManagement,
+        loadComponent: () =>
+            import('./pages/deck-management/deck-management')
+                .then(m => m.DeckManagement)
       },
       {
         path: 'study',
-        component: Study,
+        loadComponent: () =>
+            import('./pages/study/study').then(m => m.Study)
       },
+      {
+        path: 'sync',
+        loadComponent: () =>
+            import('./pages/sync/sync').then(m => m.Sync)
+      }
     ],
   },
 ];

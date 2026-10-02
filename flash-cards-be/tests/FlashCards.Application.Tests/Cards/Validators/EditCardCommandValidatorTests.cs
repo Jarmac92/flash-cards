@@ -208,7 +208,7 @@ public class EditCardCommandValidatorTests
     }
 
     [Fact]
-    public void Allows_Valid_Create_Card_Command()
+    public void Allows_Valid_Edit_Card_Command()
     {
         var model = ValidEditCardCommand();
 
@@ -218,7 +218,7 @@ public class EditCardCommandValidatorTests
     }
 
     [Fact]
-    public void Allows_Valid_Create_Card_Command_With_No_Deck_Cards()
+    public void Allows_Valid_Edit_Card_Command_With_No_Deck_Cards()
     {
         var model = ValidEditCardCommand(null, null, []);
 

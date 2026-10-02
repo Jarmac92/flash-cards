@@ -17,7 +17,8 @@ public class ProgressRepositoryTests
         DateTimeOffset? nextReview = null,
         int? interval = null,
         IntervalUnit? intervalUnit = null,
-        int? reviewCount = null
+        int? reviewCount = null,
+        long? version = null
     ) => new()
     {
         Id = id ?? Guid.NewGuid(),
@@ -28,7 +29,8 @@ public class ProgressRepositoryTests
         NextReview = nextReview ?? DateTimeOffset.UtcNow.AddDays(1),
         Interval = interval ?? 1,
         IntervalUnit = intervalUnit ?? IntervalUnit.Days,
-        ReviewCount = reviewCount ?? 0
+        ReviewCount = reviewCount ?? 0,
+        Version = version ?? 1
     };
 
     [Fact]
@@ -113,6 +115,38 @@ public class ProgressRepositoryTests
 
             Assert.NotNull(editProgress);
             Assert.Equal(IntervalUnit.Minutes, editProgress.IntervalUnit);
+            Assert.Equal(2, editProgress.Version);
+        }
+    }
+
+    [Fact]
+    public async Task Should_Throw_Concurrency_Exception_When_Version_Is_Stale()
+    {
+        await using var factory = new SqliteTestDbFactory();
+
+        var now = DateTimeOffset.UtcNow;
+        var progress = ValidProgress(version: 2);
+
+        await using (var db = await factory.CreateContextAsync())
+        {
+            await db.Progress.AddAsync(progress);
+            await db.SaveChangesAsync();
+        }
+
+        await using (var db = await factory.CreateContextAsync())
+        {
+            var repository = new ProgressRepository(db);
+
+            var staleProgress = ValidProgress(id: progress.Id, version: 1);
+
+            var result = await repository.EditIndividualCardProgressAsync(
+                staleProgress,
+                CancellationToken.None);
+
+            Assert.NotNull(result);
+
+            await Assert.ThrowsAsync<DbUpdateConcurrencyException>(
+                () => db.SaveChangesAsync());
         }
     }
 
@@ -514,6 +548,35 @@ public class ProgressRepositoryTests
             Assert.DoesNotContain(dbProgress, x => x.Id == progress3.Id);
             Assert.Contains(dbProgress, x => x.Id == progress1.Id);
             Assert.Contains(dbProgress, x => x.Id == progress2.Id);
+        }
+    }
+
+    [Fact]
+    public async Task Should_Get_All_Progress()
+    {
+        await using var factory = new SqliteTestDbFactory();
+
+        var progress1 = ValidProgress();
+        var progress2 = ValidProgress();
+        var progress3 = ValidProgress();
+
+        await using (var db = await factory.CreateContextAsync())
+        {
+            await db.Progress.AddRangeAsync(progress1, progress2, progress3);
+
+            await db.SaveChangesAsync();
+        }
+
+        await using (var db = await factory.CreateContextAsync())
+        {
+            var repository = new ProgressRepository(db);
+
+            var dbProgress = await repository.GetAllCardProgressAsync(CancellationToken.None);
+
+            Assert.Equal(3, dbProgress.Count);
+            Assert.Contains(dbProgress, x => x.Id == progress1.Id);
+            Assert.Contains(dbProgress, x => x.Id == progress2.Id);
+            Assert.Contains(dbProgress, x => x.Id == progress3.Id);
         }
     }
 }

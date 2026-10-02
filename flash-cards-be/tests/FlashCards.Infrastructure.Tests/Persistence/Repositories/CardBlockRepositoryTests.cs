@@ -242,4 +242,56 @@ public class CardBlockRepositoryTests
             Assert.Contains(blocks, x => x.Id == block3.Id);
         }
     }
+
+    [Fact]
+    public async Task Should_Get_All_Blocks()
+    {
+        await using var factory = new SqliteTestDbFactory();
+
+        var block1 = new CardBlock
+        {
+            Id = Guid.NewGuid(),
+            CardId = Guid.NewGuid(),
+            Side = CardSide.Front,
+            Type = CardBlockType.Text,
+            TextValue = "Example Question"
+        };
+
+        var block2 = new CardBlock
+        {
+            Id = Guid.NewGuid(),
+            CardId = Guid.NewGuid(),
+            Side = CardSide.Front,
+            Type = CardBlockType.Text,
+            TextValue = "Example Prompt"
+        };
+
+        var block3 = new CardBlock
+        {
+            Id = Guid.NewGuid(),
+            CardId = Guid.NewGuid(),
+            Side = CardSide.Front,
+            Type = CardBlockType.Text,
+            TextValue = "Example Clue to Remember"
+        };
+
+        await using (var db = await factory.CreateContextAsync())
+        {
+            await db.Blocks.AddRangeAsync(block1, block2, block3);
+
+            await db.SaveChangesAsync();
+        }
+
+        await using (var db = await factory.CreateContextAsync())
+        {
+            var repository = new CardBlockRepository(db);
+
+            var blocks = await repository.GetAllBlocksAsync(CancellationToken.None);
+
+            Assert.Equal(3, blocks.Count);
+            Assert.Contains(blocks, x => x.Id == block1.Id);
+            Assert.Contains(blocks, x => x.Id == block2.Id);
+            Assert.Contains(blocks, x => x.Id == block3.Id);
+        }
+    }
 }

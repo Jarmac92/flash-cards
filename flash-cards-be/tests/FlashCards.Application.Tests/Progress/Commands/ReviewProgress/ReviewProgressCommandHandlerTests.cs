@@ -1,5 +1,7 @@
+using FlashCards.Application.Common.Exceptions;
 using FlashCards.Application.Interfaces;
 using FlashCards.Application.Progress.Commands.ReviewProgress;
+using FlashCards.Application.Progress.DTOs;
 using FlashCards.Application.Tests.TestData;
 using FlashCards.Domain.Entities;
 using FlashCards.Domain.Enums;
@@ -121,5 +123,85 @@ public class ReviewProgressCommandHandlerTests
         _unitOfWork.Verify(x =>
             x.SaveChangesAsync(It.IsAny<CancellationToken>()),
             Times.Once);
+    }
+
+    [Fact]
+    public async Task Should_Throw_Conflict_With_Server_Data_When_Card_Progress_Changed()
+    {
+        var progress = ProgressFactory.ValidProgress();
+        var progressSync = new ProgressSyncDto { Progresses = [progress] };
+
+        _progressRepository
+            .Setup(x => x.EditIndividualCardProgressAsync(
+                progress,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(progress);
+
+        _syncRepository
+            .Setup(x => x.AddSyncChangeAsync(
+                It.IsAny<SyncChange>(),
+                It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+
+        _unitOfWork
+            .Setup(x => x.SaveChangesAsync(
+                It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new ConcurrencyException());
+
+        _progressRepository
+            .Setup(x => x.GetIndividualCardProgressAsync(
+                progress.Id,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(progress);
+
+        var command = new ReviewProgressCommand(progress);
+
+        var exception = await Assert.ThrowsAsync<ConflictException<ProgressSyncDto>>(
+            () => Handler.Handle(command, CancellationToken.None));
+
+        Assert.Equal(
+            "Progress has changed since it was synchronized.",
+            exception.Message);
+
+        Assert.Equivalent(progressSync, exception.ServerValue);
+    }
+
+    [Fact]
+    public async Task Should_Throw_Exception_When_Card_Progress_Was_Deleted()
+    {
+        var progress = ProgressFactory.ValidProgress();
+
+        _progressRepository
+            .Setup(x => x.EditIndividualCardProgressAsync(
+                progress,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(progress);
+
+        _syncRepository
+            .Setup(x => x.AddSyncChangeAsync(
+                It.IsAny<SyncChange>(),
+                It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+
+        _unitOfWork
+            .Setup(x => x.SaveChangesAsync(
+                It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new ConcurrencyException());
+
+        _progressRepository
+            .Setup(x => x.GetIndividualCardProgressAsync(
+                progress.Id,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync((CardProgress?)null);
+
+        var command = new ReviewProgressCommand(progress);
+
+        var exception =
+            await Assert.ThrowsAsync<Exception>(
+                () => Handler.Handle(command, CancellationToken.None));
+
+        Assert.Equal(
+            "Progress was deleted since it was synchronized",
+            exception.Message);
     }
 }

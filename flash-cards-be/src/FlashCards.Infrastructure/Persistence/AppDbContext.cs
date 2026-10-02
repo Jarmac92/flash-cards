@@ -21,11 +21,17 @@ public class AppDbContext : DbContext
     {
         base.OnModelCreating(modelBuilder);
 
+        modelBuilder.Entity<FlashCard>()
+            .Property(x => x.Version).IsConcurrencyToken();
+
+        modelBuilder.Entity<Deck>()
+            .Property(x => x.Version).IsConcurrencyToken();
+
         modelBuilder.Entity<CardProgress>(entity =>
         {
             entity.HasKey(x => x.Id);
-
             entity.HasIndex(x => new { x.CardId, x.DeckId, x.DeckListId }).IsUnique();
+            entity.Property(x => x.Version).IsConcurrencyToken();
         });            
 
         modelBuilder.Entity<DeckCard>()

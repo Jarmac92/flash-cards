@@ -8,6 +8,7 @@ export interface CardProgress {
   interval: number;
   intervalUnit: 'Minutes' | 'Hours' | 'Days';
   reviewCount: number;
+  version: number;
 }
 
 export interface CardProgressDto {
@@ -20,6 +21,7 @@ export interface CardProgressDto {
   interval: number;
   intervalUnit: 'Minutes' | 'Hours' | 'Days';
   reviewCount: number;
+  version: number;
 }
 
 export const CardProgressMapper = {

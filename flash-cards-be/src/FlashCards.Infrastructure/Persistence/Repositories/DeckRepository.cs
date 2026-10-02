@@ -1,3 +1,4 @@
+using FlashCards.Application.Common.DTOs;
 using FlashCards.Application.Interfaces;
 using FlashCards.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -36,9 +37,32 @@ public class DeckRepository : IDeckRepository
             return null;
         }
 
+        _db.Entry(dbDeck).Property(x => x.Version).OriginalValue = deck.Version;
+
         dbDeck.Name = deck.Name;
         dbDeck.Description = deck.Description;
         dbDeck.UpdatedAt = DateTimeOffset.UtcNow;
+        dbDeck.Version++;
+
+        return dbDeck;
+    }
+
+    public async Task<Deck?> RestoreDeckAsync(Deck deck, CancellationToken ct)
+    {
+        var dbDeck = await _db.Decks.FirstOrDefaultAsync(c => c.Id == deck.Id, ct);
+
+        if (dbDeck is null || dbDeck.DeletedAt is null)
+        {
+            return null;
+        }
+
+        _db.Entry(dbDeck).Property(x => x.Version).OriginalValue = dbDeck.Version;
+
+        dbDeck.Name = deck.Name;
+        dbDeck.Description = deck.Description;
+        dbDeck.DeletedAt = null;
+        dbDeck.UpdatedAt = DateTimeOffset.UtcNow;
+        dbDeck.Version++;
 
         return dbDeck;
     }
@@ -57,24 +81,33 @@ public class DeckRepository : IDeckRepository
         return dbDeck;
     }
 
-    public async Task<IReadOnlyList<Deck>> DeleteDecksAsync(Guid[] ids, CancellationToken ct)
+    
+
+    public async Task<IReadOnlyList<Deck>> DeleteDecksAsync(DeleteItem[] items, CancellationToken ct)
     {
-        var dbDecks = await _db.Decks.Where(c => ids.Contains(c.Id) && c.DeletedAt == null).ToListAsync(ct);
+        var ids = items.Select(x => x.Id).ToArray();
 
-        if (dbDecks.Count == 0)
-        {
-            return [];
-        }
+        var decks = await _db.Decks
+            .Where(x => ids.Contains(x.Id) && x.DeletedAt == null)
+            .ToListAsync(ct);
 
+        var versions = items.ToDictionary(x => x.Id, x => x.Version);
         var now = DateTimeOffset.UtcNow;
 
-        foreach(var deck in dbDecks)
+        foreach (var deck in decks)
         {
+            var expectedVersion = versions[deck.Id];
+
+            _db.Entry(deck)
+                .Property(x => x.Version)
+                .OriginalValue = expectedVersion;
+
             deck.UpdatedAt = now;
             deck.DeletedAt = now;
+            deck.Version++;
         }
 
-        return dbDecks;
+        return decks;
     }
 
     public async Task<Deck?> GetDeckAsync(Guid id, CancellationToken ct)
@@ -85,5 +118,10 @@ public class DeckRepository : IDeckRepository
     public async Task<IReadOnlyList<Deck>> GetDecksAsync(Guid[] ids, CancellationToken ct)
     {
         return await _db.Decks.AsNoTracking().Where(c => ids.Contains(c.Id) && c.DeletedAt == null).ToListAsync(ct);
+    }
+
+    public async Task<IReadOnlyList<Deck>> GetAllDecksAsync(CancellationToken ct)
+    {
+        return await _db.Decks.AsNoTracking().Where(d => d.DeletedAt == null).ToListAsync(ct);
     }
 }

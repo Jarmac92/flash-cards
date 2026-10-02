@@ -1,8 +1,12 @@
-import { DestroyRef, Injectable } from '@angular/core';
+import { DestroyRef, inject, Injectable } from '@angular/core';
 import {
+  BehaviorSubject,
   catchError,
   concatMap,
+  defer,
+  EMPTY,
   exhaustMap,
+  finalize,
   from,
   last,
   map,
@@ -14,28 +18,45 @@ import {
   throwError,
   timer,
 } from 'rxjs';
-import { DbService, HttpService } from '.';
+import { DbService, HttpService, LocalStateService } from '.';
 import {
+  ApiProblem,
   ChangesResponse,
+  ConflictProblem,
   OfflineRequest,
-  SyncChange,
+  PendingOfflineRequest,
   SyncChangeMapper,
   SyncHealthResponseDto,
 } from '../models';
 import { HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { SyncDataHandlerService } from './sync-data-handler.service';
+import { CardSync } from '../../features/cards/api';
+import { DeckSync } from '../../features/decks/api';
+import { CardProgressSync } from '../../features/card-progress/api';
+import { FullSync } from '../models/responses/full-sync.model';
+
+export type SyncData = CardSync | DeckSync | CardProgressSync;
 
 @Injectable({
   providedIn: 'root',
 })
 export class SyncService {
-  private syncTrigger = new Subject<void>();
+  private readonly http = inject(HttpService);
+  private readonly db = inject(DbService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly syncDataHandler = inject(SyncDataHandlerService);
+  private readonly localState = inject(LocalStateService);
 
-  constructor(
-    private http: HttpService,
-    private db: DbService,
-    private destroyRef: DestroyRef,
-  ) {
+  private syncTrigger = new Subject<void>();
+  readonly queue$ = this.db
+    .watchAll<OfflineRequest, 'queue'>('queue')
+    .pipe(map((reqs) => [...reqs].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())));
+
+  private readonly syncing = new BehaviorSubject(false);
+  readonly isSyncing$ = this.syncing.asObservable();
+
+  constructor() {
     this.syncTrigger
       .pipe(
         exhaustMap(() => this.runSync().pipe(catchError(() => of(void 0)))),
@@ -52,37 +73,40 @@ export class SyncService {
     this.syncTrigger.next();
   }
 
-  runSync(): Observable<void> {
-    return this.getCurrentSequence().pipe(
-      switchMap((sequence) =>
-        this.http.post<SyncHealthResponseDto>('sync/health', {
-          currentSequence: sequence,
-        }),
-      ),
-      switchMap((health) => {
-        if (health.syncNeeded) {
-          return this.getChanges();
-        }
+  private syncLock(operation: () => Observable<void>): Observable<void> {
+    return defer(() => {
+      if (this.syncing.value) {
+        return EMPTY;
+      }
 
-        return of(void 0);
-      }),
-      switchMap(() => this.syncQueue()),
-      map(() => void 0),
+      this.syncing.next(true);
+
+      return operation().pipe(finalize(() => this.syncing.next(false)));
+    });
+  }
+
+  runSync(): Observable<void> {
+    return this.syncLock(() =>
+      this.localState.getCurrentSequence().pipe(
+        switchMap((sequence) =>
+          this.http.post<SyncHealthResponseDto>('sync/health', {
+            currentSequence: sequence,
+          }),
+        ),
+        switchMap((health) => {
+          if (health.syncNeeded) {
+            return this.getChanges();
+          }
+
+          return of(void 0);
+        }),
+        switchMap(() => this.syncQueue()),
+      ),
     );
   }
 
-  getCurrentSequence(): Observable<number> {
-    return this.db
-      .get('settings', 'sequence')
-      .pipe(map((setting) => (setting?.value as number) ?? 0));
-  }
-
-  setCurrentSequence(sequence: number): Observable<void> {
-    return this.db.put('settings', { key: 'sequence', value: sequence });
-  }
-
   getChanges(): Observable<void> {
-    return this.getCurrentSequence().pipe(
+    return this.localState.getCurrentSequence().pipe(
       switchMap((sequence) =>
         this.http.post<ChangesResponse>('sync/changes', { currentSequence: sequence }),
       ),
@@ -93,52 +117,41 @@ export class SyncService {
 
   handleSyncUpdate(res: ChangesResponse): Observable<void> {
     if (res.needFullSync) {
-      return this.fullSync();
+      return this.http
+        .get<FullSync>('sync/full')
+        .pipe(switchMap((response) => this.syncDataHandler.fullSync(response)));
     }
 
     if (res.changes.length === 0) {
       return of(void 0);
     }
 
-    res.changes.sort((a,b) => a.sequence - b.sequence);
+    const changes = res.changes
+      .map((change) => SyncChangeMapper.fromDto(change))
+      .sort((a, b) => a.sequence - b.sequence);
 
-    const changes = res.changes.map((change) => SyncChangeMapper.fromDto(change));
+    const latestSequence = changes.at(-1)!.sequence;
 
-    return from(changes).pipe(
-      concatMap((change) => {
-        if (change.operation === 'Delete') {
-          return this.handleDelete(change);
-        }
+    return this.syncDataHandler
+      .pullChanges(changes)
+      .pipe(switchMap((data) => this.syncDataHandler.applyChanges(data, latestSequence)));
+  }
 
-        return this.handlePull(change);
-      }),
-      last(undefined, void 0),
-      switchMap(() => {
-        const latest = Math.max(...res.changes.map((x) => x.sequence));
-        return this.setCurrentSequence(latest);
-      }),
+  manualFullSync(): Observable<void> {
+    return this.syncLock(() =>
+      this.http
+        .get<FullSync>('sync/full')
+        .pipe(switchMap((response) => this.syncDataHandler.fullSync(response))),
     );
-  }
-
-  fullSync(): Observable<void> {
-    return throwError(() => new Error('Not Yet Implemented'));
-  }
-
-  handleDelete(change: SyncChange): Observable<void> {
-    return throwError(() => new Error('Not Yet Implemented'));
-  }
-
-  handlePull(change: SyncChange): Observable<void> {
-    return throwError(() => new Error('Not Yet Implemented'));
   }
 
   getQueue(): Observable<OfflineRequest[]> {
     return this.db
       .getAll('queue')
-      .pipe(map((reqs) => [...reqs].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())));
+      .pipe(map((reqs) => [...reqs].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())));
   }
 
-  addToQueue(req: OfflineRequest): Observable<void> {
+  addToQueue(req: PendingOfflineRequest): Observable<void> {
     return this.db.add('queue', req);
   }
 
@@ -148,7 +161,7 @@ export class SyncService {
 
   syncQueue(): Observable<void> {
     return this.getQueue().pipe(
-      concatMap((reqs) => from([...reqs].filter((x) => x.status === 'Pending'))),
+      concatMap((reqs) => from([...reqs].filter((x) => x.queueStatus === 'Pending'))),
       concatMap((req) => this.handleRequest(req)),
       last(undefined, void 0),
       map(() => void 0),
@@ -156,17 +169,39 @@ export class SyncService {
   }
 
   handleRequest(req: OfflineRequest): Observable<void> {
-    return this.http.request<unknown>(req.method, req.path, req.payload).pipe(
-      concatMap(() => this.db.delete('queue', req.id)),
-
-      catchError((err: HttpErrorResponse) => {
-        if (err.status === HttpStatusCode.Conflict) {
-          return this.db.put('queue', { ...req, status: 'Conflict' });
+    return this.http.request<SyncData | SyncData[]>(req.method, req.path, req.payload).pipe(
+      concatMap((response) => {
+        if (!response.body) {
+          return throwError(() => new Error('Sync response body was empty.'));
         }
 
-        return this.db.put('queue', { ...req, status: 'Failed' });
+        return this.syncDataHandler.handleRefresh(response.body);
       }),
+      concatMap(() => this.db.delete('queue', req.id)),
 
+      catchError((err: unknown) => {
+        if (err instanceof HttpErrorResponse) {
+          if (err.status === 0) {
+            return throwError(() => err);
+          }
+
+          if (err.status === HttpStatusCode.Conflict) {
+            return this.db.put('queue', {
+              ...req,
+              queueStatus: 'Conflict',
+              error: err.error as ConflictProblem<unknown>,
+            });
+          }
+
+          return this.db.put('queue', {
+            ...req,
+            queueStatus: 'Failed',
+            error: err.error as ApiProblem,
+          });
+        }
+
+        return throwError(() => err);
+      }),
       map(() => void 0),
     );
   }

@@ -1,6 +1,8 @@
+using FlashCards.Application.Common.DTOs;
+
 namespace FlashCards.Api.Cards.DTOs;
 
 public class DeleteCardRequest
 {
-    public Guid[] Ids { get; set; } = [];
+    public DeleteItem[] Items { get; set; } = [];
 }

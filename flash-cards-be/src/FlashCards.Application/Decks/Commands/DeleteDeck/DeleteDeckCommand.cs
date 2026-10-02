@@ -1,6 +1,7 @@
+using FlashCards.Application.Common.DTOs;
 using FlashCards.Application.Decks.DTOs;
 using MediatR;
 
 namespace FlashCards.Application.Decks.Commands.DeleteDeck;
 
-public record DeleteDeckCommand(Guid[] Ids): IRequest<IReadOnlyList<DeckSyncDto>>;
+public record DeleteDeckCommand(DeleteItem[] Items): IRequest<IReadOnlyList<DeckSyncDto>>;

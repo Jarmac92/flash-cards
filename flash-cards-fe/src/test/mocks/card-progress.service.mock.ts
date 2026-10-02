@@ -7,8 +7,6 @@ type MockCardProgressService = {
   refresh: ReturnType<typeof vi.fn>;
   getStudyKey: ReturnType<typeof vi.fn>;
   getDeckProgress: ReturnType<typeof vi.fn>;
-  pull: ReturnType<typeof vi.fn>;
-  refreshFromSync: ReturnType<typeof vi.fn>;
   review: ReturnType<typeof vi.fn>;
   reset: ReturnType<typeof vi.fn>;
 };
@@ -25,8 +23,6 @@ export function createMockCardProgressService(
     refresh: vi.fn(() => of(undefined)),
     getStudyKey: vi.fn(),
     getDeckProgress: vi.fn(),
-    pull: vi.fn(() => of(undefined)),
-    refreshFromSync: vi.fn(() => of(undefined)),
     review: vi.fn(() => of(undefined)),
     reset: vi.fn(() => of(undefined)),
 

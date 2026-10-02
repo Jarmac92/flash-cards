@@ -5,3 +5,6 @@ export * from './deck-card.service.mock';
 export * from './deck.service.mock';
 export * from './card.service.mock';
 export * from './deck-child.service.mock';
+export * from './local-state.service.mock';
+export * from './sync-data-handler.service.mock';
+export * from './deck-state.service.mock';

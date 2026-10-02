@@ -1,5 +1,6 @@
 using FlashCards.Api.Sync.DTOs;
 using FlashCards.Application.Sync.Queries.GetChanges;
+using FlashCards.Application.Sync.Queries.GetFullSync;
 using FlashCards.Application.Sync.Queries.GetSyncHealth;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
@@ -32,6 +33,16 @@ public class SyncController : ControllerBase
     public async Task<IActionResult> Changes([FromBody] HealthCheckRequest request, CancellationToken ct)
     {
         var query = new GetChangesQuery(request.CurrentSequence);
+
+        var result = await _mediator.Send(query, ct);
+
+        return Ok(result);
+    }
+
+    [HttpGet("full")]
+    public async Task<IActionResult> FullSync(CancellationToken ct)
+    {
+        var query = new GetFullSyncQuery();
 
         var result = await _mediator.Send(query, ct);
 

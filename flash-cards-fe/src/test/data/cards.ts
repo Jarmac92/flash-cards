@@ -6,6 +6,7 @@ export const mockCard : FlashCard = {
   createdAt: new Date(),
   updatedAt: new Date(),
   deletedAt: null,
+  version: 1
 };
 
 export const mockCardDto: FlashCardDto = 
@@ -14,7 +15,8 @@ export const mockCardDto: FlashCardDto =
     name: 'Test Card',
     createdAt: mockCard.createdAt.toISOString(),
     updatedAt: mockCard.updatedAt.toISOString(),
-    deletedAt: null
+    deletedAt: null,
+    version: 1
 }
 
 export const mockCardDto2: FlashCardDto = 
@@ -23,5 +25,6 @@ export const mockCardDto2: FlashCardDto =
     name: 'Test Card',
     createdAt: '',
     updatedAt: '',
-    deletedAt: ''
+    deletedAt: '',
+    version: 1
 }

@@ -1,3 +1,4 @@
+using FlashCards.Application.Common.Validators;
 using FlashCards.Application.Decks.Commands.DeleteDeck;
 using FluentValidation;
 
@@ -6,7 +7,7 @@ public class DeleteDeckCommandValidator : AbstractValidator<DeleteDeckCommand>
 {
     public DeleteDeckCommandValidator()
     {
-        RuleForEach(x => x.Ids)
-            .NotEmpty();
+        RuleForEach(x => x.Items)
+            .SetValidator(new DeleteItemValidator());
     }
 }

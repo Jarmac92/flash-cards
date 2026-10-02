@@ -9,6 +9,7 @@ using FlashCards.Application.Decks.Queries.PullDecks;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using FlashCards.Application.Decks.Commands.DeleteDeckCards;
+using FlashCards.Application.Decks.Commands.RestoreDeck;
 
 namespace FlashCards.Api.Controllers;
 
@@ -58,7 +59,17 @@ public class DeckController : ControllerBase
     [HttpPatch("delete")]
     public async Task<IActionResult> Delete([FromBody] DeleteDeckRequest request, CancellationToken ct)
     {
-        var command = new DeleteDeckCommand(request.Ids);
+        var command = new DeleteDeckCommand(request.Items);
+
+        var result = await _mediator.Send(command, ct);
+
+        return Ok(result);
+    }
+
+    [HttpPatch("restore")]
+    public async Task<IActionResult> Restore([FromBody] DeckRequest request, CancellationToken ct)
+    {
+        var command = new RestoreDeckCommand(request.Deck, request.DeckCards, request.DeckChildren);
 
         var result = await _mediator.Send(command, ct);
 

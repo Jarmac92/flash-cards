@@ -1,0 +1,59 @@
+info:
+  name: Restore Deck (Lifecycle)
+  type: http
+  seq: 6
+
+http:
+  method: PATCH
+  url: "{{baseUrl}}/deck/restore"
+  body:
+    type: json
+    data: ""
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        const deckId = bru.getVar("deckId");
+        const cardId = bru.getVar("cardId");
+
+        req.setBody
+        (
+          {
+            deck: {
+              id: deckId,
+              name: "Chem 105",
+              type: 0,
+              createdAt: "2026-07-31T00:00:00Z",
+              updatedAt: "2026-07-31T00:00:00Z"
+            },
+            deckCards: [
+              {
+                DeckId: deckId,
+                CardId: cardId,
+                Position: 1,
+                Difficulty: 0
+              }
+            ],
+            deckChildren: []
+          }  
+        )
+    - type: tests
+      code: |-
+        test("status is 200", function () {
+          expect(res.status).to.equal(200);
+        });
+
+        const body = res.getBody();
+
+        test("deck deletedAt reset", function () {
+          expect(body.deck.deletedAt).to.equal(null);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

@@ -7,8 +7,6 @@ type MockDeckService = {
   refresh: ReturnType<typeof vi.fn>;
   getDeck: ReturnType<typeof vi.fn>;
   deckDeleted: ReturnType<typeof vi.fn>;
-  pull: ReturnType<typeof vi.fn>;
-  refreshFromSync: ReturnType<typeof vi.fn>;
   add: ReturnType<typeof vi.fn>;
   edit: ReturnType<typeof vi.fn>;
   delete: ReturnType<typeof vi.fn>;
@@ -26,8 +24,6 @@ export function createMockDeckService(
     refresh: vi.fn(() => of(undefined)),
     getDeck: vi.fn(),
     deckDeleted: vi.fn().mockReturnValue(false),
-    pull: vi.fn(() => of(undefined)),
-    refreshFromSync: vi.fn(() => of(undefined)),
     add: vi.fn(() => of(undefined)),
     edit: vi.fn(() => of(undefined)),
     delete: vi.fn(() => of(undefined)),

@@ -4,11 +4,12 @@ import { CardProgressService } from './card-progress.service';
 import {
   createMockDbService,
   createMockHttpService,
+  createMockLocalStateService,
   createMockSyncService,
 } from '../../../../test/mocks';
-import { DbService, HttpService, SyncService } from '../../../core/services';
+import { DbService, HttpService, LocalStateService, SyncService } from '../../../core/services';
 import { firstValueFrom, of } from 'rxjs';
-import { mockProgress, mockProgressSync, mockPullProgressRequest } from '../../../../test/data';
+import { mockDeck, mockProgress } from '../../../../test/data';
 import { mockReviewRequest } from '../../../../test/data/review-progress-request';
 import { CardProgress } from '../models';
 import { mockResetRequest } from '../../../../test/data/reset-progress-request';
@@ -18,11 +19,13 @@ describe('Progress', () => {
   let sync: ReturnType<typeof createMockSyncService>;
   let db: ReturnType<typeof createMockDbService>;
   let http: ReturnType<typeof createMockHttpService>;
+  let localState: ReturnType<typeof createMockLocalStateService>;
 
   beforeEach(() => {
     db = createMockDbService();
     sync = createMockSyncService();
     http = createMockHttpService();
+    localState = createMockLocalStateService();
 
     TestBed.configureTestingModule({
       providers: [
@@ -30,6 +33,7 @@ describe('Progress', () => {
         { provide: DbService, useValue: db },
         { provide: HttpService, useValue: http },
         { provide: SyncService, useValue: sync },
+        { provide: LocalStateService, useValue: localState },
       ],
     });
     service = TestBed.inject(CardProgressService);
@@ -39,58 +43,25 @@ describe('Progress', () => {
     expect(service).toBeTruthy();
   });
 
-  it('refreshes progress from indexed db', async () => {
-    db.getAll.mockImplementation((table: string) => {
-      if (table === 'progress') return of([mockProgress]);
-      return of([]);
-    });
+  it('refreshes progress from local state', async () => {
+    localState.refreshProgress.mockReturnValue(of(void 0));
 
     await firstValueFrom(service.refresh());
 
-    expect(service.getDeckProgress(mockProgress.deckId, mockProgress.deckListId)).toEqual(
-      [mockProgress]
-    );
+    expect(localState.refreshProgress).toHaveBeenCalledOnce();
   });
 
-  it('pulls data from backend and updates front end', async () => {
-    http.post.mockReturnValue(of([mockProgress]));
-    db.bulkPut.mockReturnValue(of(undefined));
+  it('gets progress from local state', () => {
+    localState.getDeckProgress.mockReturnValue([mockProgress]);
 
-    db.getAll.mockImplementation((table: string) => {
-      if (table === 'progress') return of([mockProgress]);
-      return of([]);
-    });
+    const result = service.getDeckProgress(mockProgress.deckId, mockProgress.deckListId);
 
-    await firstValueFrom(service.pull(mockPullProgressRequest.ids));
-
-    expect(http.post).toHaveBeenCalledWith('progress/pull', mockPullProgressRequest.ids);
-
-    expect(db.bulkPut).toHaveBeenCalledWith('progress', [mockProgress]);
-
-    expect(service.getDeckProgress(mockProgress.deckId, mockProgress.deckListId)).toEqual(
-      [mockProgress]
+    expect(localState.getDeckProgress).toHaveBeenCalledWith(
+      mockProgress.deckId,
+      mockProgress.deckListId,
     );
-  });
 
-  it('applies backend progress sync and sets current sequence', async () => {
-    db.bulkPut.mockReturnValue(of(undefined));
-
-    db.getAll.mockImplementation((table: string) => {
-      if (table === 'progress') return of([mockProgress]);
-      return of([]);
-    });
-
-    sync.setCurrentSequence.mockReturnValue(of(undefined));
-
-    await firstValueFrom(service.refreshFromSync(mockProgressSync));
-
-    expect(db.bulkPut).toHaveBeenCalledWith('progress', [mockProgress]);
-
-    expect(sync.setCurrentSequence).toHaveBeenCalledWith(9);
-
-    expect(service.getDeckProgress(mockProgress.deckId, mockProgress.deckListId)).toEqual(
-      [mockProgress]
-    );
+    expect(result).toEqual([mockProgress]);
   });
 
   it('reviews progress, refreshes, and queues sync service', async () => {
@@ -103,6 +74,10 @@ describe('Progress', () => {
 
     sync.addToQueue.mockReturnValue(of(undefined));
 
+    localState.getDeckProgress.mockReturnValue([mockProgress]);
+
+    db.get.mockReturnValue([mockDeck]);
+
     await firstValueFrom(service.review(mockReviewRequest));
 
     expect(db.put).toHaveBeenCalledWith('progress', mockReviewRequest.progress);
@@ -112,13 +87,13 @@ describe('Progress', () => {
         method: 'POST',
         path: 'progress/review',
         payload: mockReviewRequest,
-        status: 'Pending',
+        queueStatus: 'Pending',
       }),
     );
 
-    expect(service.getDeckProgress(mockProgress.deckId, mockProgress.deckListId)).toEqual(
-      [mockProgress]
-    );
+    expect(service.getDeckProgress(mockProgress.deckId, mockProgress.deckListId)).toEqual([
+      mockProgress,
+    ]);
   });
 
   it('reset does nothing when there is no progress to reset', async () => {
@@ -135,8 +110,6 @@ describe('Progress', () => {
   });
 
   it('resets progress, refreshes, and queues sync service', async () => {
-    db.bulkPut.mockReturnValue(of(undefined));
-
     const resetProgress: CardProgress = {
       ...mockProgress,
       interval: 0,
@@ -146,12 +119,13 @@ describe('Progress', () => {
       reviewCount: 0,
     };
 
-    db.getAll.mockImplementation((table: string) => {
-      if (table === 'progress') return of([resetProgress]);
-      return of([]);
-    });
+    localState.refreshProgress.mockReturnValue(of(undefined));
 
     sync.addToQueue.mockReturnValue(of(undefined));
+
+    localState.getDeckProgress.mockReturnValue([resetProgress]);
+
+    db.get.mockReturnValue([mockDeck]);
 
     await firstValueFrom(service.refresh());
 
@@ -164,7 +138,7 @@ describe('Progress', () => {
         method: 'POST',
         path: 'progress/reset',
         payload: mockResetRequest,
-        status: 'Pending',
+        queueStatus: 'Pending',
       }),
     );
 

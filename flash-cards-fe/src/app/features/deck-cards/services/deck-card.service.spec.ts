@@ -1,22 +1,24 @@
 import { TestBed } from '@angular/core/testing';
-import { of, firstValueFrom } from 'rxjs';
-import { mockDeckCard1 } from '../../../../test/data';
-import { createMockDbService } from '../../../../test/mocks';
-import { DbService } from '../../../core/services';
+import { createMockDbService, createMockLocalStateService } from '../../../../test/mocks';
+import { DbService, LocalStateService } from '../../../core/services';
 import { DeckCardService } from './deck-card.service';
-import { createDeckCard } from '../../../../test/factories';
+import { mockDeckCard1 } from '../../../../test/data';
+import { firstValueFrom, of } from 'rxjs';
 
 describe('DeckCardService', () => {
   let service: DeckCardService;
   let db: ReturnType<typeof createMockDbService>;
+  let localState: ReturnType<typeof createMockLocalStateService>;
 
   beforeEach(() => {
     db = createMockDbService();
+    localState = createMockLocalStateService();
 
     TestBed.configureTestingModule({
       providers: [
-        DeckCardService,
+        DeckCardService, 
         { provide: DbService, useValue: db },
+        { provide: LocalStateService, useValue: localState}
       ],
     });
     service = TestBed.inject(DeckCardService);
@@ -26,33 +28,40 @@ describe('DeckCardService', () => {
     expect(service).toBeTruthy();
   });
 
-  it('refreshes deck cards from indexed db', async () => {
-    db.getAll.mockImplementation((table: string) => {
-      if (table === 'deckCards') return of([mockDeckCard1]);
-      return of([]);
-    });
+  it('refreshes deck cards from local state', async () => {
+    localState.refreshDeckCards.mockReturnValue(of(void 0));
 
     await firstValueFrom(service.refresh());
 
-    expect(service.getDeckCardsByCard(mockDeckCard1.cardId)).toEqual([mockDeckCard1]);
-    expect(service.getDeckCardsByDeck(mockDeckCard1.deckId)).toEqual([mockDeckCard1]);
+    expect(localState.refreshDeckCards).toHaveBeenCalledOnce();
   });
 
-  describe('getLastPosition', () => {
-    it('returns -1 when the deck has no cards', () => {
-      vi.spyOn(service, 'getDeckCardsByDeck').mockReturnValue([]);
+  it('gets deck cards by card from local state', () => {
+    localState.getDeckCardsByCard.mockReturnValue([mockDeckCard1]);
 
-      expect(service.getLastPosition('deck-1')).toBe(-1);
-    });
+    const result = service.getDeckCardsByCard(mockDeckCard1.cardId);
 
-    it('returns the highest position for the deck', () => {
-      vi.spyOn(service, 'getDeckCardsByDeck').mockReturnValue([
-        createDeckCard({ deckId: 'deck-1', cardId: 'card-1', position: 0 }),
-        createDeckCard({ deckId: 'deck-1', cardId: 'card-2', position: 3 }),
-        createDeckCard({ deckId: 'deck-1', cardId: 'card-3', position: 1 }),
-      ]);
+    expect(localState.getDeckCardsByCard).toHaveBeenCalledWith(mockDeckCard1.cardId);
 
-      expect(service.getLastPosition('deck-1')).toBe(3);
-    });
+    expect(result).toEqual([mockDeckCard1]);
+  });
+
+  it('gets deck cards by deck from local state', () => {
+    localState.getDeckCardsByDeck.mockReturnValue([mockDeckCard1]);
+
+    const result = service.getDeckCardsByDeck(mockDeckCard1.deckId);
+
+    expect(localState.getDeckCardsByDeck).toHaveBeenCalledWith(mockDeckCard1.deckId);
+
+    expect(result).toEqual([mockDeckCard1]);
+  });
+
+  it('returns the last position from local state', () => {
+    localState.getLastPosition.mockReturnValue(5);
+
+    const result = service.getLastPosition('deck-1');
+
+    expect(localState.getLastPosition).toHaveBeenCalledWith('deck-1');
+    expect(result).toBe(5);
   });
 });

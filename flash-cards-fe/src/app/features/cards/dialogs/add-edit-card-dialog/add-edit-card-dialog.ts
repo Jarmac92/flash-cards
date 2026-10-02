@@ -221,6 +221,7 @@ export class AddEditCardDialog {
       createdAt: this.editCard?.createdAt ?? now,
       updatedAt: now,
       deletedAt: null,
+      version: this.editCard?.version ?? 1
     };
 
     const blocks: CardBlock[] = [

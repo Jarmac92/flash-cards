@@ -1,7 +1,8 @@
-import { HttpClient, HttpResponse } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpResponse } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { EMPTY, Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { SKIP_ERROR_TOAST } from '../tokens';
 
 @Injectable({
   providedIn: 'root',
@@ -40,6 +41,7 @@ export class HttpService {
   ): Observable<HttpResponse<T>> {
     return this.http.request<T>(method, `${this.baseUrl}/${path}`, {
       body: payload,
+      context: new HttpContext().set(SKIP_ERROR_TOAST, true),
       observe: 'response',
     });
   }

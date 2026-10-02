@@ -58,4 +58,9 @@ public class DeckChildRepository : IDeckChildRepository
                 deckIds.Length > 0 && deckIds.Contains(dc.ParentDeckId))
             .ToListAsync(ct);
     }
+
+    public async Task<IReadOnlyList<DeckChild>> GetAllDeckChildrenAsync(CancellationToken ct)
+    {
+        return await _db.DeckChildren.AsNoTracking().ToListAsync(ct);
+    }
 }
