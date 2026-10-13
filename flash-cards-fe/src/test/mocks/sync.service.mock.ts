@@ -13,6 +13,7 @@ type MockSyncService = {
   manualFullSync: ReturnType<typeof vi.fn>;
   getQueue: ReturnType<typeof vi.fn>;
   addToQueue: ReturnType<typeof vi.fn>;
+  updateQueue: ReturnType<typeof vi.fn>;
   deleteFromQueue: ReturnType<typeof vi.fn>;
   syncQueue: ReturnType<typeof vi.fn>;
   handleRequest: ReturnType<typeof vi.fn>;
@@ -38,6 +39,7 @@ export function createMockSyncService(
     manualFullSync: vi.fn(() => of(void 0)),
     getQueue: vi.fn(() => of(initalQueue)),
     addToQueue: vi.fn(() => of(void 0)),
+    updateQueue: vi.fn(() => of(void 0)),
     deleteFromQueue: vi.fn(() => of(void 0)),
     syncQueue: vi.fn(() => of(void 0)),
     handleRequest: vi.fn(() => of(void 0)),

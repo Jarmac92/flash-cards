@@ -96,6 +96,7 @@ public class GlobalExceptionHandlerTests
             ["Name is required.", "Name is too short."],
             nameErrors);
     }
+
     [Fact]
     public async Task Should_Return_Conflict_With_Server_Value()
     {
@@ -103,8 +104,8 @@ public class GlobalExceptionHandlerTests
 
         var serverValue = new[]
         {
-        new { Id = Guid.NewGuid(), Version = 2 }
-    };
+            new { Id = Guid.NewGuid(), Version = 2 }
+        };
 
         var exception = new ConflictException<object[]>(
             "The card has been modified.",
@@ -128,6 +129,52 @@ public class GlobalExceptionHandlerTests
 
         Assert.Equal(JsonValueKind.Array, value.ValueKind);
         Assert.Single(value.EnumerateArray());
+    }
+
+    [Fact]
+    public async Task Should_Return_Not_Found()
+    {
+        var context = CreateContext();
+
+        var exception = new NotFoundException(
+            "The card was not found.");
+
+        var handled = await _handler.TryHandleAsync(
+            context,
+            exception,
+            CancellationToken.None);
+
+        Assert.True(handled);
+        Assert.Equal(StatusCodes.Status404NotFound, context.Response.StatusCode);
+
+        var problem = await ReadProblemDetails(context);
+
+        Assert.Equal(StatusCodes.Status404NotFound, problem.Status);
+        Assert.Equal("Not Found", problem.Title);
+        Assert.Equal("The card was not found.", problem.Detail);
+    }
+
+    [Fact]
+    public async Task Should_Return_UpdateFailed()
+    {
+        var context = CreateContext();
+
+        var exception = new UpdateFailedException(
+            "The card was not found.");
+
+        var handled = await _handler.TryHandleAsync(
+            context,
+            exception,
+            CancellationToken.None);
+
+        Assert.True(handled);
+        Assert.Equal(StatusCodes.Status500InternalServerError, context.Response.StatusCode);
+
+        var problem = await ReadProblemDetails(context);
+
+        Assert.Equal(StatusCodes.Status500InternalServerError, problem.Status);
+        Assert.Equal("Invalid Operation", problem.Title);
+        Assert.Equal("The card was not found.", problem.Detail);
     }
 
     [Fact]

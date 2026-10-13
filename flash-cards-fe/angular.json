@@ -62,7 +62,9 @@
               "buildTarget": "flash-cards-fe:build:production"
             },
             "development": {
-              "buildTarget": "flash-cards-fe:build:development"
+              "buildTarget": "flash-cards-fe:build:development",
+              
+              "proxyConfig": "proxy.conf.json"
             }
           },
           "defaultConfiguration": "development"

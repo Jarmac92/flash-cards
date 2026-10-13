@@ -104,7 +104,7 @@ public class DeckRepositoryTests
     }
 
     [Fact]
-    public async Task Should_Return_Null_When_Editing_Deleted_Deck()
+    public async Task Should_Return_Deck_When_Editing_Deleted_Deck()
     {
         await using var factory = new SqliteTestDbFactory();
 
@@ -130,7 +130,9 @@ public class DeckRepositoryTests
                 editRequest,
                 CancellationToken.None);
 
-            Assert.Null(result);
+            Assert.NotNull(result);
+            Assert.Equal(deck.Id, result.Id);
+            Assert.NotNull(result.DeletedAt);
         }
     }
 
@@ -183,14 +185,15 @@ public class DeckRepositoryTests
         {
             var repository = new DeckRepository(db);
 
-            var restoreDeck = await repository.RestoreDeckAsync(deck, CancellationToken.None);
+            var (restoreDeck, alreadyRestored) = await repository.RestoreDeckAsync(deck, CancellationToken.None);
 
             Assert.Null(restoreDeck);
+            Assert.False(alreadyRestored);
         }
     }
 
     [Fact]
-    public async Task Should_Return_Null_If_DeletedAt_Null_On_Restore()
+    public async Task Should_Return_True_If_DeletedAt_Null_On_Restore()
     {
         await using var factory = new SqliteTestDbFactory();
 
@@ -211,9 +214,10 @@ public class DeckRepositoryTests
         {
             var repository = new DeckRepository(db);
 
-            var restoreDeck = await repository.RestoreDeckAsync(deck, CancellationToken.None);
+            var (restoreDeck, alreadyRestored) = await repository.RestoreDeckAsync(deck, CancellationToken.None);
 
-            Assert.Null(restoreDeck);
+            Assert.NotNull(restoreDeck);
+            Assert.True(alreadyRestored);
         }
     }
 
@@ -460,35 +464,7 @@ public class DeckRepositoryTests
     }
 
     [Fact]
-    public async Task Should_Not_Get_Deleted_Deck()
-    {
-        await using var factory = new SqliteTestDbFactory();
-
-        var now = DateTimeOffset.UtcNow;
-        var deck = ValidDeck();
-        deck.CreatedAt = now;
-        deck.UpdatedAt = now;
-        deck.DeletedAt = now;
-
-        await using (var db = await factory.CreateContextAsync())
-        {
-            await db.Decks.AddAsync(deck);
-
-            await db.SaveChangesAsync();
-        }
-
-        await using (var db = await factory.CreateContextAsync())
-        {
-            var repository = new DeckRepository(db);
-
-            var dbDeck = await repository.GetDeckAsync(deck.Id, CancellationToken.None);
-
-            Assert.Null(dbDeck);
-        }
-    }
-
-    [Fact]
-    public async Task Should_Only_Get_Active_Decks()
+    public async Task Should_Get_All_Decks()
     {
         await using var factory = new SqliteTestDbFactory();
 
@@ -516,8 +492,8 @@ public class DeckRepositoryTests
             var decks = await repository.GetDecksAsync([deletedDeck.Id, getDeck.Id, getDeck2.Id], CancellationToken.None);
 
             Assert.NotEmpty(decks);
-            Assert.Equal(2, decks.Count);
-            Assert.DoesNotContain(decks, x => x.Id == deletedDeck.Id);
+            Assert.Equal(3, decks.Count);
+            Assert.Contains(decks, x => x.Id == deletedDeck.Id);
             Assert.Contains(decks, x => x.Id == getDeck.Id);
             Assert.Contains(decks, x => x.Id == getDeck2.Id);
         }

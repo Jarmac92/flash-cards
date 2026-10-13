@@ -15,6 +15,7 @@ import {
   Subject,
   switchMap,
   take,
+  tap,
   throwError,
   timer,
 } from 'rxjs';
@@ -66,7 +67,9 @@ export class SyncService {
 
     timer(0, 60_000)
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => this.requestSync());
+      .subscribe(() => {
+        this.requestSync();
+      });
   }
 
   requestSync(): void {
@@ -97,7 +100,6 @@ export class SyncService {
           if (health.syncNeeded) {
             return this.getChanges();
           }
-
           return of(void 0);
         }),
         switchMap(() => this.syncQueue()),
@@ -153,6 +155,10 @@ export class SyncService {
 
   addToQueue(req: PendingOfflineRequest): Observable<void> {
     return this.db.add('queue', req);
+  }
+
+  updateQueue(req: PendingOfflineRequest): Observable<void> {
+    return this.db.put('queue', req);
   }
 
   deleteFromQueue(req: OfflineRequest): Observable<void> {

@@ -36,6 +36,24 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
                     ct);
                 return true;
 
+            case NotFoundException notFoundException:
+                await HandleNotFoundException(
+                    context,
+                    notFoundException,
+                    ct
+                );
+
+                return true;
+
+            case UpdateFailedException updateFailedException:
+                await HandleUpdateFailedException(
+                    context,
+                    updateFailedException,
+                    ct
+                );
+
+                return true;
+
             default:
                 await HandleUnexpectedException(
                     context,
@@ -93,6 +111,36 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
 
         problem.Extensions["serverValue"] =
             exception.ServerValue;
+
+        await WriteProblemDetailsAsync(context, problem, ct);
+    }
+
+    private static async Task HandleNotFoundException(
+        HttpContext context,
+        NotFoundException exception,
+        CancellationToken ct)
+    {
+        var problem = new ProblemDetails
+        {
+            Status = StatusCodes.Status404NotFound,
+            Title = "Not Found",
+            Detail = exception.Message
+        };
+
+        await WriteProblemDetailsAsync(context, problem, ct);
+    }
+
+    private static async Task HandleUpdateFailedException(
+        HttpContext context,
+        UpdateFailedException exception,
+        CancellationToken ct)
+    {
+        var problem = new ProblemDetails
+        {
+            Status = StatusCodes.Status500InternalServerError,
+            Title = "Invalid Operation",
+            Detail = exception.Message
+        };
 
         await WriteProblemDetailsAsync(context, problem, ct);
     }

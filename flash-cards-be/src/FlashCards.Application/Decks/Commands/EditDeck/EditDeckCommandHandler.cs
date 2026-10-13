@@ -37,7 +37,19 @@ public class EditDeckCommandHandler
 
         if (deck is null)
         {
-            return null;
+            throw new NotFoundException(
+                $"Deck {request.Deck.Name} was not found."
+            );
+        }
+
+        if (deck.DeletedAt is not null)
+        {
+            var serverDeckSync = await _syncDataService.GetDeckSyncAsync(request.Deck.Id, ct);
+
+            throw new ConflictException<DeckSyncDto?>(
+                "The deck was deleted since it was synchronized",
+                serverDeckSync
+            );
         }
 
         var updateResult = await _deckUpdateService.UpdateDeckEntities(
@@ -45,11 +57,6 @@ public class EditDeckCommandHandler
             request.DeckCards,
             request.DeckChildren,
             ct);
-
-        if (updateResult is null)
-        {
-            return null;
-        }
 
         SyncChange change = new()
         {
@@ -63,7 +70,7 @@ public class EditDeckCommandHandler
 
         try
         {
-            await _unitOfWork.SaveChangesAsync(ct);   
+            await _unitOfWork.SaveChangesAsync(ct);
         }
         catch (ConcurrencyException)
         {
@@ -71,9 +78,8 @@ public class EditDeckCommandHandler
 
             if (serverDeckSync is null)
             {
-                throw new ConflictException<DeckSyncDto?>(
-                    "The deck was deleted since it was synchronized",
-                    null
+                throw new NotFoundException(
+                    $"Deck {request.Deck.Name} was not found."
                 );
             }
 

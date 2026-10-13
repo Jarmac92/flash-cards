@@ -25,10 +25,12 @@ public class EditDeckCommandHandlerTests
 
     private static Deck ValidDeck(
         Guid? id = null,
-        string? name = null) => new()
+        string? name = null,
+        DateTimeOffset? deletedAt = null) => new()
         {
             Id = id ?? Guid.NewGuid(),
-            Name = name ?? "Example Deck"
+            Name = name ?? "Example Deck",
+            DeletedAt = deletedAt ?? null
         };
 
     private static DeckCard ValidDeckCard(
@@ -155,13 +157,12 @@ public class EditDeckCommandHandlerTests
     }
 
     [Fact]
-    public async Task Should_Return_Null_If_Deck_Not_Found()
+    public async Task Should_Throw_NotFoundException_If_Deck_Not_Found()
     {
         var deckId = Guid.NewGuid();
 
         var deck = ValidDeck(id: deckId);
         var deckCard = ValidDeckCard(deckId: deckId);
-        var deckChild = ValidDeckChild(parentDeckId: deckId);
 
         _deckRepository
             .Setup(x => x.EditDeckAsync(
@@ -172,39 +173,90 @@ public class EditDeckCommandHandlerTests
         var command = new EditDeckCommand(
             deck,
             [deckCard],
-            [deckChild]);
+            []);
 
-        var result = await Handler.Handle(
-            command,
-            CancellationToken.None);
+        var exception = await Assert.ThrowsAsync<NotFoundException>(
+            () => Handler.Handle(
+                command,
+                CancellationToken.None));
+
+        Assert.Equal(
+            $"Deck {deck.Name} was not found.",
+            exception.Message);
 
         _deckUpdateService.Verify(x => x.UpdateDeckEntities(
-            It.IsAny<Guid>(),
-            It.IsAny<DeckCard[]>(),
-            It.IsAny<DeckChild[]>(),
-            It.IsAny<CancellationToken>()),
+                It.IsAny<Guid>(),
+                It.IsAny<DeckCard[]>(),
+                It.IsAny<DeckChild[]>(),
+                It.IsAny<CancellationToken>()),
             Times.Never);
 
         _syncRepository.Verify(x => x.AddSyncChangeAsync(
-            It.IsAny<SyncChange>(),
-            It.IsAny<CancellationToken>()),
+                It.IsAny<SyncChange>(),
+                It.IsAny<CancellationToken>()),
             Times.Never);
 
         _unitOfWork.Verify(
             x => x.SaveChangesAsync(It.IsAny<CancellationToken>()),
             Times.Never);
-
-        Assert.Null(result);
     }
 
     [Fact]
-    public async Task Should_Return_Null_If_Deck_Update_Fails()
+    public async Task Should_Throw_ConflictException_If_Deck_Was_Deleted()
+    {
+        var deckId = Guid.NewGuid();
+
+        var deck = ValidDeck(id: deckId);
+        var deletedDeck = ValidDeck(
+            id: deckId,
+            deletedAt: DateTimeOffset.UtcNow);
+
+        var deckCard = ValidDeckCard(deckId: deckId);
+
+        _deckRepository
+            .Setup(x => x.EditDeckAsync(
+                deck,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(deletedDeck);
+
+        var command = new EditDeckCommand(
+            deck,
+            [deckCard],
+            []);
+
+        var exception = await Assert.ThrowsAsync<ConflictException<DeckSyncDto?>>(
+            () => Handler.Handle(
+                command,
+                CancellationToken.None));
+
+        Assert.Equal(
+            "The deck was deleted since it was synchronized",
+            exception.Message);
+
+        _deckUpdateService.Verify(x => x.UpdateDeckEntities(
+                It.IsAny<Guid>(),
+                It.IsAny<DeckCard[]>(),
+                It.IsAny<DeckChild[]>(),
+                It.IsAny<CancellationToken>()),
+            Times.Never);
+
+        _syncRepository.Verify(x => x.AddSyncChangeAsync(
+                It.IsAny<SyncChange>(),
+                It.IsAny<CancellationToken>()),
+            Times.Never);
+
+        _unitOfWork.Verify(
+            x => x.SaveChangesAsync(It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Fact]
+    public async Task Should_Not_Continue_If_Deck_Update_Fails()
     {
         var deckId = Guid.NewGuid();
 
         var deck = ValidDeck(id: deckId);
         var deckCard = ValidDeckCard(deckId: deckId);
-        var deckChild = ValidDeckChild(parentDeckId: deckId);
 
         _deckRepository
             .Setup(x => x.EditDeckAsync(
@@ -218,25 +270,25 @@ public class EditDeckCommandHandlerTests
                 It.IsAny<DeckCard[]>(),
                 It.IsAny<DeckChild[]>(),
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync((DeckUpdate?)null);
+            .ThrowsAsync(new InvalidOperationException(
+                "Failed to update deck entities."));
 
         var command = new EditDeckCommand(
             deck,
             [deckCard],
-            [deckChild]);
+            []);
 
-        var result = await Handler.Handle(
-            command,
-            CancellationToken.None);
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => Handler.Handle(
+                command,
+                CancellationToken.None));
 
         _deckUpdateService.Verify(x => x.UpdateDeckEntities(
             deckId,
-            It.Is<DeckCard[]>(cards =>
-                cards.Length == 1 &&
-                cards[0] == deckCard),
-            It.Is<DeckChild[]>(children =>
-                children.Length == 1 &&
-                children[0] == deckChild),
+            It.Is<DeckCard[]>(deckCards =>
+                deckCards.Length == 1 &&
+                deckCards[0] == deckCard),
+            It.IsAny<DeckChild[]>(),
             It.IsAny<CancellationToken>()),
             Times.Once);
 
@@ -248,8 +300,6 @@ public class EditDeckCommandHandlerTests
         _unitOfWork.Verify(
             x => x.SaveChangesAsync(It.IsAny<CancellationToken>()),
             Times.Never);
-
-        Assert.Null(result);
     }
 
     [Fact]
@@ -326,7 +376,7 @@ public class EditDeckCommandHandlerTests
     }
 
     [Fact]
-    public async Task Should_Throw_Conflict_With_Null_Server_Data_When_Deck_Was_Deleted()
+    public async Task Should_Throw_When_Deck_Not_Found_On_Concurrency_Exception()
     {
         var deck = ValidDeck();
 
@@ -367,16 +417,14 @@ public class EditDeckCommandHandlerTests
             []);
 
         var exception =
-            await Assert.ThrowsAsync<ConflictException<DeckSyncDto?>>(
+            await Assert.ThrowsAsync<NotFoundException>(
                 () => Handler.Handle(
                     command,
                     CancellationToken.None));
 
         Assert.Equal(
-            "The deck was deleted since it was synchronized",
+            $"Deck {deck.Name} was not found.",
             exception.Message);
-
-        Assert.Null(exception.ServerValue);
 
         _syncDataService.Verify(x => x.GetDeckSyncAsync(
             deck.Id,

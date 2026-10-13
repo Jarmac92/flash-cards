@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
@@ -47,23 +47,67 @@ export class Study {
   private readonly progressService = inject(CardProgressService);
   private readonly destroyRef = inject(DestroyRef);
 
-  decks: Deck[] = [];
-  subDecks: Deck[] = [];
-  cards: FlashCard[] = [];
-  difficultySelect = ['Easy', 'Medium', 'Hard'] as const;
+  readonly difficultySelect = ['Easy', 'Medium', 'Hard'] as const;
 
-  selectedDeck: Deck | null = null;
-  selectedSubDeck: Deck | null = null;
+  readonly decks = signal<Deck[]>([]);
 
-  selectedDeckCards: DeckCard[] = [];
-  selectedDeckCard: DeckCard | null = null;
+  readonly selectedDeck = signal<Deck | null>(null);
+  readonly selectedSubDeck = signal<Deck | null>(null);
 
-  selectedCard: FlashCard | null = null;
-  selectedFront: CardBlock | null = null;
-  selectedBack: CardBlock | null = null;
+  readonly selectedDeckCards = signal<DeckCard[]>([]);
+  readonly selectedDeckCard = signal<DeckCard | null>(null);
 
-  selectedProgresses: CardProgress[] = [];
-  selectedProgress: CardProgress | null = null;
+  readonly selectedProgresses = signal<CardProgress[]>([]);
+
+  readonly selectedCard = signal<FlashCard | null>(null);
+  readonly selectedFront = signal<CardBlock | null>(null);
+  readonly selectedBack = signal<CardBlock | null>(null);
+
+  readonly subDecks = computed(() => {
+    const deck = this.selectedDeck();
+
+    if (!deck || deck.type !== 'DeckList') {
+      return [];
+    }
+
+    const deckChildren = this.deckChildService.getDeckChildrenByParent(deck.id);
+
+    const childIds = new Set(deckChildren.map((x) => x.childDeckId));
+
+    return this.decks().filter((x) => childIds.has(x.id));
+  });
+
+  readonly selectedProgress = computed(() => {
+    const deckCard = this.selectedDeckCard();
+
+    if (!deckCard) {
+      return null;
+    }
+
+    return this.selectedProgresses().find((x) => x.cardId === deckCard.cardId) ?? null;
+  });
+
+  readonly deckContext = computed(() => {
+    const deck = this.selectedDeck();
+
+    if (!deck) {
+      return null;
+    }
+
+    const subDeck = this.selectedSubDeck();
+
+    if (subDeck) {
+      return {
+        deckId: subDeck.id,
+        deckListId: deck.id,
+      };
+    }
+
+    return {
+      deckId: deck.id,
+      deckListId: DeckContext.DeckOnly,
+    };
+  });
 
   ngOnDestroy(): void {
     this.dialogRef?.close();
@@ -83,69 +127,85 @@ export class Study {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe((decks) => {
-        this.decks = decks;
+        this.decks.set(decks);
 
-        const selectedDeck = decks.find((x) => x.id === this.selectedDeck?.id) ?? decks[0] ?? null;
+        const selectedDeck =
+          decks.find((x) => x.id === this.selectedDeck()?.id) ?? decks[0] ?? null;
 
         this.changeDeck(selectedDeck);
       });
   }
 
   changeDeck(deck: Deck | null): void {
-    this.selectedDeck = deck;
+    this.selectedDeck.set(deck);
 
     if (!deck) {
+      this.clearSelection();
       return;
     }
 
     if (deck.type === 'DeckList') {
-      const previousSubDeckId = this.selectedSubDeck?.id;
+      const previousSubDeckId = this.selectedSubDeck()?.id;
 
-      const deckChildren = this.deckChildService.getDeckChildrenByParent(deck.id);
+      const subDecks = this.subDecks();
 
-      const deckIds = deckChildren.map((x) => x.childDeckId);
+      const selectedSubDeck =
+        subDecks.find((x) => x.id === previousSubDeckId) ?? subDecks[0] ?? null;
 
-      this.subDecks = this.decks.filter((x) => deckIds.includes(x.id));
+      this.selectedSubDeck.set(selectedSubDeck);
 
-      this.selectedSubDeck =
-        this.subDecks.find((x) => x.id === previousSubDeckId) ?? this.subDecks[0] ?? null;
-      if (this.selectedSubDeck) {
-        this.changeValues(this.selectedSubDeck.id, deck.id);
+      if (selectedSubDeck) {
+        this.changeValues(selectedSubDeck.id, deck.id);
       } else {
-        this.selectedProgresses = [];
-        this.selectedDeckCards = [];
-        this.selectedDeckCard = null;
+        this.selectedProgresses.set([]);
+        this.selectedDeckCards.set([]);
+        this.selectedDeckCard.set(null);
         this.changeCardValues();
       }
+
       return;
     }
 
-    this.subDecks = [];
-    this.selectedSubDeck = null;
+    this.selectedSubDeck.set(null);
     this.changeValues(deck.id);
   }
 
-  changeSubDeck(deck: Deck): void {
-    this.selectedSubDeck = deck;
+  private clearSelection(): void {
+    this.selectedSubDeck.set(null);
+    this.selectedProgresses.set([]);
+    this.selectedDeckCards.set([]);
+    this.selectedDeckCard.set(null);
 
-    if (this.selectedDeck) {
-      this.changeValues(deck.id, this.selectedDeck.id);
+    this.changeCardValues();
+  }
+
+  changeSubDeck(deck: Deck): void {
+    this.selectedSubDeck.set(deck);
+
+    const selectedDeck = this.selectedDeck();
+
+    if (selectedDeck) {
+      this.changeValues(deck.id, selectedDeck.id);
     }
   }
 
   changeValues(deckId: string, deckListId: string = DeckContext.DeckOnly): void {
-    this.selectedProgresses = this.progressService.getDeckProgress(deckId, deckListId) ?? [];
+    const progresses = this.progressService.getDeckProgress(deckId, deckListId) ?? [];
 
     const deckCards = this.deckCardService.getDeckCardsByDeck(deckId);
+
     const now = new Date();
 
-    this.selectedDeckCards = deckCards.filter((deckCard) => {
-      const progress = this.selectedProgresses.find((x) => x.cardId === deckCard.cardId);
+    const dueDeckCards = deckCards.filter((deckCard) => {
+      const progress = progresses.find((x) => x.cardId === deckCard.cardId);
 
       return !progress || this.isProgressDue(progress, now);
     });
 
-    this.selectedDeckCard = this.selectedDeckCards[0] ?? null;
+    this.selectedProgresses.set(progresses);
+    this.selectedDeckCards.set(dueDeckCards);
+    this.selectedDeckCard.set(dueDeckCards[0] ?? null);
+
     this.changeCardValues();
   }
 
@@ -154,62 +214,78 @@ export class Study {
   }
 
   changeCardValues(): void {
-    const deckCard = this.selectedDeckCard;
+    const deckCard = this.selectedDeckCard();
 
     if (!deckCard) {
-      this.selectedCard = null;
-      this.selectedFront = null;
-      this.selectedBack = null;
-      this.selectedProgress = null;
+      this.selectedCard.set(null);
+      this.selectedFront.set(null);
+      this.selectedBack.set(null);
       return;
     }
 
-    this.selectedCard = this.cardService.getCard(deckCard.cardId) ?? null;
+    const card = this.cardService.getCard(deckCard.cardId) ?? null;
 
     const blocks = this.cardService.getBlocks(deckCard.cardId);
 
-    this.selectedFront = blocks.find((x) => x.side === 'Front') ?? null;
+    this.selectedCard.set(card);
 
-    this.selectedBack = blocks.find((x) => x.side === 'Back') ?? null;
+    this.selectedFront.set(blocks.find((x) => x.side === 'Front') ?? null);
 
-    this.selectedProgress =
-      this.selectedProgresses.find((x) => x.cardId === deckCard.cardId) ?? null;
+    this.selectedBack.set(blocks.find((x) => x.side === 'Back') ?? null);
   }
 
   goToPosition(increment: number): void {
-    if (!this.selectedDeckCards.length) {
+    const deckCards = this.selectedDeckCards();
+
+    if (!deckCards.length) {
       return;
     }
 
-    const index = this.selectedDeckCards.findIndex(
-      (x) => x.cardId === this.selectedDeckCard?.cardId,
-    );
-    const cardLength = this.selectedDeckCards.length - 1;
+    const index = deckCards.findIndex((x) => x.cardId === this.selectedDeckCard()?.cardId);
+
+    const cardLength = deckCards.length - 1;
+
     let newIndex = increment === 0 ? 0 : index + increment;
+
     newIndex = newIndex > cardLength ? 0 : newIndex < 0 ? cardLength : newIndex;
 
     if (newIndex === index) {
       return;
     }
 
-    this.selectedDeckCard = this.selectedDeckCards[newIndex];
+    this.selectedDeckCard.set(deckCards[newIndex]);
+
     this.changeCardValues();
   }
 
   setDifficulty(difficulty: 'Easy' | 'Medium' | 'Hard'): void {
-    if (!this.selectedDeckCard || !this.selectedDeck) {
+    const selectedDeckCard = this.selectedDeckCard();
+    const selectedDeck = this.selectedDeck();
+
+    if (!selectedDeckCard || !selectedDeck) {
       return;
     }
 
-    this.selectedDeckCard.difficulty = difficulty;
+    const updatedDeckCard: DeckCard = {
+      ...selectedDeckCard,
+      difficulty,
+    };
 
-    const deck = this.selectedSubDeck ?? this.selectedDeck;
+    this.selectedDeckCard.set(updatedDeckCard);
+
+    this.selectedDeckCards.update((deckCards) =>
+      deckCards.map((deckCard) =>
+        deckCard.cardId === updatedDeckCard.cardId ? updatedDeckCard : deckCard,
+      ),
+    );
+
+    const deck = this.selectedSubDeck() ?? selectedDeck;
 
     const request: DeckRequest = {
-      deck: deck,
-      deckCards: this.selectedDeckCards,
-      deckChildren: []
-    }
+      deck,
+      deckCards: this.selectedDeckCards(),
+      deckChildren: [],
+    };
 
     this.deckService.edit(request).pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
   }
@@ -235,26 +311,8 @@ export class Study {
       .subscribe();
   }
 
-  private getDeckContext(): { deckId: string; deckListId: string } | null {
-    if (!this.selectedDeck) {
-      return null;
-    }
-
-    if (this.selectedSubDeck) {
-      return {
-        deckId: this.selectedSubDeck.id,
-        deckListId: this.selectedDeck.id,
-      };
-    }
-
-    return {
-      deckId: this.selectedDeck.id,
-      deckListId: DeckContext.DeckOnly,
-    };
-  }
-
   resetProgress(): Observable<void> {
-    const context = this.getDeckContext();
+    const context = this.deckContext();
 
     if (!context) {
       return of(void 0);
@@ -274,13 +332,16 @@ export class Study {
   }
 
   setNextReview(interval: number, intervalValue: 'Minutes' | 'Hours' | 'Days'): Observable<void> {
-    const context = this.getDeckContext();
+    const context = this.deckContext();
+    const selectedCard = this.selectedCard();
+    const selectedProgress = this.selectedProgress();
 
-    if (!this.selectedCard || !context) {
+    if (!selectedCard || !context) {
       return of(void 0);
     }
 
-    let now = new Date();
+    const now = new Date();
+
     if (intervalValue === 'Days') {
       now.setDate(now.getDate() + interval);
     } else if (intervalValue === 'Hours') {
@@ -289,36 +350,43 @@ export class Study {
       now.setMinutes(now.getMinutes() + interval);
     }
 
-    let progress: CardProgress = {
-      id: this.selectedProgress ? this.selectedProgress.id : crypto.randomUUID(),
-      cardId: this.selectedProgress ? this.selectedProgress.cardId : this.selectedCard.id,
-      deckId: this.selectedProgress ? this.selectedProgress.deckId : context.deckId,
-      deckListId: this.selectedProgress ? this.selectedProgress.deckListId : context.deckListId,
+    const progress: CardProgress = {
+      id: selectedProgress?.id ?? crypto.randomUUID(),
+
+      cardId: selectedProgress?.cardId ?? selectedCard.id,
+
+      deckId: selectedProgress?.deckId ?? context.deckId,
+
+      deckListId: selectedProgress?.deckListId ?? context.deckListId,
+
       lastReviewed: new Date(),
       nextReview: now,
-      interval: interval,
+      interval,
       intervalUnit: intervalValue,
-      reviewCount: (this.selectedProgress?.reviewCount ?? 0) + 1,
-      version: this.selectedProgress ? this.selectedProgress.version : 1
+      reviewCount: (selectedProgress?.reviewCount ?? 0) + 1,
+      version: selectedProgress?.version ?? 1,
     };
 
     const request: ReviewProgressRequest = {
-      progress: progress,
+      progress,
     };
 
     return this.progressService.review(request).pipe(
       tap(() => {
-        const index = this.selectedProgresses.findIndex((x) => x.cardId === progress.cardId);
+        this.selectedProgresses.update((progresses) => {
+          const exists = progresses.some((x) => x.cardId === progress.cardId);
 
-        if (index >= 0) {
-          this.selectedProgresses[index] = progress;
-        } else {
-          this.selectedProgresses.push(progress);
-        }
+          if (!exists) {
+            return [...progresses, progress];
+          }
 
-        this.selectedDeckCards = this.selectedDeckCards.filter((x) => x.cardId !== progress.cardId);
+          return progresses.map((x) => (x.cardId === progress.cardId ? progress : x));
+        });
 
-        this.selectedDeckCard = this.selectedDeckCards[0] ?? null;
+        this.selectedDeckCards.update((cards) => cards.filter((x) => x.cardId !== progress.cardId));
+
+        this.selectedDeckCard.set(this.selectedDeckCards()[0] ?? null);
+
         this.changeCardValues();
       }),
     );

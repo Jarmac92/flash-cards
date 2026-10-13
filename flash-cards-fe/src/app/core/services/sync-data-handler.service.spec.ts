@@ -160,25 +160,25 @@ describe('SyncDataHandler', () => {
   describe('pullChanges', () => {
     it('fetches changed cards, decks and progress and keeps deletes', async () => {
       const cardChange = createSyncChange({
-        guid: 'card-1',
+        entityId: 'card-1',
         operation: 'Update',
         entityType: 'FlashCard',
       });
 
       const deckChange = createSyncChange({
-        guid: 'deck-1',
+        entityId: 'deck-1',
         operation: 'Update',
         entityType: 'Deck',
       });
 
       const progressChange = createSyncChange({
-        guid: 'progress-1',
+        entityId: 'progress-1',
         operation: 'Update',
         entityType: 'CardProgress',
       });
 
       const deleteChange = createSyncChange({
-        guid: 'card-2',
+        entityId: 'card-2',
         operation: 'Delete',
         entityType: 'FlashCard',
       });
@@ -213,7 +213,7 @@ describe('SyncDataHandler', () => {
 
     it('does not make pull requests when there are no matching changes', async () => {
       const deleteChange = createSyncChange({
-        guid: 'card-1',
+        entityId: 'card-1',
         operation: 'Delete',
         entityType: 'FlashCard',
       });
@@ -311,12 +311,12 @@ describe('SyncDataHandler', () => {
       const deleteChange = createSyncChange({
         operation: 'Delete',
         entityType: 'CardProgress',
-        guid: 'progress-1',
+        entityId: 'progress-1',
       });
 
       const deleteRef: EntityRef = {
         entityType: 'CardProgress',
-        id: deleteChange.guid,
+        id: deleteChange.entityId,
       };
 
       const handleDelete = vi.spyOn(service, 'handleDelete').mockResolvedValue(undefined);
@@ -445,7 +445,7 @@ describe('SyncDataHandler', () => {
 
       const result = await firstValueFrom(service.fetchDecks(['deck-1']));
 
-      expect(http.post).toHaveBeenCalledWith('deck/pull', ['deck-1']);
+      expect(http.post).toHaveBeenCalledWith('deck/pull', {ids: ['deck-1']});
 
       expect(result).toEqual(response);
     });

@@ -1,5 +1,4 @@
-
-
+using FlashCards.Application.Common.Exceptions;
 using FlashCards.Application.Interfaces;
 using FlashCards.Domain.Entities;
 
@@ -19,7 +18,7 @@ public class CardUpdateService : ICardUpdateService
         _deckCardRepository = deckCardRepository;
     }
 
-    public async Task<CardUpdate?> UpdateCardEntities(Guid cardId, CardBlock[] blocks, DeckCard[] deckCards, CancellationToken ct)
+    public async Task<CardUpdate> UpdateCardEntities(Guid cardId, CardBlock[] blocks, DeckCard[] deckCards, CancellationToken ct)
     {
         var updatedBlocks = new List<CardBlock>(blocks.Length);
 
@@ -31,7 +30,9 @@ public class CardUpdateService : ICardUpdateService
 
             if (block is null)
             {
-                return null;
+                throw new UpdateFailedException(
+                    $"Failed to update blocks for card."
+                );
             }
 
             updatedBlocks.Add(block);
@@ -68,7 +69,9 @@ public class CardUpdateService : ICardUpdateService
 
             if (!deleted)
             {
-                return null;
+                throw new UpdateFailedException(
+                    $"Failed to delete deck cards for card."
+                );
             }
         }
 
@@ -80,7 +83,9 @@ public class CardUpdateService : ICardUpdateService
 
             if (added.Length != deckCardsToAdd.Length)
             {
-                return null;
+                throw new UpdateFailedException(
+                    $"Failed to add deck cards for card."
+                );
             }
         }
 
@@ -93,7 +98,9 @@ public class CardUpdateService : ICardUpdateService
 
             if (edited is null || edited.Length != deckCardsToEdit.Length)
             {
-                return null;
+                throw new UpdateFailedException(
+                    $"Failed to update deck cards for card."
+                );
             }
         }
 

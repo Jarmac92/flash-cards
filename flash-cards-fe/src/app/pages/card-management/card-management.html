@@ -54,7 +54,7 @@
       <td mat-cell *matCellDef="let row">
         <button
           matIconButton
-          aria-label="expand row"
+          [attr.aria-label]="'Expand ' + row.card.name"
           (click)="toggle(row); $event.stopPropagation()"
           class="card-toggle-button"
           [class.card-toggle-button-expanded]="isExpanded(row)"

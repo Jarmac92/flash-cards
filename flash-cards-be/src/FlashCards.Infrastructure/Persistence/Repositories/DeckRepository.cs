@@ -30,11 +30,16 @@ public class DeckRepository : IDeckRepository
 
     public async Task<Deck?> EditDeckAsync(Deck deck, CancellationToken ct)
     {
-        var dbDeck = await _db.Decks.FirstOrDefaultAsync(c => c.Id == deck.Id && c.DeletedAt == null, ct);
+        var dbDeck = await _db.Decks.FirstOrDefaultAsync(c => c.Id == deck.Id, ct);
 
         if (dbDeck is null)
         {
             return null;
+        }
+
+        if (dbDeck.DeletedAt is not null)
+        {
+            return dbDeck;
         }
 
         _db.Entry(dbDeck).Property(x => x.Version).OriginalValue = deck.Version;
@@ -47,16 +52,21 @@ public class DeckRepository : IDeckRepository
         return dbDeck;
     }
 
-    public async Task<Deck?> RestoreDeckAsync(Deck deck, CancellationToken ct)
+    public async Task<(Deck?, bool)> RestoreDeckAsync(Deck deck, CancellationToken ct)
     {
         var dbDeck = await _db.Decks.FirstOrDefaultAsync(c => c.Id == deck.Id, ct);
 
-        if (dbDeck is null || dbDeck.DeletedAt is null)
+        if (dbDeck is null)
         {
-            return null;
+            return (null, false);
         }
 
-        _db.Entry(dbDeck).Property(x => x.Version).OriginalValue = dbDeck.Version;
+        if (dbDeck.DeletedAt is null)
+        {
+            return (dbDeck, true);
+        }
+
+        _db.Entry(dbDeck).Property(x => x.Version).OriginalValue = deck.Version;
 
         dbDeck.Name = deck.Name;
         dbDeck.Description = deck.Description;
@@ -64,7 +74,7 @@ public class DeckRepository : IDeckRepository
         dbDeck.UpdatedAt = DateTimeOffset.UtcNow;
         dbDeck.Version++;
 
-        return dbDeck;
+        return (dbDeck, false);
     }
 
     public async Task<Deck?> EditDeckAsync(Guid deckId, CancellationToken ct)
@@ -112,12 +122,12 @@ public class DeckRepository : IDeckRepository
 
     public async Task<Deck?> GetDeckAsync(Guid id, CancellationToken ct)
     {
-        return await _db.Decks.AsNoTracking().FirstOrDefaultAsync(c => c.Id == id && c.DeletedAt == null, ct);
+        return await _db.Decks.AsNoTracking().FirstOrDefaultAsync(c => c.Id == id, ct);
     }
 
     public async Task<IReadOnlyList<Deck>> GetDecksAsync(Guid[] ids, CancellationToken ct)
     {
-        return await _db.Decks.AsNoTracking().Where(c => ids.Contains(c.Id) && c.DeletedAt == null).ToListAsync(ct);
+        return await _db.Decks.AsNoTracking().Where(c => ids.Contains(c.Id)).ToListAsync(ct);
     }
 
     public async Task<IReadOnlyList<Deck>> GetAllDecksAsync(CancellationToken ct)

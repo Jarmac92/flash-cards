@@ -1,5 +1,3 @@
-using FlashCards.Application.Cards.Commands.EditCard;
-using FlashCards.Application.Cards.DTOs;
 using FlashCards.Application.Common.Exceptions;
 using FlashCards.Application.Common.Services;
 using FlashCards.Application.Interfaces;
@@ -24,25 +22,25 @@ public class CardUpdateServiceTests
         CardSide? side = null,
         CardBlockType? type = null,
         string? textValue = null) => new()
-    {
-        Id = id ?? Guid.NewGuid(),
-        CardId = cardId ?? Guid.NewGuid(),
-        Side = side ?? CardSide.Front,
-        Type = type ?? CardBlockType.Text,
-        TextValue = textValue ?? "Question"
-    };
+        {
+            Id = id ?? Guid.NewGuid(),
+            CardId = cardId ?? Guid.NewGuid(),
+            Side = side ?? CardSide.Front,
+            Type = type ?? CardBlockType.Text,
+            TextValue = textValue ?? "Question"
+        };
 
     private static DeckCard ValidDeckCard(
         Guid? cardId = null,
         Guid? deckId = null,
         int? position = null,
         CardDifficulty? difficulty = null) => new()
-    {
-        CardId = cardId ?? Guid.NewGuid(),
-        DeckId = deckId ?? Guid.NewGuid(),
-        Position = position ?? 1,
-        Difficulty = difficulty ?? CardDifficulty.Easy
-    };
+        {
+            CardId = cardId ?? Guid.NewGuid(),
+            DeckId = deckId ?? Guid.NewGuid(),
+            Position = position ?? 1,
+            Difficulty = difficulty ?? CardDifficulty.Easy
+        };
 
     [Fact]
     public async Task Should_Update_Blocks()
@@ -82,7 +80,7 @@ public class CardUpdateServiceTests
     }
 
     [Fact]
-    public async Task Should_Return_Null_When_Block_Update_Fails()
+    public async Task Should_Throw_When_Block_Update_Fails()
     {
         var cardId = Guid.NewGuid();
         var block = ValidBlock(cardId: cardId);
@@ -93,19 +91,16 @@ public class CardUpdateServiceTests
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync((CardBlock?)null);
 
-        var result = await Service.UpdateCardEntities(
-            cardId,
-            [block],
-            [],
-            CancellationToken.None);
+        var exception = await Assert.ThrowsAsync<UpdateFailedException>(
+            () => Service.UpdateCardEntities(
+                cardId,
+                [block],
+                [],
+                CancellationToken.None));
 
-        Assert.Null(result);
-
-        _deckCardRepository.Verify(x => x.GetDeckCardsAsync(
-            It.IsAny<Guid[]>(),
-            It.IsAny<Guid[]>(),
-            It.IsAny<CancellationToken>()),
-            Times.Never);
+        Assert.Equal(
+            $"Failed to update blocks for card.",
+            exception.Message);
     }
 
     [Fact]
@@ -333,7 +328,7 @@ public class CardUpdateServiceTests
     }
 
     [Fact]
-    public async Task Should_Return_Null_When_Adding_Deck_Cards_Fails()
+    public async Task Should_Throw_When_Adding_Deck_Cards_Fails()
     {
         var cardId = Guid.NewGuid();
         var deckCard = ValidDeckCard(cardId: cardId);
@@ -351,121 +346,95 @@ public class CardUpdateServiceTests
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync([]);
 
-        var result = await Service.UpdateCardEntities(
-            cardId,
-            [],
-            [deckCard],
-            CancellationToken.None);
+        var exception = await Assert.ThrowsAsync<UpdateFailedException>(
+            () => Service.UpdateCardEntities(
+                cardId,
+                [],
+                [deckCard],
+                CancellationToken.None));
 
-        Assert.Null(result);
-
-        _deckCardRepository.Verify(x => x.AddDeckCardsAsync(
-            It.Is<DeckCard[]>(deckCards =>
-                deckCards.Length == 1 &&
-                deckCards[0] == deckCard),
-            It.IsAny<CancellationToken>()),
-            Times.Once);
-
-        _deckCardRepository.Verify(x => x.EditDeckCardsByCardAsync(
-            It.IsAny<Guid>(),
-            It.IsAny<DeckCard[]>(),
-            It.IsAny<CancellationToken>()),
-            Times.Never);
+        Assert.Equal(
+            $"Failed to add deck cards for card.",
+            exception.Message);
     }
 
     [Fact]
-    public async Task Should_Return_Null_When_Editing_Deck_Cards_Fails()
+    public async Task Should_Throw_When_Editing_Deck_Cards_Fails()
     {
         var cardId = Guid.NewGuid();
         var deckId = Guid.NewGuid();
 
-        var existing = ValidDeckCard(
-            cardId: cardId,
-            deckId: deckId);
-
-        var requested = ValidDeckCard(
+        var existingDeckCard = ValidDeckCard(
             cardId: cardId,
             deckId: deckId,
-            position: 2,
-            difficulty: CardDifficulty.Hard);
+            position: 1);
+
+        var requestedDeckCard = ValidDeckCard(
+            cardId: cardId,
+            deckId: deckId,
+            position: 2);
 
         _deckCardRepository
             .Setup(x => x.GetDeckCardsAsync(
                 It.IsAny<Guid[]>(),
                 It.IsAny<Guid[]>(),
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync([existing]);
+            .ReturnsAsync([existingDeckCard]);
 
         _deckCardRepository
             .Setup(x => x.EditDeckCardsByCardAsync(
                 cardId,
                 It.IsAny<DeckCard[]>(),
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync((DeckCard[]?)null);
+            .ReturnsAsync([]);
 
-        var result = await Service.UpdateCardEntities(
-            cardId,
-            [],
-            [requested],
-            CancellationToken.None);
+        var exception = await Assert.ThrowsAsync<UpdateFailedException>(
+            () => Service.UpdateCardEntities(
+                cardId,
+                [],
+                [requestedDeckCard],
+                CancellationToken.None));
 
-        Assert.Null(result);
+        Assert.Equal(
+            "Failed to update deck cards for card.",
+            exception.Message);
 
-        _deckCardRepository.Verify(x => x.EditDeckCardsByCardAsync(
-            cardId,
-            It.Is<DeckCard[]>(deckCards =>
-                deckCards.Length == 1 &&
-                deckCards[0] == requested),
-            It.IsAny<CancellationToken>()),
-            Times.Once);
+        _deckCardRepository.Verify(x => x.AddDeckCardsAsync(
+                It.IsAny<DeckCard[]>(),
+                It.IsAny<CancellationToken>()),
+            Times.Never);
     }
 
     [Fact]
-    public async Task Should_Return_Null_When_Deleting_Deck_Cards_Fails()
+    public async Task Should_Throw_When_Deleting_Deck_Cards_Fails()
     {
         var cardId = Guid.NewGuid();
-        var existing = ValidDeckCard(cardId: cardId);
+        var deckCard = ValidDeckCard(cardId: cardId);
 
         _deckCardRepository
             .Setup(x => x.GetDeckCardsAsync(
                 It.IsAny<Guid[]>(),
                 It.IsAny<Guid[]>(),
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync([existing]);
+            .ReturnsAsync([deckCard]);
 
         _deckCardRepository
             .Setup(x => x.DeleteDeckCardsByCardAsync(
-                cardId,
+                It.IsAny<Guid>(),
                 It.IsAny<Guid[]>(),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(false);
 
-        var result = await Service.UpdateCardEntities(
-            cardId,
-            [],
-            [],
-            CancellationToken.None);
+        var exception = await Assert.ThrowsAsync<UpdateFailedException>(
+            () => Service.UpdateCardEntities(
+                cardId,
+                [],
+                [],
+                CancellationToken.None));
 
-        Assert.Null(result);
-
-        _deckCardRepository.Verify(x => x.DeleteDeckCardsByCardAsync(
-            cardId,
-            It.Is<Guid[]>(deckIds =>
-                deckIds.Length == 1 &&
-                deckIds[0] == existing.DeckId),
-            It.IsAny<CancellationToken>()),
-            Times.Once);
-
-        _deckCardRepository.Verify(x => x.AddDeckCardsAsync(
-            It.IsAny<DeckCard[]>(),
-            It.IsAny<CancellationToken>()),
-            Times.Never);
-
-        _deckCardRepository.Verify(x => x.EditDeckCardsByCardAsync(
-            It.IsAny<Guid>(),
-            It.IsAny<DeckCard[]>(),
-            It.IsAny<CancellationToken>()),
-            Times.Never);
+        Assert.Equal(
+            $"Failed to delete deck cards for card.",
+            exception.Message);
     }
 
     [Fact]

@@ -87,7 +87,7 @@ public class RestoreCardCommandHandlerTests
             .Setup(x => x.RestoreCardAsync(
                 card,
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(card);
+            .ReturnsAsync((card, false));
 
         _cardUpdateService
             .Setup(x => x.UpdateCardEntities(
@@ -149,14 +149,14 @@ public class RestoreCardCommandHandlerTests
 
         Assert.NotNull(result);
         Assert.Equal(card, result.Card);
-        Assert.Equal(DateTimeOffset.MinValue ,result.Card.DeletedAt);
+        Assert.Equal(DateTimeOffset.MinValue, result.Card.DeletedAt);
         Assert.Equal(blocks, result.Blocks);
         Assert.Equal(deckCards, result.DeckCards);
         Assert.Equal(sequence, result.Sequence);
     }
 
     [Fact]
-    public async Task Should_Return_Null_If_Card_Not_Found()
+    public async Task Should_Throw_If_Card_Not_Found()
     {
         var cardId = Guid.NewGuid();
 
@@ -168,16 +168,22 @@ public class RestoreCardCommandHandlerTests
             .Setup(x => x.RestoreCardAsync(
                 card,
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync((FlashCard?)null);
+            .ReturnsAsync((null, false));
 
         var command = new RestoreCardCommand(
             card,
             [block],
             [deckCard]);
 
-        var result = await Handler.Handle(
-            command,
-            CancellationToken.None);
+        var exception =
+            await Assert.ThrowsAsync<NotFoundException>(
+                () => Handler.Handle(
+                    command,
+                    CancellationToken.None));
+
+        Assert.Equal(
+            $"Card {card.Name} was not found.",
+            exception.Message);
 
         _cardUpdateService.Verify(x => x.UpdateCardEntities(
             It.IsAny<Guid>(),
@@ -194,12 +200,10 @@ public class RestoreCardCommandHandlerTests
         _unitOfWork.Verify(
             x => x.SaveChangesAsync(It.IsAny<CancellationToken>()),
             Times.Never);
-
-        Assert.Null(result);
     }
 
     [Fact]
-    public async Task Should_Return_Null_If_Card_Update_Fails()
+    public async Task Should_Not_Continue_If_Card_Update_Fails()
     {
         var cardId = Guid.NewGuid();
 
@@ -211,7 +215,7 @@ public class RestoreCardCommandHandlerTests
             .Setup(x => x.RestoreCardAsync(
                 card,
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(card);
+            .ReturnsAsync((card, false));
 
         _cardUpdateService
             .Setup(x => x.UpdateCardEntities(
@@ -219,16 +223,18 @@ public class RestoreCardCommandHandlerTests
                 It.IsAny<CardBlock[]>(),
                 It.IsAny<DeckCard[]>(),
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync((CardUpdate?)null);
+            .ThrowsAsync(new InvalidOperationException(
+                "Failed to update card entities."));
 
         var command = new RestoreCardCommand(
             card,
             [block],
             [deckCard]);
 
-        var result = await Handler.Handle(
-            command,
-            CancellationToken.None);
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => Handler.Handle(
+                command,
+                CancellationToken.None));
 
         _cardUpdateService.Verify(x => x.UpdateCardEntities(
             cardId,
@@ -249,12 +255,10 @@ public class RestoreCardCommandHandlerTests
         _unitOfWork.Verify(
             x => x.SaveChangesAsync(It.IsAny<CancellationToken>()),
             Times.Never);
-
-        Assert.Null(result);
     }
 
     [Fact]
-    public async Task Should_Return_Null_If_Card_Not_Deleted()
+    public async Task Should_Throw_Conflict_If_Card_Not_Deleted()
     {
         var cardId = Guid.NewGuid();
 
@@ -263,38 +267,53 @@ public class RestoreCardCommandHandlerTests
         var block = ValidBlock(cardId: cardId);
         var deckCard = ValidDeckCard(cardId: cardId);
 
+        var serverCard = ValidCard(
+            id: cardId,
+            name: "Server Version");
+
+        var serverSync = new CardSyncDto
+        {
+            Card = serverCard,
+            Blocks = [],
+            DeckCards = [],
+            Sequence = 15
+        };
+
         _cardRepository
             .Setup(x => x.RestoreCardAsync(
                 card,
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync((FlashCard?)null);
+            .ReturnsAsync((card, true));
+
+        _syncDataService
+        .Setup(x => x.GetCardSyncAsync(
+            cardId,
+            It.IsAny<CancellationToken>()))
+        .ReturnsAsync(serverSync);
 
         var command = new RestoreCardCommand(
             card,
             [block],
             [deckCard]);
 
-        var result = await Handler.Handle(
-            command,
-            CancellationToken.None);
+        var exception =
+            await Assert.ThrowsAsync<ConflictException<CardSyncDto>>(
+                () => Handler.Handle(
+                    command,
+                    CancellationToken.None));
 
-        _cardUpdateService.Verify(x => x.UpdateCardEntities(
-            It.IsAny<Guid>(),
-            It.IsAny<CardBlock[]>(),
-            It.IsAny<DeckCard[]>(),
+        Assert.Equal(
+            "The card was already restored since it was synchronized",
+            exception.Message);
+
+        Assert.Equal(
+            serverSync,
+            exception.ServerValue);
+
+        _syncDataService.Verify(x => x.GetCardSyncAsync(
+            cardId,
             It.IsAny<CancellationToken>()),
-            Times.Never);
-
-        _syncRepository.Verify(x => x.AddSyncChangeAsync(
-            It.IsAny<SyncChange>(),
-            It.IsAny<CancellationToken>()),
-            Times.Never);
-
-        _unitOfWork.Verify(
-            x => x.SaveChangesAsync(It.IsAny<CancellationToken>()),
-            Times.Never);
-
-        Assert.Null(result);
+            Times.Once);
     }
 
     [Fact]
@@ -319,7 +338,7 @@ public class RestoreCardCommandHandlerTests
             .Setup(x => x.RestoreCardAsync(
                 card,
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(card);
+            .ReturnsAsync((card, false));
 
         _cardUpdateService
             .Setup(x => x.UpdateCardEntities(
@@ -381,7 +400,7 @@ public class RestoreCardCommandHandlerTests
             .Setup(x => x.RestoreCardAsync(
                 card,
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(card);
+            .ReturnsAsync((card, false));
 
         _cardUpdateService
             .Setup(x => x.UpdateCardEntities(

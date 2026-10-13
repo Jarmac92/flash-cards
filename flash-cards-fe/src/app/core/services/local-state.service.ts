@@ -51,10 +51,11 @@ export class LocalStateService {
       blocks: this.db.getAll('blocks'),
     }).pipe(
       tap(({ cards, blocks }) => {
-        this.cards.next(cards);
-        this.blocks.next(blocks);
         this.cardMap = new Map(cards.map((c) => [c.id, c]));
         this.blockMap = this.createBlockMap(blocks);
+
+        this.cards.next(cards);
+        this.blocks.next(blocks);
       }),
       map(() => void 0),
     );
@@ -63,8 +64,8 @@ export class LocalStateService {
   refreshDecks(): Observable<void> {
     return this.db.getAll('deck').pipe(
       tap((decks) => {
-        this.decks.next(decks);
         this.deckMap = new Map(decks.map((c) => [c.id, c]));
+        this.decks.next(decks);
       }),
       map(() => void 0),
     );
@@ -73,8 +74,8 @@ export class LocalStateService {
   refreshProgress(): Observable<void> {
     return this.db.getAll('progress').pipe(
       tap((progress) => {
-        this.progress.next(progress);
         this.progressByStudyDeckMap = this.createDeckMap(progress);
+        this.progress.next(progress);
       }),
       map(() => void 0),
     );
@@ -83,9 +84,9 @@ export class LocalStateService {
   refreshDeckCards(): Observable<void> {
     return this.db.getAll('deckCards').pipe(
       tap((deckCards) => {
-        this.deckCards.next(deckCards);
         this.deckCardByCardMap = this.createDeckCardByCardMap(deckCards);
         this.deckCardByDeckMap = this.createDeckCardByDeckMap(deckCards);
+        this.deckCards.next(deckCards);
       }),
       map(() => void 0),
     );
@@ -94,8 +95,8 @@ export class LocalStateService {
   refreshDeckChildren(): Observable<void> {
     return this.db.getAll('deckChildren').pipe(
       tap((deckChildren) => {
-        this.deckChildren.next(deckChildren);
         this.deckChildrenByParentMap = this.createDeckChildrenByParentMap(deckChildren);
+        this.deckChildren.next(deckChildren);
       }),
       map(() => void 0),
     );

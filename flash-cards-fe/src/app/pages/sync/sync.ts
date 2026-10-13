@@ -23,23 +23,7 @@ export class Sync {
   private dialogRef: MatDialogRef<ConflictResolveDialog> | MatDialogRef<WarningDialog> | null =
     null;
 
-  exampleConflict: ConflictOfflineRequest = {
-    id: crypto.randomUUID(),
-    method: 'PUT',
-    path: 'cards',
-    payload: {},
-    createdAt: new Date(),
-    queueStatus: 'Conflict',
-    displayName: 'Test Card',
-    displayOperation: 'Edit Card',
-    error: {
-      title: 'Conflict',
-      status: 409,
-      serverValue: {},
-    },
-  };
-
-  readonly queue$ = [this.exampleConflict];
+  readonly queue$ = this.sync.queue$;
   readonly syncing$ = this.sync.isSyncing$;
 
   readonly displayedColumns: string[] = [
@@ -65,7 +49,7 @@ export class Sync {
       .afterClosed()
       .pipe(
         filter((result): result is PendingOfflineRequest => !!result),
-        switchMap((result) => this.sync.addToQueue(result)),
+        switchMap((result) => this.sync.updateQueue(result)),
         finalize(() => (this.dialogRef = null)),
       )
       .subscribe();

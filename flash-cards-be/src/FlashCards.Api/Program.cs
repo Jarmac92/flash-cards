@@ -1,6 +1,9 @@
 using System.Text.Json.Serialization;
+using FlashCards.Api.Cards.DTOs;
 using FlashCards.Api.Middleware;
+using FlashCards.Application.Cards.DTOs;
 using FlashCards.Application.Cards.Validators;
+using FlashCards.Domain.Entities;
 using FlashCards.Infrastructure;
 using FlashCards.Infrastructure.Persistence;
 using FluentValidation;
@@ -57,7 +60,47 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
-app.UseHttpsRedirection();
+if (app.Environment.IsEnvironment("Testing"))
+{
+    app.MapGet("/test-ready", () => Results.Ok());
+
+    app.MapPost("/test-reset", async (
+        AppDbContext db,
+        CancellationToken ct) =>
+    {
+        await db.Database.EnsureDeletedAsync(ct);
+        await db.Database.MigrateAsync(ct);
+
+        return Results.NoContent();
+    });
+
+    app.MapPatch("/test-update-card", async (
+        CardRequest request,
+        AppDbContext db) =>
+    {
+        var card = await db.Cards.FindAsync(request.Card.Id);
+
+        if (card is null)
+        {
+            return Results.NotFound();
+        }
+
+        card.Name = request.Card.Name;
+        card.Version = request.Card.Version;
+        card.UpdatedAt = request.Card.UpdatedAt;
+        card.DeletedAt = request.Card.DeletedAt;
+
+        await db.SaveChangesAsync();
+
+        return Results.NoContent();
+    });
+}
+
+if (!app.Environment.IsEnvironment("Testing"))
+{
+    app.UseHttpsRedirection();
+}
+
 app.UseAuthorization();
 
 app.MapControllers();

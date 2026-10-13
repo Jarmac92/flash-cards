@@ -6,7 +6,7 @@ import { MatTableDataSource, MatTableModule } from '@angular/material/table';
 import { MatSort, MatSortModule, Sort } from '@angular/material/sort';
 import { MatPaginator, MatPaginatorModule } from '@angular/material/paginator';
 import { DisplayCard } from '../../features/cards/display';
-import { filter, finalize, map, Observable, switchMap, tap } from 'rxjs';
+import { combineLatest, filter, finalize, map, Observable, switchMap, tap } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -53,22 +53,18 @@ export class CardManagement {
   @ViewChild(MatSort) sort!: MatSort;
 
   ngOnInit(): void {
-    this.cardService.cards$
+    combineLatest([this.cardService.cards$, this.cardService.blocks$])
       .pipe(
-        map((cards) =>
+        map(([cards]) =>
           cards
             .filter((card) => !card.deletedAt)
-            .map((card) => {
-              const blocks = this.cardService.getBlocks(card.id);
-
-              return {
-                card: card,
-                blocks: [...blocks].sort((a, b) => {
-                  if (a.side === b.side) return 0;
-                  return a.side === 'Front' ? -1 : 1;
-                }),
-              };
-            }),
+            .map((card) => ({
+              card,
+              blocks: [...this.cardService.getBlocks(card.id)].sort((a, b) => {
+                if (a.side === b.side) return 0;
+                return a.side === 'Front' ? -1 : 1;
+              }),
+            })),
         ),
         takeUntilDestroyed(this.destroyRef),
       )
@@ -155,7 +151,7 @@ export class CardManagement {
       .subscribe();
   }
 
-  editCard(card: FlashCard, blocks: CardBlock[]) : void {
+  editCard(card: FlashCard, blocks: CardBlock[]): void {
     this.dialogRef = this.dialog.open(AddEditCardDialog, {
       data: { card, blocks },
     });

@@ -92,7 +92,7 @@ describe('Sync', () => {
 
       component.resolveConflict(request);
 
-      expect(syncService.addToQueue).toHaveBeenCalledWith(resolvedRequest);
+      expect(syncService.updateQueue).toHaveBeenCalledWith(resolvedRequest);
     });
 
     it('should not add anything to the queue when cancelled', () => {

@@ -36,7 +36,22 @@ public class EditCardCommandHandler
 
         if (card is null)
         {
-            return null;
+            throw new NotFoundException(
+                $"Card {request.Card.Name} was not found."
+            );
+        }
+
+        if (card.DeletedAt is not null)
+        {
+            var serverCardSync =
+                await _syncDataService.GetCardSyncAsync(
+                    card.Id,
+                    ct);
+
+            throw new ConflictException<CardSyncDto?>(
+                "The card was deleted since it was synchronized",
+                serverCardSync
+            );
         }
 
         var updateResult = await _cardUpdateService.UpdateCardEntities(
@@ -44,11 +59,6 @@ public class EditCardCommandHandler
             request.Blocks,
             request.DeckCards,
             ct);
-
-        if (updateResult is null)
-        {
-            return null;
-        }
 
         SyncChange change = new()
         {
@@ -70,9 +80,8 @@ public class EditCardCommandHandler
 
             if (serverCardSync is null)
             {
-                throw new ConflictException<CardSyncDto?>(
-                    "The card was deleted since it was synchronized",
-                    null
+                throw new NotFoundException(
+                    $"Card {request.Card.Name} was not found."
                 );
             }
 

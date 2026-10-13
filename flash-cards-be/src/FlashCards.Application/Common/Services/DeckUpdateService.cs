@@ -1,5 +1,6 @@
 
 
+using FlashCards.Application.Common.Exceptions;
 using FlashCards.Application.Interfaces;
 using FlashCards.Domain.Entities;
 
@@ -19,7 +20,7 @@ public class DeckUpdateService : IDeckUpdateService
         _deckChildRepository = deckChildRepository;
     }
 
-    public async Task<DeckUpdate?> UpdateDeckEntities(Guid deckId, DeckCard[] deckCards, DeckChild[] deckChildren, CancellationToken ct)
+    public async Task<DeckUpdate> UpdateDeckEntities(Guid deckId, DeckCard[] deckCards, DeckChild[] deckChildren, CancellationToken ct)
     {
         var dbDeckCards = await _deckCardRepository.GetDeckCardsAsync([deckId], [], ct);
 
@@ -52,7 +53,9 @@ public class DeckUpdateService : IDeckUpdateService
 
             if (!deleted)
             {
-                return null;
+                throw new UpdateFailedException(
+                    $"Failed to delete deck cards for deck."
+                );
             }
         }
 
@@ -64,7 +67,9 @@ public class DeckUpdateService : IDeckUpdateService
 
             if (added.Length != deckCardsToAdd.Length)
             {
-                return null;
+                throw new UpdateFailedException(
+                    $"Failed to add all deck cards for deck."
+                );
             }
         }
 
@@ -77,7 +82,9 @@ public class DeckUpdateService : IDeckUpdateService
 
             if (edited is null || edited.Length != deckCardsToEdit.Length)
             {
-                return null;
+                throw new UpdateFailedException(
+                    $"Failed to update all deck cards for deck."
+                );
             }
         }
 
@@ -103,7 +110,9 @@ public class DeckUpdateService : IDeckUpdateService
 
             if (!deleted)
             {
-                return null;
+                throw new UpdateFailedException(
+                    $"Failed to delete deck children for deck."
+                );
             }
         }
 
@@ -115,7 +124,9 @@ public class DeckUpdateService : IDeckUpdateService
 
             if (added.Length != deckChildrenToAdd.Length)
             {
-                return null;
+                throw new UpdateFailedException(
+                    $"Failed to add all deck children for deck."
+                );
             }
         }
 
