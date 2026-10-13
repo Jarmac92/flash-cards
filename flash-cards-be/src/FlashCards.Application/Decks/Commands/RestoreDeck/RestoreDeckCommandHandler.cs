@@ -33,11 +33,23 @@ public class RestoreDeckCommandHandler
 
     public async Task<DeckSyncDto?> Handle(RestoreDeckCommand request, CancellationToken ct)
     {
-        var deck = await _deckRepository.RestoreDeckAsync(request.Deck, ct);
+        var (deck, alreadyRestored) = await _deckRepository.RestoreDeckAsync(request.Deck, ct);
 
         if (deck is null)
         {
-            return null;
+            throw new NotFoundException(
+                $"Deck {request.Deck.Name} was not found."
+            );
+        }
+
+        if (alreadyRestored)
+        {
+            var serverDeckSync = await _syncDataService.GetDeckSyncAsync(request.Deck.Id, ct);
+
+            throw new ConflictException<DeckSyncDto?>(
+                "The deck was already restored since it was synchronized",
+                serverDeckSync
+            );
         }
 
         var updateResult = await _deckUpdateService.UpdateDeckEntities(
@@ -45,11 +57,6 @@ public class RestoreDeckCommandHandler
             request.DeckCards,
             request.DeckChildren,
             ct);
-
-        if (updateResult is null)
-        {
-            return null;
-        }
 
         SyncChange change = new()
         {

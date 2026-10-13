@@ -1,14 +1,23 @@
-import { ApplicationConfig, inject, provideAppInitializer, provideBrowserGlobalErrorListeners } from '@angular/core';
+import {
+  ApplicationConfig,
+  inject,
+  provideAppInitializer,
+  provideBrowserGlobalErrorListeners,
+} from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { routes } from './app.routes';
 import { DbService } from './core/services/db.service';
-import { DexieService } from './core/services';
+import { DexieService, LocalStateService } from './core/services';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { errorInterceptor } from './core/interceptors';
+import { firstValueFrom } from 'rxjs';
 
-function initializeDatabase() {
+async function initializeApp() {
   const db = inject(DbService);
-  return db.createDB();
+  const localState = inject(LocalStateService);
+
+  await db.createDB();
+  await firstValueFrom(localState.refresh());
 }
 
 export const appConfig: ApplicationConfig = {
@@ -16,7 +25,7 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes),
     { provide: DbService, useExisting: DexieService },
-    provideAppInitializer(initializeDatabase),
-    provideHttpClient(withInterceptors([errorInterceptor]))
+    provideAppInitializer(initializeApp),
+    provideHttpClient(withInterceptors([errorInterceptor])),
   ],
 };

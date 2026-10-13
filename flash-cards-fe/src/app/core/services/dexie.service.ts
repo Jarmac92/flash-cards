@@ -120,30 +120,47 @@ export class DexieService extends DbService {
     const tables = storeNames.map((storeName) => db.table(storeName));
 
     return from(
-      db.transaction('rw', tables, () =>
+      db.transaction('rw', tables, (dexieTx) =>
         operation({
-          clear: async <K extends StoreName>(storeName: K) => {
-            await db.table(storeName).clear();
+          clear: <K extends StoreName>(storeName: K) => dexieTx.table(storeName).clear(),
+
+          bulkAdd: <K extends StoreName>(storeName: K, items: DbTables[K][]) => {
+            if (items.length === 0) {
+              return Promise.resolve();
+            }
+
+            return dexieTx
+              .table(storeName)
+              .bulkAdd(items)
+              .then(() => void 0);
           },
 
-          bulkAdd: async <K extends StoreName>(storeName: K, items: DbTables[K][]) => {
-            await db.table(storeName).bulkAdd(items);
+          bulkPut: <K extends StoreName>(storeName: K, items: DbTables[K][]) => {
+            if (items.length === 0) {
+              return Promise.resolve();
+            }
+
+            return dexieTx
+              .table(storeName)
+              .bulkPut(items)
+              .then(() => void 0);
           },
 
-          bulkPut: async <K extends StoreName>(storeName: K, items: DbTables[K][]) => {
-            await db.table(storeName).bulkPut(items);
-          },
+          put: <K extends StoreName>(storeName: K, item: DbTables[K]) =>
+            dexieTx
+              .table(storeName)
+              .put(item)
+              .then(() => void 0),
 
-          put: async <K extends StoreName>(storeName: K, item: DbTables[K]) => {
-            await db.table(storeName).put(item);
-          },
+          delete: <K extends StoreName>(storeName: K, key: DbKey) =>
+            dexieTx.table(storeName).delete(key),
 
-          delete: async <K extends StoreName>(storeName: K, key: DbKey) => {
-            await db.table(storeName).delete(key);
-          },
+          bulkDelete: <K extends StoreName>(storeName: K, keys: DbKey[]) => {
+            if (keys.length === 0) {
+              return Promise.resolve();
+            }
 
-          bulkDelete: async <K extends StoreName>(storeName: K, keys: DbKey[]) => {
-            await db.table(storeName).bulkDelete(keys);
+            return dexieTx.table(storeName).bulkDelete(keys);
           },
         }),
       ),

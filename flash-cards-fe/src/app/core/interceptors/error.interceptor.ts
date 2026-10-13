@@ -40,5 +40,5 @@ function getErrorMessage(error: HttpErrorResponse): string {
 }
 
 function isValidationProblem(problem: ApiProblem): problem is ValidationProblem {
-  return 'error' in problem;
+  return 'errors' in problem;
 }

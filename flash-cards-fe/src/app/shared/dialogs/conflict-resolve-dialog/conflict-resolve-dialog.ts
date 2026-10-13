@@ -8,15 +8,11 @@ import {
   MatDialogRef,
   MatDialogTitle,
 } from '@angular/material/dialog';
-import {
-  ConflictOfflineRequest,
-  DeleteItem,
-  PendingOfflineRequest,
-} from '../../../core/models';
+import { ConflictOfflineRequest, DeleteItem, PendingOfflineRequest } from '../../../core/models';
 import { MatRadioModule } from '@angular/material/radio';
 import { FormsModule } from '@angular/forms';
 import { SyncDataHandlerService, SyncService } from '../../../core/services';
-import { switchMap } from 'rxjs';
+import { switchMap, tap } from 'rxjs';
 import { CardRequest, CardSync } from '../../../features/cards/api';
 import { DeckSync } from '../../../features/decks/api';
 import { DeckRequest } from '../../../features/decks/api/deck-request.model';
@@ -35,7 +31,7 @@ type ConflictChoice = 'server' | 'local';
     MatButtonModule,
     MatRadioModule,
     FormsModule,
-    MatCardModule
+    MatCardModule,
   ],
   templateUrl: './conflict-resolve-dialog.html',
   styleUrl: './conflict-resolve-dialog.scss',
@@ -70,13 +66,21 @@ export class ConflictResolveDialog {
     let path = this.data.request.path;
 
     switch (this.data.request.path) {
-      case 'card/edit':
-        if (serverValue === null) {
-          path = 'card/restore';
-        } else {
-          (payload as CardRequest).card.version = (serverValue as CardSync).card.version;
+      case 'card/edit': {
+        const serverCard = serverValue as CardSync | null;
+
+        if (!serverCard) {
+          throw new Error('Conflict did not contain server card.');
         }
+
+        (payload as CardRequest).card.version = serverCard.card.version;
+
+        if (serverCard.card.deletedAt) {
+          path = 'card/restore';
+        }
+
         break;
+      }
       case 'card/delete': {
         const cardMap = new Map<string, number>(
           (serverValue as CardSync[]).map((c) => [c.card.id, c.card.version]),
@@ -91,13 +95,21 @@ export class ConflictResolveDialog {
         }
         break;
       }
-      case 'deck/edit':
-        if (serverValue === null) {
-          path = 'deck/restore';
-        } else {
-          (payload as DeckRequest).deck.version = (serverValue as DeckSync).deck.version;
+      case 'deck/edit': {
+        const serverDeck = serverValue as DeckSync | null;
+
+        if (!serverDeck) {
+          throw new Error('Conflict did not contain server deck.');
         }
+
+        (payload as DeckRequest).deck.version = serverDeck.deck.version;
+
+        if (serverDeck.deck.deletedAt) {
+          path = 'deck/restore';
+        }
+
         break;
+      }
       case 'deck/delete': {
         const versions = new Map(
           (serverValue as DeckSync[]).map((x) => [x.deck.id, x.deck.version]),

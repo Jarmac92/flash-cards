@@ -33,11 +33,23 @@ public class RestoreCardCommandHandler
 
     public async Task<CardSyncDto?> Handle(RestoreCardCommand request, CancellationToken ct)
     {
-        var card = await _cardRepository.RestoreCardAsync(request.Card, ct);
+        var (card, alreadyRestored) = await _cardRepository.RestoreCardAsync(request.Card, ct);
 
         if (card is null)
         {
-            return null;
+            throw new NotFoundException(
+                $"Card {request.Card.Name} was not found."
+            );
+        }
+
+        if (alreadyRestored)
+        {
+            var serverCardSync = await _syncDataService.GetCardSyncAsync(request.Card.Id, ct);
+
+            throw new ConflictException<CardSyncDto?>(
+                "The card was already restored since it was synchronized",
+                serverCardSync
+            );
         }
 
         var updateResult = await _cardUpdateService.UpdateCardEntities(
@@ -45,12 +57,7 @@ public class RestoreCardCommandHandler
             request.Blocks,
             request.DeckCards,
             ct);
-
-        if (updateResult is null)
-        {
-            return null;
-        }
-
+            
         SyncChange change = new()
         {
             EntityId = card.Id,

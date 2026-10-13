@@ -1,7 +1,14 @@
 import { inject, Injectable } from '@angular/core';
 import { DbService, DbTransaction } from './db.service';
-import { forkJoin, map, Observable, of, switchMap } from 'rxjs';
-import { ApplySyncs, ConflictDisplay, ConflictDisplayChange, ConflictDisplayField, ConflictOfflineRequest, SyncChange } from '../models';
+import { catchError, forkJoin, map, Observable, of, switchMap, tap, throwError } from 'rxjs';
+import {
+  ApplySyncs,
+  ConflictDisplay,
+  ConflictDisplayChange,
+  ConflictDisplayField,
+  ConflictOfflineRequest,
+  SyncChange,
+} from '../models';
 import { LocalStateService } from './local-state.service';
 import { DeckSync } from '../../features/decks/api';
 import { HttpService } from './http.service';
@@ -76,15 +83,15 @@ export class SyncDataHandlerService {
 
     const cardIds = changes
       .filter((x) => x.operation !== 'Delete' && x.entityType === 'FlashCard')
-      .map((x) => x.guid);
+      .map((x) => x.entityId);
 
     const deckIds = changes
       .filter((x) => x.operation !== 'Delete' && x.entityType === 'Deck')
-      .map((x) => x.guid);
+      .map((x) => x.entityId);
 
     const progressIds = changes
       .filter((x) => x.operation !== 'Delete' && x.entityType === 'CardProgress')
-      .map((x) => x.guid);
+      .map((x) => x.entityId);
 
     return forkJoin({
       cards: cardIds.length ? this.fetchCards({ ids: cardIds, deckIds: [] }) : of([]),
@@ -142,7 +149,7 @@ export class SyncDataHandlerService {
       case 'Deck':
       case 'CardProgress':
         return {
-          id: change.guid,
+          id: change.entityId,
           entityType: change.entityType,
         };
       default:
@@ -187,7 +194,7 @@ export class SyncDataHandlerService {
   }
 
   fetchDecks(request: string[]): Observable<DeckSync[]> {
-    return this.http.post<DeckSync[]>('deck/pull', request);
+    return this.http.post<DeckSync[]>('deck/pull', { ids: request });
   }
 
   fetchCards(request: PullCardsRequest): Observable<CardSync[]> {
@@ -234,7 +241,7 @@ export class SyncDataHandlerService {
           await this.deckState.replaceDeckChildrenTx(tx, deckSync.deck.id, deckSync.deckChildren);
         }
 
-        if (sequence !== undefined) {
+        if (sequence) {
           await tx.put('settings', {
             key: 'sequence',
             value: sequence,
@@ -258,18 +265,18 @@ export class SyncDataHandlerService {
 
     const cards = cardSyncs.map((x) => FlashCardMapper.fromDto(x.card));
 
-    const blocks = cardSyncs.flatMap((x) => x.blocks);
+    const blocks = cardSyncs.flatMap((x) => x.blocks ?? []);
 
     return this.db
       .transaction(['cards', 'blocks', 'deckCards', 'settings'], async (tx) => {
         await tx.bulkPut('cards', cards);
         await tx.bulkPut('blocks', blocks);
-
+        
         for (const cardSync of cardSyncs) {
           await this.deckState.replaceCardDeckCardsTx(tx, cardSync.card.id, cardSync.deckCards);
         }
 
-        if (sequence !== undefined) {
+        if (sequence) {
           await tx.put('settings', {
             key: 'sequence',
             value: sequence,
@@ -295,7 +302,7 @@ export class SyncDataHandlerService {
       .transaction(['progress', 'settings'], async (tx) => {
         await tx.bulkPut('progress', progress);
 
-        if (sequence !== undefined) {
+        if (sequence) {
           await tx.put('settings', {
             key: 'sequence',
             value: sequence,
@@ -309,7 +316,7 @@ export class SyncDataHandlerService {
   }
 
   private getLatestSequence(syncs: { sequence?: number }[]): number | undefined {
-    const sequences = syncs.map((x) => x.sequence).filter((x): x is number => x !== undefined);
+    const sequences = syncs.map((x) => x.sequence).filter((x): x is number => x !== null);
 
     return sequences.length ? Math.max(...sequences) : undefined;
   }
@@ -533,8 +540,12 @@ export class SyncDataHandlerService {
 
     return {
       label: 'Cards',
-      local: local.filter((x) => !serverIds.has(x.cardId)).map((x) => this.localState.getCardName(x.cardId)),
-      server: server.filter((x) => !localIds.has(x.cardId)).map((x) => this.localState.getCardName(x.cardId)),
+      local: local
+        .filter((x) => !serverIds.has(x.cardId))
+        .map((x) => this.localState.getCardName(x.cardId)),
+      server: server
+        .filter((x) => !localIds.has(x.cardId))
+        .map((x) => this.localState.getCardName(x.cardId)),
     };
   }
 

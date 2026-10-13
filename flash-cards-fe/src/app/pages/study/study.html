@@ -1,28 +1,28 @@
-@if (decks.length) {
+@if (decks().length) {
   <div class="top-row">
     <div>
       <mat-label>Deck</mat-label>
-      <mat-select [value]="selectedDeck" (valueChange)="changeDeck($event)">
-        @for (deck of decks; track deck.id) {
+      <mat-select data-testid="study-deck-select" [value]="selectedDeck()" (valueChange)="changeDeck($event)">
+        @for (deck of decks(); track deck.id) {
           <mat-option [value]="deck">{{ deck.name }}</mat-option>
         }
       </mat-select>
     </div>
-    @if (subDecks.length) {
+    @if (subDecks().length) {
       <div>
         <mat-label>Subdeck</mat-label>
-        <mat-select [value]="selectedSubDeck" (valueChange)="changeSubDeck($event)">
-          @for (deck of subDecks; track deck.id) {
+        <mat-select [value]="selectedSubDeck()" (valueChange)="changeSubDeck($event)">
+          @for (deck of subDecks(); track deck.id) {
             <mat-option [value]="deck">{{ deck.name }}</mat-option>
           }
         </mat-select>
       </div>
     }
 
-    @if (selectedDeckCard) {
+    @if (selectedDeckCard()) {
       <div>
         <mat-label>Difficulty</mat-label>
-        <mat-select [value]="selectedDeckCard.difficulty" (valueChange)="setDifficulty($event)">
+        <mat-select [value]="selectedDeckCard()?.difficulty" (valueChange)="setDifficulty($event)">
           @for (difficulty of difficultySelect; track difficulty) {
             <mat-option [value]="difficulty">
               {{ difficulty }}
@@ -33,7 +33,7 @@
     }
     <button matButton (click)="resetProgressWarning()">Reset</button>
   </div>
-  @if (selectedDeckCards.length) {
+  @if (selectedDeckCards().length) {
     <div>
       <mat-card>
         <mat-card-header>
@@ -42,10 +42,10 @@
         <mat-card-content>
           <mat-expansion-panel hideToggle>
             <mat-expansion-panel-header>
-              <mat-panel-title> {{ selectedCard?.name }} </mat-panel-title>
-              <mat-panel-description> {{ selectedFront?.textValue }} </mat-panel-description>
+              <mat-panel-title> {{ selectedCard()?.name }} </mat-panel-title>
+              <mat-panel-description> {{ selectedFront()?.textValue }} </mat-panel-description>
             </mat-expansion-panel-header>
-            <p>{{ selectedBack?.textValue }}</p>
+            <p>{{ selectedBack()?.textValue }}</p>
           </mat-expansion-panel>
         </mat-card-content>
         <mat-card-footer>
@@ -70,7 +70,7 @@
       </button>
     </div>
     <div class="position-row">
-      <span> {{ (selectedDeckCard?.position ?? 0) + 1 }} / {{ selectedDeckCards.length }} </span>
+      <span> {{ (selectedDeckCard()?.position ?? 0) + 1 }} / {{ selectedDeckCards().length }} </span>
     </div>
   } @else {
     <div class="empty-message">No cards to study.</div>

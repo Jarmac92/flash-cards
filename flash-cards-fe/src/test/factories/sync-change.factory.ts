@@ -5,7 +5,7 @@ export function createSyncChange(
 ): SyncChange {
   return {
     entityType: "FlashCard",
-    guid: crypto.randomUUID(),
+    entityId: crypto.randomUUID(),
     changedAt: new Date(),
     operation: 'Create',
     sequence: 5,

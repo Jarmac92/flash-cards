@@ -3,12 +3,20 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ConflictResolveDialog } from './conflict-resolve-dialog';
 import { createMockSyncDataHandlerService, createMockSyncService } from '../../../../test/mocks';
 import { ConflictOfflineRequest, DeleteItem, PendingOfflineRequest } from '../../../core/models';
-import { createCard, createCardRequest, createCardSync, createConflictRequest, createDeckRequest, createReviewProgressRequest } from '../../../../test/factories';
+import {
+  createCard,
+  createCardRequest,
+  createCardSync,
+  createConflictRequest,
+  createDeckRequest,
+  createReviewProgressRequest,
+} from '../../../../test/factories';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { SyncDataHandlerService, SyncService } from '../../../core/services';
 import { CardRequest, CardSync } from '../../../features/cards/api';
 import { DeckRequest } from '../../../features/decks/api/deck-request.model';
 import { ReviewProgressRequest } from '../../../features/card-progress/api';
+import { DeckSync } from '../../../features/decks/api';
 
 describe('ConflictResolveDialog', () => {
   let dialogRef: {
@@ -16,16 +24,14 @@ describe('ConflictResolveDialog', () => {
   };
 
   let sync: ReturnType<typeof createMockSyncService>;
-  let syncDataHandler: ReturnType<typeof createMockSyncDataHandlerService>
+  let syncDataHandler: ReturnType<typeof createMockSyncDataHandlerService>;
 
   let dialogData: {
     request: ConflictOfflineRequest;
   };
 
   function createComponent(): ConflictResolveDialog {
-    return TestBed.runInInjectionContext(
-      () => new ConflictResolveDialog(),
-    );
+    return TestBed.runInInjectionContext(() => new ConflictResolveDialog());
   }
 
   beforeEach(() => {
@@ -68,9 +74,7 @@ describe('ConflictResolveDialog', () => {
 
       component.display();
 
-      expect(syncDataHandler.buildConflictDisplay).toHaveBeenCalledWith(
-        dialogData.request,
-      );
+      expect(syncDataHandler.buildConflictDisplay).toHaveBeenCalledWith(dialogData.request);
     });
   });
 
@@ -84,13 +88,9 @@ describe('ConflictResolveDialog', () => {
     it('should resolve using the server when server is selected', () => {
       const component = createComponent();
 
-      const serverSpy = vi
-        .spyOn(component, 'resolveServer')
-        .mockImplementation(() => {});
+      const serverSpy = vi.spyOn(component, 'resolveServer').mockImplementation(() => {});
 
-      const localSpy = vi
-        .spyOn(component, 'resolveLocal')
-        .mockImplementation(() => {});
+      const localSpy = vi.spyOn(component, 'resolveLocal').mockImplementation(() => {});
 
       component.selectedValue.set('server');
 
@@ -103,13 +103,9 @@ describe('ConflictResolveDialog', () => {
     it('should resolve using the local value when local is selected', () => {
       const component = createComponent();
 
-      const serverSpy = vi
-        .spyOn(component, 'resolveServer')
-        .mockImplementation(() => {});
+      const serverSpy = vi.spyOn(component, 'resolveServer').mockImplementation(() => {});
 
-      const localSpy = vi
-        .spyOn(component, 'resolveLocal')
-        .mockImplementation(() => {});
+      const localSpy = vi.spyOn(component, 'resolveLocal').mockImplementation(() => {});
 
       component.selectedValue.set('local');
 
@@ -145,23 +141,35 @@ describe('ConflictResolveDialog', () => {
 
       expect(dialogRef.close).toHaveBeenCalledTimes(1);
 
-      const result = dialogRef.close.mock
-        .calls[0][0] as PendingOfflineRequest;
+      const result = dialogRef.close.mock.calls[0][0] as PendingOfflineRequest;
 
       expect(result.path).toBe('card/edit');
 
-      expect(
-        (result.payload as CardRequest).card.version,
-      ).toBe(10);
+      expect((result.payload as CardRequest).card.version).toBe(10);
     });
 
     it('should use card/restore when the server card was deleted', () => {
       dialogData.request = createConflictRequest({
         path: 'card/edit',
+        payload: {
+          card: {
+            id: 'card-1',
+            name: 'Local Card',
+            version: 6
+          }
+        },
         error: {
           title: 'Conflict',
           status: 409,
-          serverValue: null,
+          serverValue: {
+            card: {
+              id: 'card-1',
+              version: 7,
+              deletedAt: new Date().toISOString()
+            },
+            blocks: [],
+            deckCards: []
+          },
         },
       });
 
@@ -169,10 +177,10 @@ describe('ConflictResolveDialog', () => {
 
       component.resolveLocal();
 
-      const result = dialogRef.close.mock
-        .calls[0][0] as PendingOfflineRequest;
+      const result = dialogRef.close.mock.calls[0][0] as PendingOfflineRequest;
 
       expect(result.path).toBe('card/restore');
+      expect((result.payload as CardRequest).card.version).toBe(7);
     });
 
     it('should update matching card versions for card/delete', () => {
@@ -219,8 +227,7 @@ describe('ConflictResolveDialog', () => {
 
       component.resolveLocal();
 
-      const result = dialogRef.close.mock
-        .calls[0][0] as PendingOfflineRequest;
+      const result = dialogRef.close.mock.calls[0][0] as PendingOfflineRequest;
 
       const resultPayload = result.payload as DeleteItem[];
 
@@ -262,14 +269,11 @@ describe('ConflictResolveDialog', () => {
 
       component.resolveLocal();
 
-      const result = dialogRef.close.mock
-        .calls[0][0] as PendingOfflineRequest;
+      const result = dialogRef.close.mock.calls[0][0] as PendingOfflineRequest;
 
       expect(result.path).toBe('deck/edit');
 
-      expect(
-        (result.payload as DeckRequest).deck.version,
-      ).toBe(15);
+      expect((result.payload as DeckRequest).deck.version).toBe(15);
     });
 
     it('should use deck/restore when the server deck was deleted', () => {
@@ -285,7 +289,16 @@ describe('ConflictResolveDialog', () => {
         error: {
           title: 'Conflict',
           status: 409,
-          serverValue: null,
+          serverValue: {
+            deck: {
+              id: 'deck-1',
+              name: 'Server Deck',
+              version: 5,
+              deletedAt: new Date().toISOString(),
+            },
+            deckCards: [],
+            deckChildren: [],
+          },
         },
       });
 
@@ -293,10 +306,10 @@ describe('ConflictResolveDialog', () => {
 
       component.resolveLocal();
 
-      const result = dialogRef.close.mock
-        .calls[0][0] as PendingOfflineRequest;
+      const result = dialogRef.close.mock.calls[0][0] as PendingOfflineRequest;
 
       expect(result.path).toBe('deck/restore');
+      expect((result.payload as DeckRequest).deck.version).toBe(5);
     });
 
     it('should update matching deck versions for deck/delete', () => {
@@ -343,8 +356,7 @@ describe('ConflictResolveDialog', () => {
 
       component.resolveLocal();
 
-      const result = dialogRef.close.mock
-        .calls[0][0] as PendingOfflineRequest;
+      const result = dialogRef.close.mock.calls[0][0] as PendingOfflineRequest;
 
       expect(result.payload).toEqual([
         {
@@ -388,12 +400,9 @@ describe('ConflictResolveDialog', () => {
 
       component.resolveLocal();
 
-      const result = dialogRef.close.mock
-        .calls[0][0] as PendingOfflineRequest;
+      const result = dialogRef.close.mock.calls[0][0] as PendingOfflineRequest;
 
-      expect(
-        (result.payload as ReviewProgressRequest).progress.version,
-      ).toBe(20);
+      expect((result.payload as ReviewProgressRequest).progress.version).toBe(20);
     });
 
     it('should throw when progress conflict does not contain server progress', () => {
@@ -417,9 +426,7 @@ describe('ConflictResolveDialog', () => {
 
       const component = createComponent();
 
-      expect(() => component.resolveLocal()).toThrow(
-        'Conflict did not contain server progress.',
-      );
+      expect(() => component.resolveLocal()).toThrow('Conflict did not contain server progress.');
 
       expect(dialogRef.close).not.toHaveBeenCalled();
     });
@@ -431,9 +438,7 @@ describe('ConflictResolveDialog', () => {
 
       const component = createComponent();
 
-      expect(() => component.resolveLocal()).toThrow(
-        'Invalid offline request.',
-      );
+      expect(() => component.resolveLocal()).toThrow('Invalid offline request.');
 
       expect(dialogRef.close).not.toHaveBeenCalled();
     });
@@ -451,8 +456,8 @@ describe('ConflictResolveDialog', () => {
         error: {
           serverValue: createCardSync(),
           title: 'Conflict',
-          status: 409
-        }
+          status: 409,
+        },
       });
 
       const component = createComponent();
@@ -500,14 +505,11 @@ describe('ConflictResolveDialog', () => {
 
       component.resolveLocal();
 
-      const result = dialogRef.close.mock
-        .calls[0][0] as PendingOfflineRequest;
+      const result = dialogRef.close.mock.calls[0][0] as PendingOfflineRequest;
 
       expect(result.payload).not.toBe(payload);
 
-      expect(
-        (result.payload as CardRequest).card.version,
-      ).toBe(99);
+      expect((result.payload as CardRequest).card.version).toBe(99);
 
       expect(payload.card.version).toBe(2);
     });
@@ -519,13 +521,9 @@ describe('ConflictResolveDialog', () => {
 
       component.resolveServer();
 
-      expect(syncDataHandler.handleConflict).toHaveBeenCalledWith(
-        dialogData.request,
-      );
+      expect(syncDataHandler.handleConflict).toHaveBeenCalledWith(dialogData.request);
 
-      expect(sync.deleteFromQueue).toHaveBeenCalledWith(
-        dialogData.request,
-      );
+      expect(sync.deleteFromQueue).toHaveBeenCalledWith(dialogData.request);
 
       expect(dialogRef.close).toHaveBeenCalledTimes(1);
       expect(dialogRef.close).toHaveBeenCalledWith();
@@ -536,9 +534,7 @@ describe('ConflictResolveDialog', () => {
 
       component.resolveServer();
 
-      expect(
-        syncDataHandler.handleConflict.mock.invocationCallOrder[0],
-      ).toBeLessThan(
+      expect(syncDataHandler.handleConflict.mock.invocationCallOrder[0]).toBeLessThan(
         sync.deleteFromQueue.mock.invocationCallOrder[0],
       );
     });

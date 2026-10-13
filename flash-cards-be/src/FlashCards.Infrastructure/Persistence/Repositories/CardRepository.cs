@@ -30,11 +30,18 @@ public class CardRepository : ICardRepository
 
     public async Task<FlashCard?> EditCardAsync(FlashCard card, CancellationToken ct)
     {
-        var dbCard = await _db.Cards.FirstOrDefaultAsync(c => c.Id == card.Id && c.DeletedAt == null, ct);
+        var dbCard = await _db.Cards
+            .FirstOrDefaultAsync(c => c.Id == card.Id, ct
+        );
 
         if (dbCard is null)
         {
             return null;
+        }
+
+        if (dbCard.DeletedAt is not null)
+        {
+            return dbCard;
         }
 
         _db.Entry(dbCard).Property(x => x.Version).OriginalValue = card.Version;
@@ -46,28 +53,33 @@ public class CardRepository : ICardRepository
         return dbCard;
     }
 
-    public async Task<FlashCard?> RestoreCardAsync(
+    public async Task<(FlashCard?, bool)> RestoreCardAsync(
         FlashCard card,
         CancellationToken ct)
     {
         var dbCard = await _db.Cards
             .FirstOrDefaultAsync(c => c.Id == card.Id, ct);
 
-        if (dbCard is null || dbCard.DeletedAt is null)
+        if (dbCard is null)
         {
-            return null;
+            return (null, false);
+        }
+
+        if (dbCard.DeletedAt is null)
+        {
+            return (dbCard, true);
         }
 
         _db.Entry(dbCard)
             .Property(x => x.Version)
-            .OriginalValue = dbCard.Version;
+            .OriginalValue = card.Version;
 
         dbCard.Name = card.Name;
         dbCard.DeletedAt = null;
         dbCard.UpdatedAt = DateTimeOffset.UtcNow;
         dbCard.Version++;
 
-        return dbCard;
+        return (dbCard, false);
     }
 
     public async Task<IReadOnlyList<FlashCard>> DeleteCardsAsync(DeleteItem[] items, CancellationToken ct)
@@ -99,12 +111,12 @@ public class CardRepository : ICardRepository
 
     public async Task<FlashCard?> GetCardAsync(Guid id, CancellationToken ct)
     {
-        return await _db.Cards.AsNoTracking().FirstOrDefaultAsync(c => c.Id == id && c.DeletedAt == null, ct);
+        return await _db.Cards.AsNoTracking().FirstOrDefaultAsync(c => c.Id == id, ct);
     }
 
     public async Task<IReadOnlyList<FlashCard>> GetCardsAsync(Guid[] ids, CancellationToken ct)
     {
-        return await _db.Cards.AsNoTracking().Where(c => ids.Contains(c.Id) && c.DeletedAt == null).ToListAsync(ct);
+        return await _db.Cards.AsNoTracking().Where(c => ids.Contains(c.Id)).ToListAsync(ct);
     }
 
     public async Task<IReadOnlyList<FlashCard>> GetAllCardsAsync(CancellationToken ct)

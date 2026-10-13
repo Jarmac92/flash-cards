@@ -27,6 +27,10 @@ coverage/
 *.suo
 *.sln.iml
 
+# Playwright
+playwright-report/
+test-results/
+
 # OS
 .DS_Store
 Thumbs.db

@@ -114,7 +114,7 @@ public class CardRepositoryTests
     }
 
     [Fact]
-    public async Task Should_Return_Null_When_Editing_Deleted_Card()
+    public async Task Should_Return_Card_When_Editing_Deleted_Card()
     {
         await using var factory = new SqliteTestDbFactory();
 
@@ -150,7 +150,9 @@ public class CardRepositoryTests
                 editRequest,
                 CancellationToken.None);
 
-            Assert.Null(result);
+            Assert.NotNull(result);
+            Assert.Equal(card.Id, result.Id);
+            Assert.NotNull(result.DeletedAt);
         }
     }
 
@@ -216,14 +218,15 @@ public class CardRepositoryTests
         {
             var repository = new CardRepository(db);
 
-            var restoreCard = await repository.RestoreCardAsync(card, CancellationToken.None);
+            var (restoreCard, alreadyRestored) = await repository.RestoreCardAsync(card, CancellationToken.None);
 
             Assert.Null(restoreCard);
+            Assert.False(alreadyRestored);
         }
     }
 
     [Fact]
-    public async Task Should_Return_Null_If_DeletedAt_Null_On_Restore()
+    public async Task Should_Return_True_If_DeletedAt_Null_On_Restore()
     {
         await using var factory = new SqliteTestDbFactory();
 
@@ -248,9 +251,10 @@ public class CardRepositoryTests
         {
             var repository = new CardRepository(db);
 
-            var restoreCard = await repository.RestoreCardAsync(card, CancellationToken.None);
+            var (restoreCard, alreadyRestored) = await repository.RestoreCardAsync(card, CancellationToken.None);
 
-            Assert.Null(restoreCard);
+            Assert.NotNull(restoreCard);
+            Assert.True(alreadyRestored);
         }
     }
 
@@ -503,39 +507,7 @@ public class CardRepositoryTests
     }
 
     [Fact]
-    public async Task Should_Not_Get_Deleted_Card()
-    {
-        await using var factory = new SqliteTestDbFactory();
-
-        var now = DateTimeOffset.UtcNow;
-        var card = new FlashCard
-        {
-            Id = Guid.NewGuid(),
-            Name = "Test Question",
-            CreatedAt = now,
-            UpdatedAt = now,
-            DeletedAt = now
-        };
-
-        await using (var db = await factory.CreateContextAsync())
-        {
-            await db.Cards.AddAsync(card);
-
-            await db.SaveChangesAsync();
-        }
-
-        await using (var db = await factory.CreateContextAsync())
-        {
-            var repository = new CardRepository(db);
-
-            var dbCard = await repository.GetCardAsync(card.Id, CancellationToken.None);
-
-            Assert.Null(dbCard);
-        }
-    }
-
-    [Fact]
-    public async Task Should_Only_Get_Active_Cards()
+    public async Task Should_Get_All_Cards()
     {
         await using var factory = new SqliteTestDbFactory();
 
@@ -579,8 +551,8 @@ public class CardRepositoryTests
             var cards = await repository.GetCardsAsync([deletedCard.Id, getCard.Id, getCard2.Id], CancellationToken.None);
 
             Assert.NotEmpty(cards);
-            Assert.Equal(2, cards.Count);
-            Assert.DoesNotContain(cards, x => x.Id == deletedCard.Id);
+            Assert.Equal(3, cards.Count);
+            Assert.Contains(cards, x => x.Id == deletedCard.Id);
             Assert.Contains(cards, x => x.Id == getCard.Id);
             Assert.Contains(cards, x => x.Id == getCard2.Id);
         }
