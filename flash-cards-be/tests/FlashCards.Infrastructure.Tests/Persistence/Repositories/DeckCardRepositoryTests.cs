@@ -1,26 +1,13 @@
-using FlashCards.Domain.Entities;
 using FlashCards.Domain.Enums;
 using FlashCards.Infrastructure.Persistence.Repositories;
 using FlashCards.Infrastructure.Tests.Helpers;
+using FlashCards.Testing.TestData;
 using Microsoft.EntityFrameworkCore;
 
 namespace FlashCards.Infrastructure.Tests.Persistence.Repositories;
 
 public class DeckCardRepositoryTests
 {
-    private static DeckCard ValidDeckCard(
-        Guid? deckId = null,
-        Guid? cardId = null,
-        CardDifficulty difficulty = CardDifficulty.Easy,
-        int position = 0
-    ) => new()
-    {
-        DeckId = deckId ?? Guid.NewGuid(),
-        CardId = cardId ?? Guid.NewGuid(),
-        Difficulty = difficulty,
-        Position = position
-    };
-
     [Fact]
     public async Task Should_Add_Deck_Cards()
     {
@@ -29,8 +16,8 @@ public class DeckCardRepositoryTests
 
         var deckCards = new[]
         {
-            ValidDeckCard(cardId: cardId),
-            ValidDeckCard(cardId: cardId)
+            DeckCardFactory.ValidDeckCard(cardId: cardId),
+            DeckCardFactory.ValidDeckCard(cardId: cardId)
         };
 
         await using (var db = await factory.CreateContextAsync())
@@ -65,8 +52,8 @@ public class DeckCardRepositoryTests
 
         var updates = new[]
         {
-        ValidDeckCard(deckId: deckId),
-        ValidDeckCard(deckId: deckId)
+        DeckCardFactory.ValidDeckCard(deckId: deckId),
+        DeckCardFactory.ValidDeckCard(deckId: deckId)
     };
 
         await using var db = await factory.CreateContextAsync();
@@ -87,12 +74,12 @@ public class DeckCardRepositoryTests
 
         var deckId = Guid.NewGuid();
 
-        var deckCard1 = ValidDeckCard(
+        var deckCard1 = DeckCardFactory.ValidDeckCard(
             deckId: deckId,
             position: 0,
             difficulty: CardDifficulty.Easy);
 
-        var deckCard2 = ValidDeckCard(
+        var deckCard2 = DeckCardFactory.ValidDeckCard(
             deckId: deckId,
             position: 1,
             difficulty: CardDifficulty.Easy);
@@ -105,18 +92,18 @@ public class DeckCardRepositoryTests
 
         var updates = new[]
         {
-        ValidDeckCard(
-            deckId: deckId,
-            cardId: deckCard1.CardId,
-            difficulty: CardDifficulty.Medium,
-            position: 10),
+            DeckCardFactory.ValidDeckCard(
+                deckId: deckId,
+                cardId: deckCard1.CardId,
+                difficulty: CardDifficulty.Medium,
+                position: 10),
 
-        ValidDeckCard(
-            deckId: deckId,
-            cardId: deckCard2.CardId,
-            difficulty: CardDifficulty.Hard,
-            position: 20)
-    };
+            DeckCardFactory.ValidDeckCard(
+                deckId: deckId,
+                cardId: deckCard2.CardId,
+                difficulty: CardDifficulty.Hard,
+                position: 20)
+        };
 
         await using (var db = await factory.CreateContextAsync())
         {
@@ -166,9 +153,9 @@ public class DeckCardRepositoryTests
 
         var updates = new[]
         {
-        ValidDeckCard(deckId: deckId),
-        ValidDeckCard(deckId: Guid.NewGuid())
-    };
+            DeckCardFactory.ValidDeckCard(deckId: deckId),
+            DeckCardFactory.ValidDeckCard(deckId: Guid.NewGuid())
+        };
 
         await using var db = await factory.CreateContextAsync();
         var repository = new DeckCardRepository(db);
@@ -190,9 +177,9 @@ public class DeckCardRepositoryTests
 
         var updates = new[]
         {
-        ValidDeckCard(cardId: cardId),
-        ValidDeckCard(cardId: cardId)
-    };
+            DeckCardFactory.ValidDeckCard(cardId: cardId),
+            DeckCardFactory.ValidDeckCard(cardId: cardId)
+        };
 
         await using var db = await factory.CreateContextAsync();
         var repository = new DeckCardRepository(db);
@@ -212,12 +199,12 @@ public class DeckCardRepositoryTests
 
         var cardId = Guid.NewGuid();
 
-        var deckCard1 = ValidDeckCard(
+        var deckCard1 = DeckCardFactory.ValidDeckCard(
             cardId: cardId,
             difficulty: CardDifficulty.Easy,
             position: 0);
 
-        var deckCard2 = ValidDeckCard(
+        var deckCard2 = DeckCardFactory.ValidDeckCard(
             cardId: cardId,
             difficulty: CardDifficulty.Hard,
             position: 1);
@@ -230,18 +217,18 @@ public class DeckCardRepositoryTests
 
         var updates = new[]
         {
-        ValidDeckCard(
-            deckId: deckCard1.DeckId,
-            cardId: cardId,
-            difficulty: CardDifficulty.Medium,
-            position: 10),
+            DeckCardFactory.ValidDeckCard(
+                deckId: deckCard1.DeckId,
+                cardId: cardId,
+                difficulty: CardDifficulty.Medium,
+                position: 10),
 
-        ValidDeckCard(
-            deckId: deckCard2.DeckId,
-            cardId: cardId,
-            difficulty: CardDifficulty.Easy,
-            position: 20)
-    };
+            DeckCardFactory.ValidDeckCard(
+                deckId: deckCard2.DeckId,
+                cardId: cardId,
+                difficulty: CardDifficulty.Easy,
+                position: 20)
+        };
 
         await using (var db = await factory.CreateContextAsync())
         {
@@ -285,9 +272,9 @@ public class DeckCardRepositoryTests
 
         var updates = new[]
         {
-        ValidDeckCard(cardId: cardId),
-        ValidDeckCard(cardId: Guid.NewGuid())
-    };
+            DeckCardFactory.ValidDeckCard(cardId: cardId),
+            DeckCardFactory.ValidDeckCard(cardId: Guid.NewGuid())
+        };
 
         await using var db = await factory.CreateContextAsync();
         var repository = new DeckCardRepository(db);
@@ -309,9 +296,9 @@ public class DeckCardRepositoryTests
 
         var cardIds = new[]
         {
-        Guid.NewGuid(),
-        Guid.NewGuid()
-    };
+            Guid.NewGuid(),
+            Guid.NewGuid()
+        };
 
         await using var db = await factory.CreateContextAsync();
         var repository = new DeckCardRepository(db);
@@ -331,8 +318,8 @@ public class DeckCardRepositoryTests
 
         var deckId = Guid.NewGuid();
 
-        var deckCard1 = ValidDeckCard(deckId: deckId);
-        var deckCard2 = ValidDeckCard(deckId: deckId);
+        var deckCard1 = DeckCardFactory.ValidDeckCard(deckId: deckId);
+        var deckCard2 = DeckCardFactory.ValidDeckCard(deckId: deckId);
 
         await using (var db = await factory.CreateContextAsync())
         {
@@ -373,9 +360,9 @@ public class DeckCardRepositoryTests
 
         var deckIds = new[]
         {
-        Guid.NewGuid(),
-        Guid.NewGuid()
-    };
+            Guid.NewGuid(),
+            Guid.NewGuid()
+        };
 
         await using var db = await factory.CreateContextAsync();
         var repository = new DeckCardRepository(db);
@@ -395,8 +382,8 @@ public class DeckCardRepositoryTests
 
         var cardId = Guid.NewGuid();
 
-        var deckCard1 = ValidDeckCard(cardId: cardId);
-        var deckCard2 = ValidDeckCard(cardId: cardId);
+        var deckCard1 = DeckCardFactory.ValidDeckCard(cardId: cardId);
+        var deckCard2 = DeckCardFactory.ValidDeckCard(cardId: cardId);
 
         await using (var db = await factory.CreateContextAsync())
         {
@@ -437,11 +424,11 @@ public class DeckCardRepositoryTests
         var targetDeckId = Guid.NewGuid();
         var otherDeckId = Guid.NewGuid();
 
-        var targetDeckCard = ValidDeckCard(
+        var targetDeckCard = DeckCardFactory.ValidDeckCard(
             deckId: targetDeckId,
             cardId: cardId);
 
-        var otherDeckCard = ValidDeckCard(
+        var otherDeckCard = DeckCardFactory.ValidDeckCard(
             deckId: otherDeckId,
             cardId: cardId);
 
@@ -478,46 +465,6 @@ public class DeckCardRepositoryTests
     }
 
     [Fact]
-    public async Task Should_Get_Deck_Card_By_Deck_And_Card_Id()
-    {
-        await using var factory = new SqliteTestDbFactory();
-
-        var deckCard = new DeckCard
-        {
-            CardId = Guid.NewGuid(),
-            DeckId = Guid.NewGuid(),
-            Difficulty = CardDifficulty.Easy,
-            Position = 0
-        };
-
-        var deckCard2 = new DeckCard
-        {
-            CardId = Guid.NewGuid(),
-            DeckId = Guid.NewGuid(),
-            Difficulty = CardDifficulty.Easy,
-            Position = 0
-        };
-
-        await using (var db = await factory.CreateContextAsync())
-        {
-            await db.DeckCards.AddRangeAsync(deckCard, deckCard2);
-
-            await db.SaveChangesAsync();
-        }
-
-        await using (var db = await factory.CreateContextAsync())
-        {
-            var repository = new DeckCardRepository(db);
-
-            var dbDeckCard = await repository.GetDeckCardAsync(deckCard.DeckId, deckCard.CardId, CancellationToken.None);
-
-            Assert.NotNull(dbDeckCard);
-            Assert.Equal(deckCard.CardId, dbDeckCard.CardId);
-            Assert.Equal(deckCard.DeckId, dbDeckCard.DeckId);
-        }
-    }
-
-    [Fact]
     public async Task Should_Get_Deck_Cards_By_Deck_Ids()
     {
         await using var factory = new SqliteTestDbFactory();
@@ -525,29 +472,9 @@ public class DeckCardRepositoryTests
         var deckId1 = Guid.NewGuid();
         var deckId2 = Guid.NewGuid();
 
-        var deckCard = new DeckCard
-        {
-            CardId = Guid.NewGuid(),
-            DeckId = deckId1,
-            Difficulty = CardDifficulty.Easy,
-            Position = 0
-        };
-
-        var deckCard2 = new DeckCard
-        {
-            CardId = Guid.NewGuid(),
-            DeckId = deckId2,
-            Difficulty = CardDifficulty.Easy,
-            Position = 0
-        };
-
-        var deckCard3 = new DeckCard
-        {
-            CardId = Guid.NewGuid(),
-            DeckId = Guid.NewGuid(),
-            Difficulty = CardDifficulty.Easy,
-            Position = 0
-        };
+        var deckCard = DeckCardFactory.ValidDeckCard(deckId: deckId1);
+        var deckCard2 = DeckCardFactory.ValidDeckCard(deckId: deckId2);
+        var deckCard3 = DeckCardFactory.ValidDeckCard();
 
         await using (var db = await factory.CreateContextAsync())
         {
@@ -577,29 +504,9 @@ public class DeckCardRepositoryTests
         var cardId1 = Guid.NewGuid();
         var cardId2 = Guid.NewGuid();
 
-        var deckCard = new DeckCard
-        {
-            CardId = cardId1,
-            DeckId = Guid.NewGuid(),
-            Difficulty = CardDifficulty.Easy,
-            Position = 0
-        };
-
-        var deckCard2 = new DeckCard
-        {
-            CardId = Guid.NewGuid(),
-            DeckId = Guid.NewGuid(),
-            Difficulty = CardDifficulty.Easy,
-            Position = 0
-        };
-
-        var deckCard3 = new DeckCard
-        {
-            CardId = cardId2,
-            DeckId = Guid.NewGuid(),
-            Difficulty = CardDifficulty.Easy,
-            Position = 0
-        };
+        var deckCard = DeckCardFactory.ValidDeckCard(cardId: cardId1);
+        var deckCard2 = DeckCardFactory.ValidDeckCard();
+        var deckCard3 = DeckCardFactory.ValidDeckCard(cardId: cardId2);
 
         await using (var db = await factory.CreateContextAsync())
         {
@@ -630,37 +537,10 @@ public class DeckCardRepositoryTests
         var cardId2 = Guid.NewGuid();
         var deckId = Guid.NewGuid();
 
-        var deckCard = new DeckCard
-        {
-            CardId = cardId1,
-            DeckId = Guid.NewGuid(),
-            Difficulty = CardDifficulty.Easy,
-            Position = 0
-        };
-
-        var deckCard2 = new DeckCard
-        {
-            CardId = Guid.NewGuid(),
-            DeckId = Guid.NewGuid(),
-            Difficulty = CardDifficulty.Easy,
-            Position = 0
-        };
-
-        var deckCard3 = new DeckCard
-        {
-            CardId = cardId2,
-            DeckId = deckId,
-            Difficulty = CardDifficulty.Easy,
-            Position = 0
-        };
-
-        var deckCard4 = new DeckCard
-        {
-            CardId = Guid.NewGuid(),
-            DeckId = deckId,
-            Difficulty = CardDifficulty.Hard,
-            Position = 1
-        };
+        var deckCard = DeckCardFactory.ValidDeckCard(cardId: cardId1);
+        var deckCard2 = DeckCardFactory.ValidDeckCard();
+        var deckCard3 = DeckCardFactory.ValidDeckCard(cardId: cardId2, deckId: deckId);
+        var deckCard4 = DeckCardFactory.ValidDeckCard(deckId: deckId);
 
         await using (var db = await factory.CreateContextAsync())
         {
@@ -688,29 +568,9 @@ public class DeckCardRepositoryTests
     {
         await using var factory = new SqliteTestDbFactory();
 
-        var deckCard = new DeckCard
-        {
-            CardId = Guid.NewGuid(),
-            DeckId = Guid.NewGuid(),
-            Difficulty = CardDifficulty.Easy,
-            Position = 0
-        };
-
-        var deckCard2 = new DeckCard
-        {
-            CardId = Guid.NewGuid(),
-            DeckId = Guid.NewGuid(),
-            Difficulty = CardDifficulty.Easy,
-            Position = 0
-        };
-
-        var deckCard3 = new DeckCard
-        {
-            CardId = Guid.NewGuid(),
-            DeckId = Guid.NewGuid(),
-            Difficulty = CardDifficulty.Easy,
-            Position = 0
-        };
+        var deckCard = DeckCardFactory.ValidDeckCard();
+        var deckCard2 = DeckCardFactory.ValidDeckCard();
+        var deckCard3 = DeckCardFactory.ValidDeckCard();
 
         await using (var db = await factory.CreateContextAsync())
         {

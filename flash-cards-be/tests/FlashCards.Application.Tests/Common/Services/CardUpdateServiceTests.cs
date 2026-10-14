@@ -3,6 +3,7 @@ using FlashCards.Application.Common.Services;
 using FlashCards.Application.Interfaces;
 using FlashCards.Domain.Entities;
 using FlashCards.Domain.Enums;
+using FlashCards.Testing.TestData;
 using Moq;
 
 namespace FlashCards.Application.Tests.Cards.Commands.EditCard;
@@ -16,37 +17,11 @@ public class CardUpdateServiceTests
         _blockRepository.Object,
         _deckCardRepository.Object);
 
-    private static CardBlock ValidBlock(
-        Guid? id = null,
-        Guid? cardId = null,
-        CardSide? side = null,
-        CardBlockType? type = null,
-        string? textValue = null) => new()
-        {
-            Id = id ?? Guid.NewGuid(),
-            CardId = cardId ?? Guid.NewGuid(),
-            Side = side ?? CardSide.Front,
-            Type = type ?? CardBlockType.Text,
-            TextValue = textValue ?? "Question"
-        };
-
-    private static DeckCard ValidDeckCard(
-        Guid? cardId = null,
-        Guid? deckId = null,
-        int? position = null,
-        CardDifficulty? difficulty = null) => new()
-        {
-            CardId = cardId ?? Guid.NewGuid(),
-            DeckId = deckId ?? Guid.NewGuid(),
-            Position = position ?? 1,
-            Difficulty = difficulty ?? CardDifficulty.Easy
-        };
-
     [Fact]
     public async Task Should_Update_Blocks()
     {
         var cardId = Guid.NewGuid();
-        var block = ValidBlock(cardId: cardId);
+        var block = BlockFactory.ValidBlock(cardId: cardId);
 
         _blockRepository
             .Setup(x => x.EditCardBlockAsync(
@@ -83,7 +58,7 @@ public class CardUpdateServiceTests
     public async Task Should_Throw_When_Block_Update_Fails()
     {
         var cardId = Guid.NewGuid();
-        var block = ValidBlock(cardId: cardId);
+        var block = BlockFactory.ValidBlock(cardId: cardId);
 
         _blockRepository
             .Setup(x => x.EditCardBlockAsync(
@@ -109,7 +84,7 @@ public class CardUpdateServiceTests
         var cardId = Guid.NewGuid();
         var deckId = Guid.NewGuid();
 
-        var deckCard = ValidDeckCard(
+        var deckCard = DeckCardFactory.ValidDeckCard(
             cardId: cardId,
             deckId: deckId);
 
@@ -165,11 +140,11 @@ public class CardUpdateServiceTests
         var cardId = Guid.NewGuid();
         var deckId = Guid.NewGuid();
 
-        var existing = ValidDeckCard(
+        var existing = DeckCardFactory.ValidDeckCard(
             cardId: cardId,
             deckId: deckId);
 
-        var requested = ValidDeckCard(
+        var requested = DeckCardFactory.ValidDeckCard(
             cardId: cardId,
             deckId: deckId,
             position: 3,
@@ -226,7 +201,7 @@ public class CardUpdateServiceTests
         var cardId = Guid.NewGuid();
         var deckId = Guid.NewGuid();
 
-        var existing = ValidDeckCard(
+        var existing = DeckCardFactory.ValidDeckCard(
             cardId: cardId,
             deckId: deckId);
 
@@ -281,13 +256,13 @@ public class CardUpdateServiceTests
         var cardId = Guid.NewGuid();
         var deckId = Guid.NewGuid();
 
-        var existing = ValidDeckCard(
+        var existing = DeckCardFactory.ValidDeckCard(
             cardId: cardId,
             deckId: deckId,
             position: 2,
             difficulty: CardDifficulty.Hard);
 
-        var requested = ValidDeckCard(
+        var requested = DeckCardFactory.ValidDeckCard(
             cardId: cardId,
             deckId: deckId,
             position: existing.Position,
@@ -331,7 +306,7 @@ public class CardUpdateServiceTests
     public async Task Should_Throw_When_Adding_Deck_Cards_Fails()
     {
         var cardId = Guid.NewGuid();
-        var deckCard = ValidDeckCard(cardId: cardId);
+        var deckCard = DeckCardFactory.ValidDeckCard(cardId: cardId);
 
         _deckCardRepository
             .Setup(x => x.GetDeckCardsAsync(
@@ -364,12 +339,12 @@ public class CardUpdateServiceTests
         var cardId = Guid.NewGuid();
         var deckId = Guid.NewGuid();
 
-        var existingDeckCard = ValidDeckCard(
+        var existingDeckCard = DeckCardFactory.ValidDeckCard(
             cardId: cardId,
             deckId: deckId,
             position: 1);
 
-        var requestedDeckCard = ValidDeckCard(
+        var requestedDeckCard = DeckCardFactory.ValidDeckCard(
             cardId: cardId,
             deckId: deckId,
             position: 2);
@@ -409,7 +384,7 @@ public class CardUpdateServiceTests
     public async Task Should_Throw_When_Deleting_Deck_Cards_Fails()
     {
         var cardId = Guid.NewGuid();
-        var deckCard = ValidDeckCard(cardId: cardId);
+        var deckCard = DeckCardFactory.ValidDeckCard(cardId: cardId);
 
         _deckCardRepository
             .Setup(x => x.GetDeckCardsAsync(
@@ -447,35 +422,35 @@ public class CardUpdateServiceTests
         var deletedDeckId = Guid.NewGuid();
         var addedDeckId = Guid.NewGuid();
 
-        var unchangedExisting = ValidDeckCard(
+        var unchangedExisting = DeckCardFactory.ValidDeckCard(
             cardId: cardId,
             deckId: unchangedDeckId,
             position: 1,
             difficulty: CardDifficulty.Easy);
 
-        var unchangedRequested = ValidDeckCard(
+        var unchangedRequested = DeckCardFactory.ValidDeckCard(
             cardId: cardId,
             deckId: unchangedDeckId,
             position: 1,
             difficulty: CardDifficulty.Easy);
 
-        var editedExisting = ValidDeckCard(
+        var editedExisting = DeckCardFactory.ValidDeckCard(
             cardId: cardId,
             deckId: editedDeckId,
             position: 2,
             difficulty: CardDifficulty.Easy);
 
-        var editedRequested = ValidDeckCard(
+        var editedRequested = DeckCardFactory.ValidDeckCard(
             cardId: cardId,
             deckId: editedDeckId,
             position: 4,
             difficulty: CardDifficulty.Hard);
 
-        var deleted = ValidDeckCard(
+        var deleted = DeckCardFactory.ValidDeckCard(
             cardId: cardId,
             deckId: deletedDeckId);
 
-        var added = ValidDeckCard(
+        var added = DeckCardFactory.ValidDeckCard(
             cardId: cardId,
             deckId: addedDeckId);
 

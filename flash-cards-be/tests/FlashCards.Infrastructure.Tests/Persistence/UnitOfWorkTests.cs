@@ -1,8 +1,8 @@
 using FlashCards.Application.Common.Exceptions;
-using FlashCards.Domain.Entities;
 using FlashCards.Infrastructure.Persistence;
 using FlashCards.Infrastructure.Persistence.Repositories;
 using FlashCards.Infrastructure.Tests.Helpers;
+using FlashCards.Testing.TestData;
 using Microsoft.EntityFrameworkCore;
 
 namespace FlashCards.Infrastructure.Tests.Persistence;
@@ -20,14 +20,7 @@ public class UnitOfWorkTests
 
         var unitOfWork = new UnitOfWork(db);
 
-        var card = new FlashCard
-        {
-            Id = Guid.NewGuid(),
-            Name = "Test Question",
-            CreatedAt = now,
-            UpdatedAt = now,
-            Version = 1
-        };
+        var card = CardFactory.ValidCard();
 
         await db.Cards.AddAsync(card);
 
@@ -44,14 +37,7 @@ public class UnitOfWorkTests
         var now = DateTimeOffset.UtcNow;
         var cardId = Guid.NewGuid();
 
-        var card = new FlashCard
-        {
-            Id = cardId,
-            Name = "Test Question",
-            CreatedAt = now,
-            UpdatedAt = now,
-            Version = 2
-        };
+        var card = CardFactory.ValidCard(id: cardId, version: 2);
 
         await using (var db = await factory.CreateContextAsync())
         {
@@ -64,12 +50,7 @@ public class UnitOfWorkTests
             var repository = new CardRepository(db);
             var unitOfWork = new UnitOfWork(db);
 
-            var staleCard = new FlashCard
-            {
-                Id = cardId,
-                Name = "Updated Question",
-                Version = 1
-            };
+            var staleCard = CardFactory.ValidCard(id: cardId, name: "Updated Question");
 
             var result = await repository.EditCardAsync(
                 staleCard,
@@ -91,13 +72,7 @@ public class UnitOfWorkTests
         await using var factory = new SqliteTestDbFactory();
         await using var db = await factory.CreateContextAsync();
 
-        var card = new FlashCard
-        {
-            Id = Guid.NewGuid(),
-            Name = "Test Card",
-            CreatedAt = DateTimeOffset.UtcNow,
-            UpdatedAt = DateTimeOffset.UtcNow
-        };
+        var card = CardFactory.ValidCard();
 
         await db.Cards.AddAsync(card);
 

@@ -2,9 +2,9 @@ using FlashCards.Application.Common.Exceptions;
 using FlashCards.Application.Interfaces;
 using FlashCards.Application.Progress.Commands.ReviewProgress;
 using FlashCards.Application.Progress.DTOs;
-using FlashCards.Application.Tests.TestData;
 using FlashCards.Domain.Entities;
 using FlashCards.Domain.Enums;
+using FlashCards.Testing.TestData;
 using Moq;
 
 namespace FlashCards.Application.Tests.Progress.Commands.ReviewProgress;

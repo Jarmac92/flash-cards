@@ -1,7 +1,6 @@
 using FlashCards.Application.Cards.Queries.PullCards;
 using FlashCards.Application.Interfaces;
-using FlashCards.Domain.Entities;
-using FlashCards.Domain.Enums;
+using FlashCards.Testing.TestData;
 using Moq;
 
 namespace FlashCards.Application.Tests.Cards.Queries.PullCards;
@@ -23,28 +22,9 @@ public class PullCardsQueryHandlerTests
         var cardId = Guid.NewGuid();
         var deckId = Guid.NewGuid();
 
-        var card = new FlashCard
-        {
-            Id = cardId,
-            Name = "Card 1"
-        };
-
-        var block = new CardBlock
-        {
-            Id = Guid.NewGuid(),
-            CardId = cardId,
-            Side = CardSide.Front,
-            Type = CardBlockType.Text,
-            TextValue = "Question"
-        };
-
-        var deckCard = new DeckCard
-        {
-            CardId = cardId,
-            DeckId = deckId,
-            Difficulty = CardDifficulty.Easy,
-            Position = 1
-        };
+        var card = CardFactory.ValidCard(id: cardId);
+        var block = BlockFactory.ValidBlock(cardId: cardId);
+        var deckCard = DeckCardFactory.ValidDeckCard(cardId: cardId, deckId: deckId);
 
         _cardRepository
             .Setup(x => x.GetCardsAsync(
@@ -82,11 +62,7 @@ public class PullCardsQueryHandlerTests
     {
         var cardId = Guid.NewGuid();
 
-        var card = new FlashCard
-        {
-            Id = cardId,
-            Name = "Card 1"
-        };
+        var card = CardFactory.ValidCard(id: cardId);
 
         _cardRepository
             .Setup(x => x.GetCardsAsync(It.IsAny<Guid[]>(), It.IsAny<CancellationToken>()))
@@ -120,43 +96,13 @@ public class PullCardsQueryHandlerTests
         var cardId2 = Guid.NewGuid();
         var deckId = Guid.NewGuid();
 
-        var card = new FlashCard
-        {
-            Id = cardId,
-            Name = "Card 1"
-        };
+        var card = CardFactory.ValidCard(id: cardId);
+        var card2 = CardFactory.ValidCard(id: cardId2);
 
-        var card2 = new FlashCard
-        {
-            Id = cardId2,
-            Name = "Card 2"
-        };
+        var block = BlockFactory.ValidBlock(cardId: cardId);
+        var block2 = BlockFactory.ValidBlock(cardId: cardId2);
 
-        var block = new CardBlock
-        {
-            Id = Guid.NewGuid(),
-            CardId = cardId,
-            Side = CardSide.Front,
-            Type = CardBlockType.Text,
-            TextValue = "Question"
-        };
-
-        var block2 = new CardBlock
-        {
-            Id = Guid.NewGuid(),
-            CardId = cardId2,
-            Side = CardSide.Back,
-            Type = CardBlockType.Text,
-            TextValue = "Answer"
-        };
-
-        var deckCard = new DeckCard
-        {
-            CardId = cardId,
-            DeckId = deckId,
-            Difficulty = CardDifficulty.Easy,
-            Position = 1
-        };
+        var deckCard = DeckCardFactory.ValidDeckCard(cardId: cardId, deckId: deckId);
 
         _cardRepository
             .Setup(x => x.GetCardsAsync(

@@ -2,6 +2,7 @@ using FlashCards.Application.Cards.Commands.CreateCard;
 using FlashCards.Application.Interfaces;
 using FlashCards.Domain.Entities;
 using FlashCards.Domain.Enums;
+using FlashCards.Testing.TestData;
 using Moq;
 
 namespace FlashCards.Application.Tests.Cards.Commands.CreateCard;
@@ -27,28 +28,9 @@ public class CreateCardCommandHandlerTests
         var cardId = Guid.NewGuid();
         var deckId = Guid.NewGuid();
 
-        var card = new FlashCard
-        {
-            Id = cardId,
-            Name = "Card 1"
-        };
-
-        var block = new CardBlock
-        {
-            Id = Guid.NewGuid(),
-            CardId = cardId,
-            Side = CardSide.Front,
-            Type = CardBlockType.Text,
-            TextValue = "Question"
-        };
-
-        var deckCard = new DeckCard
-        {
-            CardId = cardId,
-            DeckId = deckId,
-            Difficulty = CardDifficulty.Easy,
-            Position = 1
-        };
+        var card = CardFactory.ValidCard(id: cardId);
+        var block = BlockFactory.ValidBlock(cardId: cardId);
+        var deckCard = DeckCardFactory.ValidDeckCard(cardId: cardId, deckId: deckId);
 
         _cardRepository
             .Setup(x => x.AddCardAsync(
@@ -114,20 +96,8 @@ public class CreateCardCommandHandlerTests
     {
         var cardId = Guid.NewGuid();
 
-        var card = new FlashCard
-        {
-            Id = cardId,
-            Name = "Card 1"
-        };
-
-        var block = new CardBlock
-        {
-            Id = Guid.NewGuid(),
-            CardId = cardId,
-            Side = CardSide.Front,
-            Type = CardBlockType.Text,
-            TextValue = "Question"
-        };
+        var card = CardFactory.ValidCard(id: cardId);
+        var block = BlockFactory.ValidBlock(cardId: cardId);
 
         _cardRepository
             .Setup(x => x.AddCardAsync(

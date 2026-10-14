@@ -1,27 +1,19 @@
 using FlashCards.Application.Common.DTOs;
-using FlashCards.Domain.Entities;
 using FlashCards.Infrastructure.Persistence.Repositories;
 using FlashCards.Infrastructure.Tests.Helpers;
+using FlashCards.Testing.TestData;
 using Microsoft.EntityFrameworkCore;
 
 namespace FlashCards.Infrastructure.Tests.Persistence.Repositories;
 
 public class DeckRepositoryTests
 {
-    private static Deck ValidDeck() => new()
-    {
-        Id = Guid.NewGuid(),
-        Name = "Test Deck",
-        Description = "Test Description",
-        Version = 1
-    };
-
     [Fact]
     public async Task Should_Set_Dates_On_Add()
     {
         await using var factory = new SqliteTestDbFactory();
 
-        var deck = ValidDeck();
+        var deck = DeckFactory.ValidDeck();
 
         await using (var db = await factory.CreateContextAsync())
         {
@@ -51,9 +43,7 @@ public class DeckRepositoryTests
         await using var factory = new SqliteTestDbFactory();
 
         var now = DateTimeOffset.UtcNow;
-        var deck = ValidDeck();
-        deck.CreatedAt = now;
-        deck.UpdatedAt = now;
+        var deck = DeckFactory.ValidDeck();
 
         await using (var db = await factory.CreateContextAsync())
         {
@@ -70,9 +60,7 @@ public class DeckRepositoryTests
     {
         await using var factory = new SqliteTestDbFactory();
         var now = DateTimeOffset.UtcNow;
-        var deck = ValidDeck();
-        deck.CreatedAt = now;
-        deck.UpdatedAt = now;
+        var deck = DeckFactory.ValidDeck();
 
         await using (var db = await factory.CreateContextAsync())
         {
@@ -109,8 +97,7 @@ public class DeckRepositoryTests
         await using var factory = new SqliteTestDbFactory();
 
         var now = DateTimeOffset.UtcNow;
-        var deck = ValidDeck();
-        deck.DeletedAt = DateTime.UtcNow;
+        var deck = DeckFactory.ValidDeck(deletedAt: now);
 
         await using (var db = await factory.CreateContextAsync())
         {
@@ -122,9 +109,7 @@ public class DeckRepositoryTests
         {
             var repository = new DeckRepository(db);
 
-            var editRequest = ValidDeck();
-            editRequest.Id = deck.Id;
-            editRequest.Name = "New Name";
+            var editRequest = DeckFactory.ValidDeck(id: deck.Id, name: "New Name");
 
             var result = await repository.EditDeckAsync(
                 editRequest,
@@ -142,8 +127,7 @@ public class DeckRepositoryTests
         await using var factory = new SqliteTestDbFactory();
 
         var now = DateTimeOffset.UtcNow;
-        var deck = ValidDeck();
-        deck.Version = 2;
+        var deck = DeckFactory.ValidDeck(version: 2);
 
         await using (var db = await factory.CreateContextAsync())
         {
@@ -155,9 +139,7 @@ public class DeckRepositoryTests
         {
             var repository = new DeckRepository(db);
 
-            var staleDeck = ValidDeck();
-            staleDeck.Id = deck.Id;
-            staleDeck.Version = 1;
+            var staleDeck = DeckFactory.ValidDeck(id: deck.Id, version: 1);
 
             var result = await repository.EditDeckAsync(
                 staleDeck,
@@ -176,10 +158,7 @@ public class DeckRepositoryTests
         await using var factory = new SqliteTestDbFactory();
 
         var now = DateTimeOffset.UtcNow;
-        var deck = ValidDeck();
-        deck.CreatedAt = now;
-        deck.UpdatedAt = now;
-        deck.DeletedAt = now;
+        var deck = DeckFactory.ValidDeck(deletedAt: now);
 
         await using (var db = await factory.CreateContextAsync())
         {
@@ -198,10 +177,7 @@ public class DeckRepositoryTests
         await using var factory = new SqliteTestDbFactory();
 
         var now = DateTimeOffset.UtcNow;
-        var deck = ValidDeck();
-        deck.CreatedAt = now;
-        deck.UpdatedAt = now;
-        deck.DeletedAt = null;
+        var deck = DeckFactory.ValidDeck();
 
         await using (var db = await factory.CreateContextAsync())
         {
@@ -226,10 +202,7 @@ public class DeckRepositoryTests
     {
         await using var factory = new SqliteTestDbFactory();
         var now = DateTimeOffset.UtcNow;
-        var deck = ValidDeck();
-        deck.CreatedAt = now;
-        deck.UpdatedAt = now;
-        deck.DeletedAt = now;
+        var deck = DeckFactory.ValidDeck(deletedAt: now);
 
         await using (var db = await factory.CreateContextAsync())
         {
@@ -262,48 +235,12 @@ public class DeckRepositoryTests
     }
 
     [Fact]
-    public async Task Should_Set_Date_On_Edit_By_Id()
-    {
-        await using var factory = new SqliteTestDbFactory();
-        var now = DateTimeOffset.UtcNow;
-        var deck = ValidDeck();
-        deck.CreatedAt = now;
-        deck.UpdatedAt = now;
-
-        await using (var db = await factory.CreateContextAsync())
-        {
-            await db.Decks.AddAsync(deck);
-
-            await db.SaveChangesAsync();
-        }
-
-        await using (var db = await factory.CreateContextAsync())
-        {
-            var repository = new DeckRepository(db);
-
-            await repository.EditDeckAsync(deck.Id, CancellationToken.None);
-
-            await db.SaveChangesAsync();
-        }
-
-        await using (var db = await factory.CreateContextAsync())
-        {
-            var editDeck = await db.Decks.FirstOrDefaultAsync(x => x.Id == deck.Id);
-
-            Assert.NotNull(editDeck);
-            Assert.True(editDeck.UpdatedAt > editDeck.CreatedAt);
-        }
-    }
-
-    [Fact]
     public async Task Should_Set_Date_And_Update_Version_On_Delete()
     {
         await using var factory = new SqliteTestDbFactory();
 
         var now = DateTimeOffset.UtcNow;
-        var deck = ValidDeck();
-        deck.CreatedAt = now;
-        deck.UpdatedAt = now;
+        var deck = DeckFactory.ValidDeck();
 
         await using (var db = await factory.CreateContextAsync())
         {
@@ -345,14 +282,8 @@ public class DeckRepositoryTests
 
         var now = DateTimeOffset.UtcNow;
 
-        var deck1 = ValidDeck();
-        deck1.CreatedAt = now;
-        deck1.UpdatedAt = now;
-
-        var deck2 = ValidDeck();
-        deck2.CreatedAt = now;
-        deck2.UpdatedAt = now;
-        deck2.Version = 3;
+        var deck1 = DeckFactory.ValidDeck();
+        var deck2 = DeckFactory.ValidDeck(version: 3);
 
         await using (var db = await factory.CreateContextAsync())
         {
@@ -410,9 +341,7 @@ public class DeckRepositoryTests
         await using var factory = new SqliteTestDbFactory();
 
         var now = DateTimeOffset.UtcNow;
-
-        var deck = ValidDeck();
-        deck.DeletedAt = DateTime.UtcNow;
+        var deck = DeckFactory.ValidDeck(deletedAt: now);
 
         await using (var db = await factory.CreateContextAsync())
         {
@@ -437,10 +366,7 @@ public class DeckRepositoryTests
     {
         await using var factory = new SqliteTestDbFactory();
 
-        var now = DateTimeOffset.UtcNow;
-
-        var deck = ValidDeck();
-        deck.Version = 2;
+        var deck = DeckFactory.ValidDeck(version: 2);
 
         await using (var db = await factory.CreateContextAsync())
         {
@@ -469,14 +395,9 @@ public class DeckRepositoryTests
         await using var factory = new SqliteTestDbFactory();
 
         var now = DateTimeOffset.UtcNow;
-        var deletedDeck = ValidDeck();
-        deletedDeck.CreatedAt = now;
-        deletedDeck.UpdatedAt = now;
-        deletedDeck.DeletedAt = now;
-
-        var getDeck = ValidDeck();
-
-        var getDeck2 = ValidDeck();
+        var deletedDeck = DeckFactory.ValidDeck(deletedAt: now);
+        var getDeck = DeckFactory.ValidDeck();
+        var getDeck2 = DeckFactory.ValidDeck();
 
         await using (var db = await factory.CreateContextAsync())
         {
@@ -505,14 +426,9 @@ public class DeckRepositoryTests
         await using var factory = new SqliteTestDbFactory();
 
         var now = DateTimeOffset.UtcNow;
-        var deletedDeck = ValidDeck();
-        deletedDeck.CreatedAt = now;
-        deletedDeck.UpdatedAt = now;
-        deletedDeck.DeletedAt = now;
-
-        var getDeck = ValidDeck();
-
-        var getDeck2 = ValidDeck();
+        var deletedDeck = DeckFactory.ValidDeck(deletedAt: now);
+        var getDeck = DeckFactory.ValidDeck();
+        var getDeck2 = DeckFactory.ValidDeck();
 
         await using (var db = await factory.CreateContextAsync())
         {

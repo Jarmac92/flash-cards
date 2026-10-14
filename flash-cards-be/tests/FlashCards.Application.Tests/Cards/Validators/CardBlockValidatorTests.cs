@@ -1,6 +1,7 @@
 using FlashCards.Application.Cards.Validators;
 using FlashCards.Domain.Entities;
 using FlashCards.Domain.Enums;
+using FlashCards.Testing.TestData;
 using FluentValidation.TestHelper;
 
 namespace FlashCards.Application.Tests.Cards.Validators;
@@ -14,38 +15,10 @@ public class CardBlockValidatorTests
         _validator = new CardBlockValidator();
     }
 
-    private static CardBlock ValidTextBlock() => new()
-    {
-        Id = Guid.NewGuid(),
-        CardId = Guid.NewGuid(),
-        Side = CardSide.Front,
-        Type = CardBlockType.Text,
-        TextValue = "Example Question"
-    };
-
-    private static CardBlock ValidMarkupBlock() => new()
-    {
-        Id = Guid.NewGuid(),
-        CardId = Guid.NewGuid(),
-        Side = CardSide.Front,
-        Type = CardBlockType.Markup,
-        TextValue = "let solution = example"
-    };
-
-    private static CardBlock ValidImageBlock() => new()
-    {
-        Id = Guid.NewGuid(),
-        CardId = Guid.NewGuid(),
-        Side = CardSide.Front,
-        Type = CardBlockType.Image,
-        ImageId = Guid.NewGuid()
-    };
-
     [Fact]
     public void Rejects_Empty_Id()
     {
-        var model = ValidTextBlock();
-        model.Id = Guid.Empty;
+        var model = BlockFactory.ValidBlock(id: Guid.Empty);
 
         var result = _validator.TestValidate(model);
 
@@ -55,8 +28,7 @@ public class CardBlockValidatorTests
     [Fact]
     public void Rejects_Empty_CardId()
     {
-        var model = ValidTextBlock();
-        model.CardId = Guid.Empty;
+        var model = BlockFactory.ValidBlock(cardId: Guid.Empty);
         
         var result = _validator.TestValidate(model);
 
@@ -66,8 +38,7 @@ public class CardBlockValidatorTests
     [Fact]
     public void Rejects_Invalid_Side()
     {
-        var model = ValidTextBlock();
-        model.Side = (CardSide)3;
+        var model = BlockFactory.ValidBlock(side: (CardSide)3);
         
         var result = _validator.TestValidate(model);
 
@@ -77,8 +48,7 @@ public class CardBlockValidatorTests
     [Fact]
     public void Rejects_Invalid_Type()
     {
-        var model = ValidTextBlock();
-        model.Type = (CardBlockType)(-2);
+        var model = BlockFactory.ValidBlock(type: (CardBlockType)(-2));
         
         var result = _validator.TestValidate(model);
 
@@ -88,8 +58,7 @@ public class CardBlockValidatorTests
     [Fact]
     public void Rejects_Text_When_Text_Too_Long_And_Text_Type()
     {
-        var model = ValidTextBlock();
-        model.TextValue = new string('X', CardBlockRules.TextValueMaxLength + 1);
+        var model = BlockFactory.ValidBlock(textValue: new string('X', CardBlockRules.TextValueMaxLength + 1));
         
         var result = _validator.TestValidate(model);
 
@@ -99,8 +68,7 @@ public class CardBlockValidatorTests
     [Fact]
     public void Allows_Text_When_Text_At_Maximum_Length_And_Text_Type()
     {
-        var model = ValidTextBlock();
-        model.TextValue = new string('X', CardBlockRules.TextValueMaxLength);
+        var model = BlockFactory.ValidBlock(textValue: new string('X', CardBlockRules.TextValueMaxLength));
 
         var result = _validator.TestValidate(model);
 
@@ -110,7 +78,7 @@ public class CardBlockValidatorTests
     [Fact]
     public void Rejects_Text_When_Null_And_Text_Type()
     {
-        var model = ValidTextBlock();
+        var model = BlockFactory.ValidBlock();
         model.TextValue = null;
 
         var result = _validator.TestValidate(model);
@@ -121,8 +89,7 @@ public class CardBlockValidatorTests
     [Fact]
     public void Rejects_ImageId_Value_When_Text_Type()
     {
-        var model = ValidTextBlock();
-        model.ImageId = Guid.NewGuid();
+        var model = BlockFactory.ValidBlock(imageId: Guid.NewGuid());
 
         var result = _validator.TestValidate(model);
 
@@ -132,8 +99,7 @@ public class CardBlockValidatorTests
     [Fact]
     public void Rejects_Text_When_Text_Too_Long_And_Markup_Type()
     {
-        var model = ValidMarkupBlock();
-        model.TextValue = new string('X', CardBlockRules.MarkupValueMaxLength + 1);
+        var model = BlockFactory.ValidBlock(type: CardBlockType.Markup, textValue: new string('X', CardBlockRules.MarkupValueMaxLength + 1));
 
         var result = _validator.TestValidate(model);
 
@@ -143,8 +109,7 @@ public class CardBlockValidatorTests
     [Fact]
     public void Allows_Text_When_Text_At_Maximum_Length_And_Markup_Type()
     {
-        var model = ValidMarkupBlock();
-        model.TextValue = new string('X', CardBlockRules.MarkupValueMaxLength);
+        var model = BlockFactory.ValidBlock(type: CardBlockType.Markup, textValue: new string('X', CardBlockRules.MarkupValueMaxLength));
 
         var result = _validator.TestValidate(model);
 
@@ -154,7 +119,7 @@ public class CardBlockValidatorTests
     [Fact]
     public void Rejects_Text_When_Null_And_Markup_Type()
     {
-        var model = ValidMarkupBlock();
+        var model = BlockFactory.ValidBlock(type: CardBlockType.Markup);
         model.TextValue = null;
 
         var result = _validator.TestValidate(model);
@@ -165,8 +130,7 @@ public class CardBlockValidatorTests
     [Fact]
     public void Rejects_ImageId_Value_When_Markup_Type()
     {
-        var model = ValidMarkupBlock();
-        model.ImageId = Guid.NewGuid();
+        var model = BlockFactory.ValidBlock(type: CardBlockType.Markup, imageId: Guid.NewGuid());
 
         var result = _validator.TestValidate(model);
 
@@ -176,8 +140,7 @@ public class CardBlockValidatorTests
     [Fact]
     public void Rejects_Text_Value_When_Image_Type()
     {
-        var model = ValidImageBlock();
-        model.TextValue = "Example Question";
+        var model = BlockFactory.ValidBlock(type: CardBlockType.Image, imageId: Guid.NewGuid(), textValue: "Example Question");
 
         var result = _validator.TestValidate(model);
 
@@ -187,8 +150,8 @@ public class CardBlockValidatorTests
     [Fact]
     public void Rejects_Null_ImageId_When_Image_Type()
     {
-        var model = ValidImageBlock();
-        model.ImageId = null;
+        var model = BlockFactory.ValidBlock(type: CardBlockType.Image, imageId: null);
+        model.TextValue = null;
 
         var result = _validator.TestValidate(model);
 
@@ -198,8 +161,8 @@ public class CardBlockValidatorTests
     [Fact]
     public void Rejects_Empty_ImageId_When_Image_Type()
     {
-        var model = ValidImageBlock();
-        model.ImageId = Guid.Empty;
+        var model = BlockFactory.ValidBlock(type: CardBlockType.Image, imageId: Guid.Empty);
+        model.TextValue = null;
 
         var result = _validator.TestValidate(model);
 
@@ -209,7 +172,7 @@ public class CardBlockValidatorTests
     [Fact]
     public void Allows_Proper_Values_When_Text_Type()
     {
-        var model = ValidTextBlock();
+        var model = BlockFactory.ValidBlock();
         
         var result = _validator.TestValidate(model);
 
@@ -219,7 +182,7 @@ public class CardBlockValidatorTests
     [Fact]
     public void Allows_Proper_Values_When_Markup_Type()
     {
-        var model = ValidMarkupBlock();
+        var model = BlockFactory.ValidBlock(type: CardBlockType.Markup);
 
         var result = _validator.TestValidate(model);
 
@@ -229,7 +192,8 @@ public class CardBlockValidatorTests
     [Fact]
     public void Allows_Proper_Values_When_Image_Type()
     {
-        var model = ValidImageBlock();
+        var model = BlockFactory.ValidBlock(type: CardBlockType.Image, imageId: Guid.NewGuid());
+        model.TextValue = null;
 
         var result = _validator.TestValidate(model);
 

@@ -1,7 +1,7 @@
 using FlashCards.Application.Common.DTOs;
-using FlashCards.Domain.Entities;
 using FlashCards.Infrastructure.Persistence.Repositories;
 using FlashCards.Infrastructure.Tests.Helpers;
+using FlashCards.Testing.TestData;
 using Microsoft.EntityFrameworkCore;
 
 namespace FlashCards.Infrastructure.Tests.Persistence.Repositories;
@@ -13,11 +13,7 @@ public class CardRepositoryTests
     {
         await using var factory = new SqliteTestDbFactory();
 
-        var card = new FlashCard
-        {
-            Id = Guid.NewGuid(),
-            Name = "Test Question",
-        };
+        var card = CardFactory.ValidCard();
 
         await using (var db = await factory.CreateContextAsync())
         {
@@ -47,13 +43,7 @@ public class CardRepositoryTests
         await using var factory = new SqliteTestDbFactory();
 
         var now = DateTimeOffset.UtcNow;
-        var card = new FlashCard
-        {
-            Id = Guid.NewGuid(),
-            Name = "Test Question",
-            CreatedAt = now,
-            UpdatedAt = now
-        };
+        var card = CardFactory.ValidCard();
 
         await using (var db = await factory.CreateContextAsync())
         {
@@ -70,14 +60,7 @@ public class CardRepositoryTests
     {
         await using var factory = new SqliteTestDbFactory();
         var now = DateTimeOffset.UtcNow;
-        var card = new FlashCard
-        {
-            Id = Guid.NewGuid(),
-            Name = "Test Question",
-            CreatedAt = now,
-            UpdatedAt = now,
-            Version = 1
-        };
+        var card = CardFactory.ValidCard();
 
         await using (var db = await factory.CreateContextAsync())
         {
@@ -90,12 +73,7 @@ public class CardRepositoryTests
         {
             var repository = new CardRepository(db);
 
-            var editRequest = new FlashCard
-            {
-                Id = card.Id,
-                Name = "New Question",
-                Version = 1
-            };
+            var editRequest = CardFactory.ValidCard(id: card.Id, name: "New Question");
 
             await repository.EditCardAsync(editRequest, CancellationToken.None);
 
@@ -119,15 +97,7 @@ public class CardRepositoryTests
         await using var factory = new SqliteTestDbFactory();
 
         var now = DateTimeOffset.UtcNow;
-        var card = new FlashCard
-        {
-            Id = Guid.NewGuid(),
-            Name = "Test Question",
-            CreatedAt = now,
-            UpdatedAt = now,
-            DeletedAt = now,
-            Version = 1
-        };
+        var card = CardFactory.ValidCard(deletedAt: now);
 
         await using (var db = await factory.CreateContextAsync())
         {
@@ -139,12 +109,7 @@ public class CardRepositoryTests
         {
             var repository = new CardRepository(db);
 
-            var editRequest = new FlashCard
-            {
-                Id = card.Id,
-                Name = "New Question",
-                Version = 1
-            };
+            var editRequest = CardFactory.ValidCard(id: card.Id, name: "New Question");
 
             var result = await repository.EditCardAsync(
                 editRequest,
@@ -162,14 +127,7 @@ public class CardRepositoryTests
         await using var factory = new SqliteTestDbFactory();
 
         var now = DateTimeOffset.UtcNow;
-        var card = new FlashCard
-        {
-            Id = Guid.NewGuid(),
-            Name = "Test Question",
-            CreatedAt = now,
-            UpdatedAt = now,
-            Version = 2
-        };
+        var card = CardFactory.ValidCard(version: 2);
 
         await using (var db = await factory.CreateContextAsync())
         {
@@ -181,12 +139,7 @@ public class CardRepositoryTests
         {
             var repository = new CardRepository(db);
 
-            var staleCard = new FlashCard
-            {
-                Id = card.Id,
-                Name = "Stale Edit",
-                Version = 1
-            };
+            var staleCard = CardFactory.ValidCard(id: card.Id, name: "Stale Edit", version: 1);
 
             var result = await repository.EditCardAsync(
                 staleCard,
@@ -205,14 +158,7 @@ public class CardRepositoryTests
         await using var factory = new SqliteTestDbFactory();
 
         var now = DateTimeOffset.UtcNow;
-        var card = new FlashCard
-        {
-            Id = Guid.NewGuid(),
-            Name = "Test Question",
-            CreatedAt = now,
-            UpdatedAt = now,
-            DeletedAt = now
-        };
+        var card = CardFactory.ValidCard(deletedAt: now);
 
         await using (var db = await factory.CreateContextAsync())
         {
@@ -231,14 +177,7 @@ public class CardRepositoryTests
         await using var factory = new SqliteTestDbFactory();
 
         var now = DateTimeOffset.UtcNow;
-        var card = new FlashCard
-        {
-            Id = Guid.NewGuid(),
-            Name = "Test Question",
-            CreatedAt = now,
-            UpdatedAt = now,
-            DeletedAt = null
-        };
+        var card = CardFactory.ValidCard();
 
         await using (var db = await factory.CreateContextAsync())
         {
@@ -263,15 +202,7 @@ public class CardRepositoryTests
     {
         await using var factory = new SqliteTestDbFactory();
         var now = DateTimeOffset.UtcNow;
-        var card = new FlashCard
-        {
-            Id = Guid.NewGuid(),
-            Name = "Test Question",
-            CreatedAt = now,
-            UpdatedAt = now,
-            DeletedAt = now,
-            Version = 1
-        };
+        var card = CardFactory.ValidCard(deletedAt: now);
 
         await using (var db = await factory.CreateContextAsync())
         {
@@ -284,12 +215,7 @@ public class CardRepositoryTests
         {
             var repository = new CardRepository(db);
 
-            var editRequest = new FlashCard
-            {
-                Id = card.Id,
-                Name = "New Question",
-                Version = 1
-            };
+            var editRequest = CardFactory.ValidCard(id: card.Id, name: "New Question");
 
             await repository.RestoreCardAsync(editRequest, CancellationToken.None);
 
@@ -314,14 +240,7 @@ public class CardRepositoryTests
         await using var factory = new SqliteTestDbFactory();
 
         var now = DateTimeOffset.UtcNow;
-        var card = new FlashCard
-        {
-            Id = Guid.NewGuid(),
-            Name = "Test Question",
-            CreatedAt = now,
-            UpdatedAt = now,
-            Version = 1
-        };
+        var card = CardFactory.ValidCard();
 
         await using (var db = await factory.CreateContextAsync())
         {
@@ -364,23 +283,9 @@ public class CardRepositoryTests
 
         var now = DateTimeOffset.UtcNow;
 
-        var card1 = new FlashCard
-        {
-            Id = Guid.NewGuid(),
-            Name = "Card 1",
-            CreatedAt = now,
-            UpdatedAt = now,
-            Version = 1
-        };
+        var card1 = CardFactory.ValidCard();
 
-        var card2 = new FlashCard
-        {
-            Id = Guid.NewGuid(),
-            Name = "Card 2",
-            CreatedAt = now,
-            UpdatedAt = now,
-            Version = 3
-        };
+        var card2 = CardFactory.ValidCard(version: 3);
 
         await using (var db = await factory.CreateContextAsync())
         {
@@ -441,15 +346,7 @@ public class CardRepositoryTests
 
         var now = DateTimeOffset.UtcNow;
 
-        var card = new FlashCard
-        {
-            Id = Guid.NewGuid(),
-            Name = "Test Question",
-            CreatedAt = now,
-            UpdatedAt = now,
-            DeletedAt = now,
-            Version = 2
-        };
+        var card = CardFactory.ValidCard(deletedAt: now, version: 2);
 
         await using (var db = await factory.CreateContextAsync())
         {
@@ -476,14 +373,7 @@ public class CardRepositoryTests
 
         var now = DateTimeOffset.UtcNow;
 
-        var card = new FlashCard
-        {
-            Id = Guid.NewGuid(),
-            Name = "Test Question",
-            CreatedAt = now,
-            UpdatedAt = now,
-            Version = 2
-        };
+        var card = CardFactory.ValidCard(version: 2);
 
         await using (var db = await factory.CreateContextAsync())
         {
@@ -512,30 +402,9 @@ public class CardRepositoryTests
         await using var factory = new SqliteTestDbFactory();
 
         var now = DateTimeOffset.UtcNow;
-        var deletedCard = new FlashCard
-        {
-            Id = Guid.NewGuid(),
-            Name = "Test Question",
-            CreatedAt = now,
-            UpdatedAt = now,
-            DeletedAt = now
-        };
-
-        var getCard = new FlashCard
-        {
-            Id = Guid.NewGuid(),
-            Name = "Test Question 2",
-            CreatedAt = now,
-            UpdatedAt = now
-        };
-
-        var getCard2 = new FlashCard
-        {
-            Id = Guid.NewGuid(),
-            Name = "Test Question 3",
-            CreatedAt = now,
-            UpdatedAt = now
-        };
+        var deletedCard = CardFactory.ValidCard(deletedAt: now);
+        var getCard = CardFactory.ValidCard();
+        var getCard2 = CardFactory.ValidCard();
 
         await using (var db = await factory.CreateContextAsync())
         {
@@ -564,30 +433,9 @@ public class CardRepositoryTests
         await using var factory = new SqliteTestDbFactory();
 
         var now = DateTimeOffset.UtcNow;
-        var deletedCard = new FlashCard
-        {
-            Id = Guid.NewGuid(),
-            Name = "Test Question",
-            CreatedAt = now,
-            UpdatedAt = now,
-            DeletedAt = now
-        };
-
-        var getCard = new FlashCard
-        {
-            Id = Guid.NewGuid(),
-            Name = "Test Question 2",
-            CreatedAt = now,
-            UpdatedAt = now
-        };
-
-        var getCard2 = new FlashCard
-        {
-            Id = Guid.NewGuid(),
-            Name = "Test Question 3",
-            CreatedAt = now,
-            UpdatedAt = now
-        };
+        var deletedCard = CardFactory.ValidCard(deletedAt: now);
+        var getCard = CardFactory.ValidCard();
+        var getCard2 = CardFactory.ValidCard();
 
         await using (var db = await factory.CreateContextAsync())
         {

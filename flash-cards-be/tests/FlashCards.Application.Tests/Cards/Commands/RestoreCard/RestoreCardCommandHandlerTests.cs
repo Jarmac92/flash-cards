@@ -4,6 +4,7 @@ using FlashCards.Application.Common.Exceptions;
 using FlashCards.Application.Interfaces;
 using FlashCards.Domain.Entities;
 using FlashCards.Domain.Enums;
+using FlashCards.Testing.TestData;
 using Moq;
 
 namespace FlashCards.Application.Tests.Cards.Commands.RestoreCard;
@@ -23,65 +24,22 @@ public class RestoreCardCommandHandlerTests
         _cardUpdateService.Object,
         _unitOfWork.Object);
 
-    private static FlashCard ValidCard(
-        Guid? id = null,
-        string? name = null) => new()
-        {
-            Id = id ?? Guid.NewGuid(),
-            Name = name ?? "Example Card",
-            DeletedAt = new DateTimeOffset()
-        };
-
-    private static DeckCard ValidDeckCard(
-        Guid? cardId = null,
-        Guid? deckId = null,
-        int? position = null,
-        CardDifficulty? difficulty = null) => new()
-        {
-            CardId = cardId ?? Guid.NewGuid(),
-            DeckId = deckId ?? Guid.NewGuid(),
-            Position = position ?? 1,
-            Difficulty = difficulty ?? CardDifficulty.Easy
-        };
-
-    private static CardBlock ValidBlock(
-        Guid? id = null,
-        Guid? cardId = null,
-        CardSide? side = null,
-        CardBlockType? type = null,
-        string? textValue = null) => new()
-        {
-            Id = id ?? Guid.NewGuid(),
-            CardId = cardId ?? Guid.NewGuid(),
-            Side = side ?? CardSide.Front,
-            Type = type ?? CardBlockType.Text,
-            TextValue = textValue ?? "Question"
-        };
-
-    private static CardUpdate ValidUpdate(
-        CardBlock[]? blocks = null,
-        DeckCard[]? deckCards = null) => new()
-        {
-            Blocks = blocks ?? [],
-            DeckCards = deckCards ?? []
-        };
-
     [Fact]
     public async Task Should_Restore_Card_And_Return_Sync_Data()
     {
         var cardId = Guid.NewGuid();
         var deckId = Guid.NewGuid();
 
-        var card = ValidCard(id: cardId);
-        var block = ValidBlock(cardId: cardId);
-        var deckCard = ValidDeckCard(
+        var card = CardFactory.ValidCard(id: cardId);
+        var block = BlockFactory.ValidBlock(cardId: cardId);
+        var deckCard = DeckCardFactory.ValidDeckCard(
             cardId: cardId,
             deckId: deckId);
 
         CardBlock[] blocks = [block];
         DeckCard[] deckCards = [deckCard];
 
-        var update = ValidUpdate(blocks, deckCards);
+        var update = CardUpdateFactory.ValidCardUpdate(blocks, deckCards);
 
         _cardRepository
             .Setup(x => x.RestoreCardAsync(
@@ -149,7 +107,7 @@ public class RestoreCardCommandHandlerTests
 
         Assert.NotNull(result);
         Assert.Equal(card, result.Card);
-        Assert.Equal(DateTimeOffset.MinValue, result.Card.DeletedAt);
+        Assert.Null(result.Card.DeletedAt);
         Assert.Equal(blocks, result.Blocks);
         Assert.Equal(deckCards, result.DeckCards);
         Assert.Equal(sequence, result.Sequence);
@@ -160,9 +118,9 @@ public class RestoreCardCommandHandlerTests
     {
         var cardId = Guid.NewGuid();
 
-        var card = ValidCard(id: cardId);
-        var block = ValidBlock(cardId: cardId);
-        var deckCard = ValidDeckCard(cardId: cardId);
+        var card = CardFactory.ValidCard(id: cardId);
+        var block = BlockFactory.ValidBlock(cardId: cardId);
+        var deckCard = DeckCardFactory.ValidDeckCard(cardId: cardId);
 
         _cardRepository
             .Setup(x => x.RestoreCardAsync(
@@ -207,9 +165,9 @@ public class RestoreCardCommandHandlerTests
     {
         var cardId = Guid.NewGuid();
 
-        var card = ValidCard(id: cardId);
-        var block = ValidBlock(cardId: cardId);
-        var deckCard = ValidDeckCard(cardId: cardId);
+        var card = CardFactory.ValidCard(id: cardId);
+        var block = BlockFactory.ValidBlock(cardId: cardId);
+        var deckCard = DeckCardFactory.ValidDeckCard(cardId: cardId);
 
         _cardRepository
             .Setup(x => x.RestoreCardAsync(
@@ -262,12 +220,12 @@ public class RestoreCardCommandHandlerTests
     {
         var cardId = Guid.NewGuid();
 
-        var card = ValidCard(id: cardId);
+        var card = CardFactory.ValidCard(id: cardId);
         card.DeletedAt = null;
-        var block = ValidBlock(cardId: cardId);
-        var deckCard = ValidDeckCard(cardId: cardId);
+        var block = BlockFactory.ValidBlock(cardId: cardId);
+        var deckCard = DeckCardFactory.ValidDeckCard(cardId: cardId);
 
-        var serverCard = ValidCard(
+        var serverCard = CardFactory.ValidCard(
             id: cardId,
             name: "Server Version");
 
@@ -320,9 +278,9 @@ public class RestoreCardCommandHandlerTests
     public async Task Should_Throw_Conflict_With_Server_Data_When_Card_Changed()
     {
         var cardId = Guid.NewGuid();
-        var card = ValidCard(id: cardId);
+        var card = CardFactory.ValidCard(id: cardId);
 
-        var serverCard = ValidCard(
+        var serverCard = CardFactory.ValidCard(
             id: cardId,
             name: "Server Version");
 
@@ -346,7 +304,7 @@ public class RestoreCardCommandHandlerTests
                 It.IsAny<CardBlock[]>(),
                 It.IsAny<DeckCard[]>(),
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(ValidUpdate());
+            .ReturnsAsync(CardUpdateFactory.ValidCardUpdate());
 
         _syncRepository
             .Setup(x => x.AddSyncChangeAsync(
@@ -394,7 +352,7 @@ public class RestoreCardCommandHandlerTests
     public async Task Should_Throw_Conflict_With_Null_Server_Data_When_Card_Was_Deleted()
     {
         var cardId = Guid.NewGuid();
-        var card = ValidCard(id: cardId);
+        var card = CardFactory.ValidCard(id: cardId);
 
         _cardRepository
             .Setup(x => x.RestoreCardAsync(
@@ -408,7 +366,7 @@ public class RestoreCardCommandHandlerTests
                 It.IsAny<CardBlock[]>(),
                 It.IsAny<DeckCard[]>(),
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(ValidUpdate());
+            .ReturnsAsync(CardUpdateFactory.ValidCardUpdate());
 
         _syncRepository
             .Setup(x => x.AddSyncChangeAsync(

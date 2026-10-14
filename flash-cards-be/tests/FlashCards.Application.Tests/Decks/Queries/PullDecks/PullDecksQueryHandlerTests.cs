@@ -1,7 +1,6 @@
 using FlashCards.Application.Decks.Queries.PullDecks;
 using FlashCards.Application.Interfaces;
-using FlashCards.Domain.Entities;
-using FlashCards.Domain.Enums;
+using FlashCards.Testing.TestData;
 using Moq;
 
 namespace FlashCards.Application.Tests.Decks.Queries.PullDecks;
@@ -24,42 +23,14 @@ public class PullDecksQueryHandlerTests
         var deckId2 = Guid.NewGuid();
         var deckId3 = Guid.NewGuid();
 
-        var deck = new Deck
-        {
-            Id = deckId,
-            Name = "Example Deck"
-        };
+        var deck = DeckFactory.ValidDeck(id: deckId);
+        var deck2 = DeckFactory.ValidDeck(id: deckId2);
+        var deck3 = DeckFactory.ValidDeck(id: deckId3);
 
-        var deck2 = new Deck
-        {
-            Id = deckId2,
-            Name = "Example Deck 2"
-        };
+        var deckCard = DeckCardFactory.ValidDeckCard(deckId: deckId);
+        var deckCard2 = DeckCardFactory.ValidDeckCard(deckId: deckId2);
 
-        var deck3 = new Deck
-        {
-            Id = deckId3,
-            Name = "Example Deck List",
-            Type = DeckType.DeckList
-        };
-
-        var deckCard = new DeckCard
-        {
-            DeckId = deckId,
-            CardId = Guid.NewGuid()
-        };
-
-        var deckCard2 = new DeckCard
-        {
-            DeckId = deckId2,
-            CardId = Guid.NewGuid()
-        };
-
-        var deckChild = new DeckChild
-        {
-            ParentDeckId = deckId3,
-            ChildDeckId = Guid.NewGuid()
-        };
+        var deckChild = DeckChildFactory.ValidDeckChild(parentDeckId: deckId3);
 
         _deckRepository
             .Setup(x => x.GetDecksAsync(

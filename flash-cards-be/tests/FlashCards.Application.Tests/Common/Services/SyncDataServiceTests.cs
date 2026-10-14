@@ -1,7 +1,7 @@
 using FlashCards.Application.Common.Services;
 using FlashCards.Application.Interfaces;
-using FlashCards.Application.Tests.TestData;
 using FlashCards.Domain.Entities;
+using FlashCards.Testing.TestData;
 using Moq;
 
 namespace FlashCards.Application.Tests.Common.Services;

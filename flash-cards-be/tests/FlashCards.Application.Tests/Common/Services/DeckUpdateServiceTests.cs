@@ -3,6 +3,7 @@ using FlashCards.Application.Common.Services;
 using FlashCards.Application.Interfaces;
 using FlashCards.Domain.Entities;
 using FlashCards.Domain.Enums;
+using FlashCards.Testing.TestData;
 using Moq;
 
 namespace FlashCards.Application.Tests.Common.Services;
@@ -15,26 +16,6 @@ public class DeckUpdateServiceTests
     private DeckUpdateService Service => new(
         _deckCardRepository.Object,
         _deckChildRepository.Object);
-
-    private static DeckCard ValidDeckCard(
-        Guid? cardId = null,
-        Guid? deckId = null,
-        int? position = null,
-        CardDifficulty? difficulty = null) => new()
-        {
-            CardId = cardId ?? Guid.NewGuid(),
-            DeckId = deckId ?? Guid.NewGuid(),
-            Position = position ?? 1,
-            Difficulty = difficulty ?? CardDifficulty.Easy
-        };
-
-    private static DeckChild ValidDeckChild(
-        Guid? parentDeckId = null,
-        Guid? childDeckId = null) => new()
-        {
-            ParentDeckId = parentDeckId ?? Guid.NewGuid(),
-            ChildDeckId = childDeckId ?? Guid.NewGuid()
-        };
 
     [Fact]
     public async Task Should_Return_Empty_Update_When_Deck_Cards_And_Children_Are_Empty()
@@ -101,7 +82,7 @@ public class DeckUpdateServiceTests
     {
         var deckId = Guid.NewGuid();
 
-        var deckCard = ValidDeckCard(
+        var deckCard = DeckCardFactory.ValidDeckCard(
             deckId: deckId);
 
         _deckCardRepository
@@ -148,11 +129,11 @@ public class DeckUpdateServiceTests
         var deckId = Guid.NewGuid();
         var cardId = Guid.NewGuid();
 
-        var existing = ValidDeckCard(
+        var existing = DeckCardFactory.ValidDeckCard(
             cardId: cardId,
             deckId: deckId);
 
-        var requested = ValidDeckCard(
+        var requested = DeckCardFactory.ValidDeckCard(
             cardId: cardId,
             deckId: deckId,
             position: 3,
@@ -215,7 +196,7 @@ public class DeckUpdateServiceTests
         var deckId = Guid.NewGuid();
         var cardId = Guid.NewGuid();
 
-        var existing = ValidDeckCard(
+        var existing = DeckCardFactory.ValidDeckCard(
             cardId: cardId,
             deckId: deckId);
 
@@ -265,13 +246,13 @@ public class DeckUpdateServiceTests
         var deckId = Guid.NewGuid();
         var cardId = Guid.NewGuid();
 
-        var existing = ValidDeckCard(
+        var existing = DeckCardFactory.ValidDeckCard(
             cardId: cardId,
             deckId: deckId,
             position: 2,
             difficulty: CardDifficulty.Hard);
 
-        var requested = ValidDeckCard(
+        var requested = DeckCardFactory.ValidDeckCard(
             cardId: cardId,
             deckId: deckId,
             position: existing.Position,
@@ -321,7 +302,7 @@ public class DeckUpdateServiceTests
     public async Task Should_Throw_When_Adding_Deck_Cards_Fails()
     {
         var deckId = Guid.NewGuid();
-        var deckCard = ValidDeckCard(deckId: deckId);
+        var deckCard = DeckCardFactory.ValidDeckCard(deckId: deckId);
 
         _deckCardRepository
             .Setup(x => x.GetDeckCardsAsync(
@@ -359,12 +340,12 @@ public class DeckUpdateServiceTests
         var cardId = Guid.NewGuid();
         var deckId = Guid.NewGuid();
 
-        var existingDeckCard = ValidDeckCard(
+        var existingDeckCard = DeckCardFactory.ValidDeckCard(
             cardId: cardId,
             deckId: deckId,
             position: 1);
 
-        var requestedDeckCard = ValidDeckCard(
+        var requestedDeckCard = DeckCardFactory.ValidDeckCard(
             cardId: cardId,
             deckId: deckId,
             position: 2);
@@ -404,7 +385,7 @@ public class DeckUpdateServiceTests
     public async Task Should_Throw_When_Deleting_Deck_Cards_Fails()
     {
         var deckId = Guid.NewGuid();
-        var deckCard = ValidDeckCard(deckId: deckId);
+        var deckCard = DeckCardFactory.ValidDeckCard(deckId: deckId);
 
         _deckCardRepository
             .Setup(x => x.GetDeckCardsAsync(
@@ -442,7 +423,7 @@ public class DeckUpdateServiceTests
     {
         var deckId = Guid.NewGuid();
 
-        var deckChild = ValidDeckChild(
+        var deckChild = DeckChildFactory.ValidDeckChild(
             parentDeckId: deckId);
 
         _deckCardRepository
@@ -489,7 +470,7 @@ public class DeckUpdateServiceTests
         var deckId = Guid.NewGuid();
         var childId = Guid.NewGuid();
 
-        var existing = ValidDeckChild(
+        var existing = DeckChildFactory.ValidDeckChild(
             parentDeckId: deckId,
             childDeckId: childId);
 
@@ -544,11 +525,11 @@ public class DeckUpdateServiceTests
         var deckId = Guid.NewGuid();
         var childId = Guid.NewGuid();
 
-        var existing = ValidDeckChild(
+        var existing = DeckChildFactory.ValidDeckChild(
             parentDeckId: deckId,
             childDeckId: childId);
 
-        var requested = ValidDeckChild(
+        var requested = DeckChildFactory.ValidDeckChild(
             parentDeckId: deckId,
             childDeckId: childId);
 
@@ -590,7 +571,7 @@ public class DeckUpdateServiceTests
     public async Task Should_Throw_When_Adding_Deck_Children_Fails()
     {
         var deckId = Guid.NewGuid();
-        var deckChild = ValidDeckChild(parentDeckId: deckId);
+        var deckChild = DeckChildFactory.ValidDeckChild(parentDeckId: deckId);
 
         _deckCardRepository
             .Setup(x => x.GetDeckCardsAsync(
@@ -627,7 +608,7 @@ public class DeckUpdateServiceTests
     public async Task Should_Throw_When_Deleting_Deck_Children_Fails()
     {
         var deckId = Guid.NewGuid();
-        var deckChild = ValidDeckChild(parentDeckId: deckId);
+        var deckChild = DeckChildFactory.ValidDeckChild(parentDeckId: deckId);
 
         _deckCardRepository
             .Setup(x => x.GetDeckCardsAsync(
@@ -671,35 +652,35 @@ public class DeckUpdateServiceTests
         var deletedCardId = Guid.NewGuid();
         var addedCardId = Guid.NewGuid();
 
-        var unchangedExisting = ValidDeckCard(
+        var unchangedExisting = DeckCardFactory.ValidDeckCard(
             cardId: unchangedCardId,
             deckId: deckId,
             position: 1,
             difficulty: CardDifficulty.Easy);
 
-        var unchangedRequested = ValidDeckCard(
+        var unchangedRequested = DeckCardFactory.ValidDeckCard(
             cardId: unchangedCardId,
             deckId: deckId,
             position: 1,
             difficulty: CardDifficulty.Easy);
 
-        var editedExisting = ValidDeckCard(
+        var editedExisting = DeckCardFactory.ValidDeckCard(
             cardId: editedCardId,
             deckId: deckId,
             position: 2,
             difficulty: CardDifficulty.Easy);
 
-        var editedRequested = ValidDeckCard(
+        var editedRequested = DeckCardFactory.ValidDeckCard(
             cardId: editedCardId,
             deckId: deckId,
             position: 4,
             difficulty: CardDifficulty.Hard);
 
-        var deleted = ValidDeckCard(
+        var deleted = DeckCardFactory.ValidDeckCard(
             cardId: deletedCardId,
             deckId: deckId);
 
-        var added = ValidDeckCard(
+        var added = DeckCardFactory.ValidDeckCard(
             cardId: addedCardId,
             deckId: deckId);
 
@@ -795,19 +776,19 @@ public class DeckUpdateServiceTests
         var deletedChildId = Guid.NewGuid();
         var addedChildId = Guid.NewGuid();
 
-        var unchangedExisting = ValidDeckChild(
+        var unchangedExisting = DeckChildFactory.ValidDeckChild(
             parentDeckId: deckId,
             childDeckId: unchangedChildId);
 
-        var unchangedRequested = ValidDeckChild(
+        var unchangedRequested = DeckChildFactory.ValidDeckChild(
             parentDeckId: deckId,
             childDeckId: unchangedChildId);
 
-        var deleted = ValidDeckChild(
+        var deleted = DeckChildFactory.ValidDeckChild(
             parentDeckId: deckId,
             childDeckId: deletedChildId);
 
-        var added = ValidDeckChild(
+        var added = DeckChildFactory.ValidDeckChild(
             parentDeckId: deckId,
             childDeckId: addedChildId);
 

@@ -1,7 +1,7 @@
-using FlashCards.Domain.Entities;
 using FlashCards.Domain.Enums;
 using FlashCards.Infrastructure.Persistence.Repositories;
 using FlashCards.Infrastructure.Tests.Helpers;
+using FlashCards.Testing.TestData;
 using Microsoft.EntityFrameworkCore;
 
 namespace FlashCards.Infrastructure.Tests.Persistence.Repositories;
@@ -16,22 +16,8 @@ public class CardBlockRepositoryTests
 
         var blocks = new[]
         {
-            new CardBlock
-            {
-                Id = Guid.NewGuid(),
-                CardId = cardId,
-                Side = CardSide.Front,
-                Type = CardBlockType.Text,
-                TextValue = "Example Question"
-            },
-            new CardBlock
-            {
-                Id = Guid.NewGuid(),
-                CardId = cardId,
-                Side = CardSide.Back,
-                Type = CardBlockType.Text,
-                TextValue = "Example Answer"
-            }
+            BlockFactory.ValidBlock(cardId: cardId),
+            BlockFactory.ValidBlock(cardId: cardId)
         };
 
         await using (var db = await factory.CreateContextAsync())
@@ -62,14 +48,7 @@ public class CardBlockRepositoryTests
     {
         await using var factory = new SqliteTestDbFactory();
 
-        var block = new CardBlock
-        {
-            Id = Guid.NewGuid(),
-            CardId = Guid.NewGuid(),
-            Side = CardSide.Front,
-            Type = CardBlockType.Text,
-            TextValue = "Example Question"
-        };
+        var block = BlockFactory.ValidBlock();
 
         await using (var db = await factory.CreateContextAsync())
         {
@@ -85,14 +64,7 @@ public class CardBlockRepositoryTests
     public async Task Should_Set_Values_On_Edit()
     {
         await using var factory = new SqliteTestDbFactory();
-        var block = new CardBlock
-        {
-            Id = Guid.NewGuid(),
-            CardId = Guid.NewGuid(),
-            Side = CardSide.Front,
-            Type = CardBlockType.Text,
-            TextValue = "Example Question"
-        };
+        var block = BlockFactory.ValidBlock();
 
         await using (var db = await factory.CreateContextAsync())
         {
@@ -133,41 +105,10 @@ public class CardBlockRepositoryTests
         var cardId1 = Guid.NewGuid();
         var cardId2 = Guid.NewGuid();
 
-        var block1 = new CardBlock
-        {
-            Id = Guid.NewGuid(),
-            CardId = cardId1,
-            Side = CardSide.Front,
-            Type = CardBlockType.Text,
-            TextValue = "Example Question"
-        };
-
-        var block2 = new CardBlock
-        {
-            Id = Guid.NewGuid(),
-            CardId = cardId2,
-            Side = CardSide.Front,
-            Type = CardBlockType.Text,
-            TextValue = "Example Prompt"
-        };
-
-        var block3 = new CardBlock
-        {
-            Id = Guid.NewGuid(),
-            CardId = cardId1,
-            Side = CardSide.Back,
-            Type = CardBlockType.Text,
-            TextValue = "Example Answer"
-        };
-
-        var block4 = new CardBlock
-        {
-            Id = Guid.NewGuid(),
-            CardId = Guid.NewGuid(),
-            Side = CardSide.Front,
-            Type = CardBlockType.Text,
-            TextValue = "Example Clue to Remember"
-        };
+        var block1 = BlockFactory.ValidBlock(cardId: cardId1);
+        var block2 = BlockFactory.ValidBlock(cardId: cardId2);
+        var block3 = BlockFactory.ValidBlock(cardId: cardId1, side: CardSide.Back);
+        var block4 = BlockFactory.ValidBlock();
 
         await using (var db = await factory.CreateContextAsync())
         {
@@ -196,32 +137,9 @@ public class CardBlockRepositoryTests
         await using var factory = new SqliteTestDbFactory();
         var cardId = Guid.NewGuid();
 
-        var block1 = new CardBlock
-        {
-            Id = Guid.NewGuid(),
-            CardId = Guid.NewGuid(),
-            Side = CardSide.Front,
-            Type = CardBlockType.Text,
-            TextValue = "Example Question"
-        };
-
-        var block2 = new CardBlock
-        {
-            Id = Guid.NewGuid(),
-            CardId = cardId,
-            Side = CardSide.Front,
-            Type = CardBlockType.Text,
-            TextValue = "Example Prompt"
-        };
-
-        var block3 = new CardBlock
-        {
-            Id = Guid.NewGuid(),
-            CardId = cardId,
-            Side = CardSide.Front,
-            Type = CardBlockType.Text,
-            TextValue = "Example Clue to Remember"
-        };
+        var block1 = BlockFactory.ValidBlock();
+        var block2 = BlockFactory.ValidBlock(cardId: cardId);
+        var block3 = BlockFactory.ValidBlock(cardId: cardId);
 
         await using (var db = await factory.CreateContextAsync())
         {
@@ -248,32 +166,9 @@ public class CardBlockRepositoryTests
     {
         await using var factory = new SqliteTestDbFactory();
 
-        var block1 = new CardBlock
-        {
-            Id = Guid.NewGuid(),
-            CardId = Guid.NewGuid(),
-            Side = CardSide.Front,
-            Type = CardBlockType.Text,
-            TextValue = "Example Question"
-        };
-
-        var block2 = new CardBlock
-        {
-            Id = Guid.NewGuid(),
-            CardId = Guid.NewGuid(),
-            Side = CardSide.Front,
-            Type = CardBlockType.Text,
-            TextValue = "Example Prompt"
-        };
-
-        var block3 = new CardBlock
-        {
-            Id = Guid.NewGuid(),
-            CardId = Guid.NewGuid(),
-            Side = CardSide.Front,
-            Type = CardBlockType.Text,
-            TextValue = "Example Clue to Remember"
-        };
+        var block1 = BlockFactory.ValidBlock();
+        var block2 = BlockFactory.ValidBlock();
+        var block3 = BlockFactory.ValidBlock();
 
         await using (var db = await factory.CreateContextAsync())
         {

@@ -2,6 +2,7 @@ using FlashCards.Domain.Entities;
 using FlashCards.Domain.Enums;
 using FlashCards.Infrastructure.Persistence.Repositories;
 using FlashCards.Infrastructure.Tests.Helpers;
+using FlashCards.Testing.TestData;
 using FluentAssertions;
 
 namespace FlashCards.Infrastructure.Tests.Persistence.Repositories;
@@ -29,8 +30,8 @@ public class SyncRepositoryTests
         await using (var db = await factory.CreateContextAsync())
         {
             db.SyncChanges.AddRange(
-                new SyncChange { Sequence = 1, EntityId = Guid.NewGuid(), EntityType = EntityType.Deck, Operation = Operation.Create, ChangedAt = DateTimeOffset.UtcNow },
-                new SyncChange { Sequence = 5, EntityId = Guid.NewGuid(), EntityType = EntityType.FlashCard, Operation = Operation.Update, ChangedAt = DateTimeOffset.UtcNow }
+                SyncChangeFactory.ValidChange(),
+                SyncChangeFactory.ValidChange(sequence: 5, entityType: EntityType.FlashCard, operation: Operation.Update)
             );
 
             await db.SaveChangesAsync();
@@ -47,81 +48,19 @@ public class SyncRepositoryTests
     }
 
     [Fact]
-    public async Task GetChangeBySequenceAsync_Returns_Matching_Change()
-    {
-        await using var factory = new SqliteTestDbFactory();
-
-        var changes = new SyncChange
-        {
-            Sequence = 1,
-            EntityType = EntityType.CardProgress,
-            EntityId = Guid.NewGuid(),
-            Operation = Operation.Create,
-            ChangedAt = DateTimeOffset.UtcNow
-        };
-
-        await using (var db = await factory.CreateContextAsync())
-        {
-            await db.SyncChanges.AddAsync(changes);
-            await db.SaveChangesAsync();
-        }
-
-        await using (var db = await factory.CreateContextAsync())
-        {
-            var repository = new SyncRepository(db);
-            var dbChange = await repository.GetChangeBySequenceAsync(changes.Sequence);
-            
-            Assert.NotNull(dbChange);
-
-            Assert.Equal(changes.Sequence, dbChange!.Sequence);
-            Assert.Equal(changes.EntityId, dbChange.EntityId);
-            Assert.Equal(changes.ChangedAt, dbChange.ChangedAt);
-        }
-    }
-
-    [Fact]
-    public async Task GetChangeBySequenceAsync_Returns_Null_No_Matching_Change()
-    {
-        await using var factory = new SqliteTestDbFactory();
-
-        var changes = new SyncChange
-        {
-            Sequence = 1,
-            EntityType = EntityType.CardProgress,
-            EntityId = Guid.NewGuid(),
-            Operation = Operation.Create,
-            ChangedAt = DateTimeOffset.UtcNow
-        };
-
-        await using (var db = await factory.CreateContextAsync())
-        {
-            await db.SyncChanges.AddAsync(changes);
-            await db.SaveChangesAsync();
-        }
-
-        await using (var db = await factory.CreateContextAsync())
-        {
-            var repository = new SyncRepository(db);
-            var dbChange = await repository.GetChangeBySequenceAsync(17);
-            
-            Assert.Null(dbChange);
-        }
-    }
-
-    [Fact]
     public async Task GetChangesFromSequenceAsync_Return_Changes_After_Sequence()
     {
         await using var factory = new SqliteTestDbFactory();
 
-        var changes1 = new SyncChange { Sequence = 5, EntityId = Guid.NewGuid(), EntityType = EntityType.FlashCard, Operation = Operation.Update, ChangedAt = DateTimeOffset.UtcNow };
-        var changes2 = new SyncChange { Sequence = 7, EntityId = Guid.NewGuid(), EntityType = EntityType.FlashCard, Operation = Operation.Update, ChangedAt = DateTimeOffset.UtcNow };
+        var changes1 = SyncChangeFactory.ValidChange(sequence: 5);
+        var changes2 = SyncChangeFactory.ValidChange(sequence: 7);
 
         IReadOnlyList<SyncChange> testList = [changes1, changes2];
 
         await using (var db = await factory.CreateContextAsync())
         {
             db.SyncChanges.AddRange(
-                new SyncChange { Sequence = 1, EntityId = Guid.NewGuid(), EntityType = EntityType.Deck, Operation = Operation.Create, ChangedAt = DateTimeOffset.UtcNow },
+                SyncChangeFactory.ValidChange(),
                 changes1,
                 changes2
             );
@@ -145,13 +84,13 @@ public class SyncRepositoryTests
     {
         await using var factory = new SqliteTestDbFactory();
 
-        var changes1 = new SyncChange { Sequence = 5, EntityId = Guid.NewGuid(), EntityType = EntityType.FlashCard, Operation = Operation.Update, ChangedAt = DateTimeOffset.UtcNow };
-        var changes2 = new SyncChange { Sequence = 7, EntityId = Guid.NewGuid(), EntityType = EntityType.FlashCard, Operation = Operation.Update, ChangedAt = DateTimeOffset.UtcNow };
+        var changes1 = SyncChangeFactory.ValidChange(sequence: 5);
+        var changes2 = SyncChangeFactory.ValidChange(sequence: 7);
 
         await using (var db = await factory.CreateContextAsync())
         {
             db.SyncChanges.AddRange(
-                new SyncChange { Sequence = 1, EntityId = Guid.NewGuid(), EntityType = EntityType.Deck, Operation = Operation.Create, ChangedAt = DateTimeOffset.UtcNow },
+                SyncChangeFactory.ValidChange(),
                 changes2,
                 changes1
             );
@@ -175,14 +114,7 @@ public class SyncRepositoryTests
     {
         await using var factory = new SqliteTestDbFactory();
 
-        var changes = new SyncChange
-        {
-            Sequence = 5,
-            EntityType = EntityType.CardProgress,
-            EntityId = Guid.NewGuid(),
-            Operation = Operation.Create,
-            ChangedAt = DateTimeOffset.UtcNow
-        };
+        var changes = SyncChangeFactory.ValidChange(sequence: 5);
 
         await using (var db = await factory.CreateContextAsync())
         {
@@ -204,14 +136,7 @@ public class SyncRepositoryTests
     {
         await using var factory = new SqliteTestDbFactory();
 
-        var changes = new SyncChange
-        {
-            Sequence = 5,
-            EntityType = EntityType.CardProgress,
-            EntityId = Guid.NewGuid(),
-            Operation = Operation.Create,
-            ChangedAt = DateTimeOffset.UtcNow
-        };
+        var changes = SyncChangeFactory.ValidChange(sequence: 5);
 
         await using (var db = await factory.CreateContextAsync())
         {

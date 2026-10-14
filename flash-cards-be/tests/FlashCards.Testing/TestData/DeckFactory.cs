@@ -1,7 +1,7 @@
 using FlashCards.Domain.Entities;
 using FlashCards.Domain.Enums;
 
-namespace FlashCards.Application.Tests.TestData;
+namespace FlashCards.Testing.TestData;
 
 public static class DeckFactory
 {
@@ -12,7 +12,8 @@ public static class DeckFactory
         DeckType? deckType = null,
         DateTimeOffset? createdAt = null,
         DateTimeOffset? updatedAt = null,
-        DateTimeOffset? deletedAt = null
+        DateTimeOffset? deletedAt = null,
+        long? version = null
     ) => new()
     {
         Id = id ?? Guid.NewGuid(),
@@ -21,6 +22,7 @@ public static class DeckFactory
         Type = deckType ?? DeckType.Deck,
         CreatedAt = createdAt ?? DateTimeOffset.UtcNow,
         UpdatedAt = updatedAt ?? DateTimeOffset.UtcNow,
-        DeletedAt = deletedAt ?? DateTimeOffset.UtcNow
+        DeletedAt = deletedAt ?? null,
+        Version = version ?? 1
     };
 }

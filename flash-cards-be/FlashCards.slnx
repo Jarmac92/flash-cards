@@ -9,5 +9,6 @@
     <Project Path="tests/FlashCards.Api.Tests/FlashCards.Api.Tests.csproj" />
     <Project Path="tests/FlashCards.Application.Tests/FlashCards.Application.Tests.csproj" />
     <Project Path="tests/FlashCards.Infrastructure.Tests/FlashCards.Infrastructure.Tests.csproj" />
+    <Project Path="tests/FlashCards.Testing/FlashCards.Testing.csproj" />
   </Folder>
 </Solution>

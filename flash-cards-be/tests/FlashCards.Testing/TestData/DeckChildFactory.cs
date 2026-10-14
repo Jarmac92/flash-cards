@@ -1,6 +1,6 @@
 using FlashCards.Domain.Entities;
 
-namespace FlashCards.Application.Tests.TestData;
+namespace FlashCards.Testing.TestData;
 
 public static class DeckChildFactory
 {

@@ -1,6 +1,6 @@
 using FlashCards.Application.Interfaces;
 using FlashCards.Application.Sync.Queries.GetFullSync;
-using FlashCards.Application.Tests.TestData;
+using FlashCards.Testing.TestData;
 using Moq;
 
 namespace FlashCards.Application.Tests.Sync.Queries.GetFullSync;

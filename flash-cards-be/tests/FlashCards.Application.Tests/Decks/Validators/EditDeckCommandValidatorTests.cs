@@ -2,6 +2,7 @@ using FlashCards.Application.Decks.Commands.EditDeck;
 using FlashCards.Application.Decks.Validators;
 using FlashCards.Domain.Entities;
 using FlashCards.Domain.Enums;
+using FlashCards.Testing.TestData;
 using FluentValidation.TestHelper;
 
 namespace FlashCards.Application.Tests.Decks.Validators;
@@ -19,23 +20,10 @@ public class EditDeckCommandValidatorTests
     {
         var deckId = Guid.NewGuid();
 
-        deck ??= new Deck
-        {
-            Id = deckId,
-            Name = "Deck 1",
-            Type = DeckType.Deck,
-            CreatedAt = DateTimeOffset.UtcNow,
-            UpdatedAt = DateTimeOffset.UtcNow
-        };
+        deck ??= DeckFactory.ValidDeck(id: deckId);
         deckCards ??=
         [
-            new DeckCard
-            {
-                CardId = Guid.NewGuid(),
-                DeckId = deckId,
-                Difficulty = CardDifficulty.Easy,
-                Position = 0
-            }
+            DeckCardFactory.ValidDeckCard(deckId: deckId)
         ];
         deckChildren ??= [];
 
@@ -85,20 +73,8 @@ public class EditDeckCommandValidatorTests
 
         DeckCard[] deckCards =
         [
-            new DeckCard
-            {
-                CardId = cardId,
-                DeckId = deckId,
-                Difficulty = CardDifficulty.Easy,
-                Position = 0
-            },
-            new DeckCard
-            {
-                CardId = cardId,
-                DeckId = deckId,
-                Difficulty = CardDifficulty.Easy,
-                Position = 0
-            },
+            DeckCardFactory.ValidDeckCard(cardId: cardId, deckId: deckId),
+            DeckCardFactory.ValidDeckCard(cardId: cardId, deckId: deckId)
         ];
 
         var model = ValidEditDeckCommand(null, deckCards);
@@ -115,11 +91,7 @@ public class EditDeckCommandValidatorTests
 
         DeckChild[] deckChildren =
         [
-          new DeckChild
-          {
-              ParentDeckId = deckId,
-              ChildDeckId = Guid.Empty
-          }  
+          DeckChildFactory.ValidDeckChild(childDeckId: Guid.Empty)
         ];
 
         var model = ValidEditDeckCommand(null, [], deckChildren);
@@ -136,11 +108,7 @@ public class EditDeckCommandValidatorTests
     {
         DeckChild[] deckChildren =
         [
-          new DeckChild
-          {
-              ParentDeckId = Guid.NewGuid(),
-              ChildDeckId = Guid.NewGuid()
-          }  
+          DeckChildFactory.ValidDeckChild()
         ];
 
         var model = ValidEditDeckCommand(null, [], deckChildren);
@@ -158,16 +126,8 @@ public class EditDeckCommandValidatorTests
 
         DeckChild[] deckChildren =
         [
-          new DeckChild
-          {
-              ParentDeckId = deckId,
-              ChildDeckId = childId
-          },
-          new DeckChild
-          {
-              ParentDeckId = deckId,
-              ChildDeckId = childId
-          }  
+          DeckChildFactory.ValidDeckChild(parentDeckId: deckId, childDeckId: childId),
+          DeckChildFactory.ValidDeckChild(parentDeckId: deckId, childDeckId: childId)
         ];
 
         var model = ValidEditDeckCommand(null, [], deckChildren);
@@ -186,11 +146,7 @@ public class EditDeckCommandValidatorTests
 
         DeckChild[] deckChildren =
         [
-          new DeckChild
-          {
-              ParentDeckId = deckId,
-              ChildDeckId = Guid.NewGuid()
-          }  
+          DeckChildFactory.ValidDeckChild(parentDeckId: deckId) 
         ];
 
         var model = ValidEditDeckCommand(null, [], deckChildren);

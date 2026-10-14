@@ -24,11 +24,6 @@ public class SyncRepository : ISyncRepository
         return oldestSequence is null || sequence >= oldestSequence - 1;
     }
 
-    public async Task<SyncChange?> GetChangeBySequenceAsync(long sequence, CancellationToken ct = default)
-    {
-        return await _db.SyncChanges.AsNoTracking().FirstOrDefaultAsync(sc => sc.Sequence == sequence, ct);
-    }
-
     public async Task<IReadOnlyList<SyncChange>> GetChangesFromSequenceAsync(long fromSequence, CancellationToken ct = default)
     {
         return await _db.SyncChanges.AsNoTracking().Where(sc => sc.Sequence > fromSequence).OrderBy(sc => sc.Sequence).ToListAsync(ct);

@@ -4,7 +4,6 @@ namespace FlashCards.Application.Interfaces;
 
 public interface IDeckCardRepository
 {
-    Task<DeckCard?> GetDeckCardAsync(Guid deckId, Guid cardId, CancellationToken ct);
     Task<DeckCard[]> AddDeckCardsAsync(DeckCard[] deckCards, CancellationToken ct);
     Task<DeckCard[]?> EditDeckCardsByCardAsync(Guid cardId, DeckCard[] updates, CancellationToken ct);
     Task<DeckCard[]?> EditDeckCardsByDeckAsync(Guid deckId, DeckCard[] updates, CancellationToken ct);
