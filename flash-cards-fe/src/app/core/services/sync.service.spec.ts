@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { SyncData, SyncService } from './sync.service';
+import { SyncService } from './sync.service';
 import {
   HttpErrorResponse,
   HttpResponse,
@@ -12,13 +12,12 @@ import { of, firstValueFrom, throwError, Subject } from 'rxjs';
 import { errorInterceptor } from '../interceptors';
 import { HttpService } from './http.service';
 import { DbService } from './db.service';
-import { OfflineRequest } from '../models';
-import { Mock } from 'vitest';
 import { LocalStateService } from './local-state.service';
 import { createMockDbService, createMockLocalStateService } from '../../../test/mocks';
 import { createMockSyncDataHandlerService } from '../../../test/mocks/sync-data-handler.service.mock';
 import { SyncDataHandlerService } from '.';
 import { createFailedRequest, createPendingRequest } from '../../../test/factories';
+import { SyncData } from '../types/sync-data.types';
 
 describe('SyncService', () => {
   let service: SyncService;
@@ -191,18 +190,6 @@ describe('SyncService', () => {
       const result = await firstValueFrom(service.getQueue());
 
       expect(result).toEqual([offline1, offline2]);
-    });
-  });
-
-  describe('addToQueue', () => {
-    it('should add to queue', async () => {
-      const offline1 = createPendingRequest();
-
-      const addSpy = vi.spyOn(dbService, 'add').mockReturnValue(of(void 0));
-
-      await firstValueFrom(service.addToQueue(offline1));
-
-      expect(addSpy).toHaveBeenCalledWith('queue', offline1);
     });
   });
 

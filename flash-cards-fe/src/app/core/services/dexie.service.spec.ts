@@ -1,14 +1,18 @@
 import { TestBed } from '@angular/core/testing';
 import { DexieService } from './dexie.service';
 import Dexie from 'dexie';
-import { firstValueFrom, take, toArray } from 'rxjs';
-import { CardProgress } from '../../features/card-progress/models';
-import { mockCard, mockDeck, mockDeck2 } from '../../../test/data';
+import { firstValueFrom, take } from 'rxjs';
 import { FlashCard } from '../../features/cards/models';
-import { createCard } from '../../../test/factories';
+import { createCard, createDeck, createProgress } from '../../../test/factories';
+import { Deck } from '../../features/decks/models';
 
 describe('DexieService', () => {
   let service: DexieService;
+  const mockCard = createCard();
+  const mockCards = [mockCard, createCard()];
+  const mockDeck = createDeck();
+  const mockDeck2 = createDeck();
+  const mockDecks = [mockDeck, mockDeck2];
 
   beforeEach(async () => {
     TestBed.configureTestingModule({});
@@ -27,36 +31,18 @@ describe('DexieService', () => {
   });
 
   it('should add and get an item', async () => {
-    const card = {
-      id: 'card-1',
-      name: 'Test card',
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      deletedAt: null,
-      version: 1,
-    };
+    await firstValueFrom(service.add('cards', mockCard));
 
-    await firstValueFrom(service.add('cards', card));
+    const result = await firstValueFrom(service.get('cards', mockCard.id));
 
-    const result = await firstValueFrom(service.get('cards', card.id));
-
-    expect(result).toEqual(card);
+    expect(result).toEqual(mockCard);
   });
 
   it('should update an item', async () => {
-    const card = {
-      id: 'card-1',
-      name: 'Old name',
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      deletedAt: null,
-      version: 1,
-    };
-
-    await firstValueFrom(service.put('cards', card));
+    await firstValueFrom(service.put('cards', mockCard));
 
     const updated = {
-      ...card,
+      ...mockCard,
       name: 'New name',
     };
 
@@ -68,41 +54,18 @@ describe('DexieService', () => {
   });
 
   it('should delete an item', async () => {
-    const card = {
-      id: 'card-1',
-      name: 'Test card',
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      deletedAt: null,
-      version: 1,
-    };
+    await firstValueFrom(service.add('cards', mockCard));
+    await firstValueFrom(service.delete('cards', mockCard.id));
 
-    await firstValueFrom(service.add('cards', card));
-    await firstValueFrom(service.delete('cards', card.id));
-
-    const result = await firstValueFrom(service.get('cards', card.id));
+    const result = await firstValueFrom(service.get('cards', mockCard.id));
 
     expect(result).toBeUndefined();
   });
 
   it('should bulk add and bulk get items', async () => {
     const cards = [
-      {
-        id: 'card-1',
-        name: 'One',
-        createdAt: new Date(),
-        updatedAt: new Date(),
-        deletedAt: null,
-        version: 1,
-      },
-      {
-        id: 'card-2',
-        name: 'Two',
-        createdAt: new Date(),
-        updatedAt: new Date(),
-        deletedAt: null,
-        version: 1,
-      },
+      createCard({id: 'card-1'}),
+      createCard({id: 'card-2'})
     ];
 
     await firstValueFrom(service.bulkAdd('cards', cards));
@@ -113,18 +76,7 @@ describe('DexieService', () => {
   });
 
   it('should get progress based on id', async () => {
-    const progress: CardProgress = {
-      id: 'id-1',
-      cardId: 'card-1',
-      deckId: 'deck-1',
-      deckListId: 'deckList-1',
-      lastReviewed: null,
-      nextReview: new Date(),
-      interval: 5,
-      intervalUnit: 'Minutes',
-      reviewCount: 0,
-      version: 1,
-    };
+    const progress = createProgress();
 
     await firstValueFrom(service.add('progress', progress));
 
@@ -134,12 +86,10 @@ describe('DexieService', () => {
   });
 
   it('should get a table as an array', async () => {
-    const now = new Date('2026-01-01T00:00:00Z');
-
     const cards = [
-      { id: 'card-1', name: 'One', createdAt: now, updatedAt: now, deletedAt: null, version: 1 },
-      { id: 'card-2', name: 'Two', createdAt: now, updatedAt: now, deletedAt: null, version: 1 },
-      { id: 'card-3', name: 'Three', createdAt: now, updatedAt: now, deletedAt: null, version: 1 },
+      createCard(),
+      createCard(),
+      createCard()
     ];
 
     await firstValueFrom(service.bulkAdd('cards', cards));
@@ -159,89 +109,85 @@ describe('DexieService', () => {
   describe('transaction', () => {
     it('should put an item in a transaction', async () => {
       await firstValueFrom(
-        service.transaction(['deck'], async (tx) => {
-          await tx.put('deck', mockDeck);
+        service.transaction(['decks'], async (tx) => {
+          await tx.put('decks', mockDeck);
         }),
       );
 
-      const result = await firstValueFrom(service.getAll('deck'));
+      const result = await firstValueFrom(service.getAll('decks'));
 
       expect(result).toEqual([mockDeck]);
     });
 
     it('should bulkPut items in a transaction', async () => {
-      const decks = [mockDeck, mockDeck2];
-
       await firstValueFrom(
-        service.transaction(['deck'], async (tx) => {
-          await tx.bulkPut('deck', decks);
+        service.transaction(['decks'], async (tx) => {
+          await tx.bulkPut('decks', mockDecks);
         }),
       );
 
-      const result = await firstValueFrom(service.getAll('deck'));
+      const result = await firstValueFrom(service.getAll('decks'));
 
-      expect(result).toEqual(expect.arrayContaining(decks));
+      expect(result).toEqual(expect.arrayContaining(mockDecks));
     });
 
     it('should bulkAdd items in a transaction', async () => {
-      const decks = [mockDeck, mockDeck2];
-
       await firstValueFrom(
-        service.transaction(['deck'], async (tx) => {
-          await tx.bulkAdd('deck', decks);
+        service.transaction(['decks'], async (tx) => {
+          await tx.bulkAdd('decks', mockDecks);
         }),
       );
 
-      const result = await firstValueFrom(service.getAll('deck'));
+      const result = await firstValueFrom(service.getAll('decks'));
 
-      expect(result).toEqual(expect.arrayContaining(decks));
+      expect(result).toEqual(expect.arrayContaining(mockDecks));
     });
 
     it('should delete an item in a transaction', async () => {
-      await firstValueFrom(service.put('deck', mockDeck));
+      await firstValueFrom(service.put('decks', mockDeck));
 
       await firstValueFrom(
-        service.transaction(['deck'], async (tx) => {
-          await tx.delete('deck', mockDeck.id);
+        service.transaction(['decks'], async (tx) => {
+          await tx.delete('decks', mockDeck.id);
         }),
       );
 
-      const result = await firstValueFrom(service.getAll('deck'));
+      const result = await firstValueFrom(service.getAll('decks'));
 
       expect(result).toEqual([]);
     });
 
     it('should bulkDelete items in a transaction', async () => {
-      await firstValueFrom(service.bulkPut('deck', [mockDeck, mockDeck2]));
+      await firstValueFrom(service.bulkPut('decks', mockDecks));
 
       await firstValueFrom(
-        service.transaction(['deck'], async (tx) => {
-          await tx.bulkDelete('deck', [mockDeck.id, mockDeck2.id]);
+        service.transaction(['decks'], async (tx) => {
+          await tx.bulkDelete('decks', [mockDeck.id, mockDeck2.id]);
         }),
       );
 
-      const result = await firstValueFrom(service.getAll('deck'));
+      const result = await firstValueFrom(service.getAll('decks'));
 
       expect(result).toEqual([]);
     });
 
     it('should clear a store in a transaction', async () => {
-      await firstValueFrom(service.bulkPut('deck', [mockDeck, mockDeck2]));
+      await firstValueFrom(service.bulkPut('decks', mockDecks));
 
       await firstValueFrom(
-        service.transaction(['deck'], async (tx) => {
-          await tx.clear('deck');
+        service.transaction(['decks'], async (tx) => {
+          await tx.clear('decks');
         }),
       );
 
-      const result = await firstValueFrom(service.getAll('deck'));
+      const result = await firstValueFrom(service.getAll('decks'));
 
       expect(result).toEqual([]);
     });
 
     it('should return the value returned by the transaction operation', async () => {
       const result = await firstValueFrom(
-        service.transaction(['deck'], async () => {
+        service.transaction(['decks'], async () => {
           return 'success';
         }),
       );
@@ -251,13 +197,13 @@ describe('DexieService', () => {
 
     it('should support multiple stores in one transaction', async () => {
       await firstValueFrom(
-        service.transaction(['deck', 'cards'], async (tx) => {
-          await tx.put('deck', mockDeck);
+        service.transaction(['decks', 'cards'], async (tx) => {
+          await tx.put('decks', mockDeck);
           await tx.put('cards', mockCard);
         }),
       );
 
-      const decks = await firstValueFrom(service.getAll('deck'));
+      const decks = await firstValueFrom(service.getAll('decks'));
       const cards = await firstValueFrom(service.getAll('cards'));
 
       expect(decks).toContainEqual(mockDeck);
@@ -267,8 +213,8 @@ describe('DexieService', () => {
     it('should roll back all changes when the transaction fails', async () => {
       await expect(
         firstValueFrom(
-          service.transaction(['deck', 'cards'], async (tx) => {
-            await tx.put('deck', mockDeck);
+          service.transaction(['decks', 'cards'], async (tx) => {
+            await tx.put('decks', mockDeck);
             await tx.put('cards', mockCard);
 
             throw new Error('Transaction failed');
@@ -276,7 +222,7 @@ describe('DexieService', () => {
         ),
       ).rejects.toThrow('Transaction failed');
 
-      const decks = await firstValueFrom(service.getAll('deck'));
+      const decks = await firstValueFrom(service.getAll('decks'));
       const cards = await firstValueFrom(service.getAll('cards'));
 
       expect(decks).toEqual([]);
@@ -292,26 +238,17 @@ describe('DexieService', () => {
     });
 
     it('should emit all items from the store', async () => {
-      const cards = [
-        createCard({ id: crypto.randomUUID() }),
-        createCard({ id: crypto.randomUUID() }),
-      ];
-
-      await service['db']!.table('cards').bulkAdd(cards);
+      await service['db']!.table('cards').bulkAdd(mockCards);
 
       const result = await firstValueFrom(
         service.watchAll<FlashCard, 'cards'>('cards').pipe(take(1)),
       );
 
-      expect(result).toHaveLength(cards.length);
-      expect(result).toEqual(expect.arrayContaining(cards));
+      expect(result).toHaveLength(mockCards.length);
+      expect(result).toEqual(expect.arrayContaining(mockCards));
     });
 
     it('should emit again when the store changes', async () => {
-      const card = createCard({
-        id: crypto.randomUUID(),
-      });
-
       const emissions: FlashCard[][] = [];
 
       const subscription = service
@@ -323,13 +260,86 @@ describe('DexieService', () => {
           expect(emissions).toEqual([[]]);
         });
 
-        await service['db']!.table('cards').add(card);
+        await service['db']!.table('cards').add(mockCard);
 
         await vi.waitFor(() => {
           expect(emissions).toHaveLength(2);
         });
 
-        expect(emissions[1]).toEqual([card]);
+        expect(emissions[1]).toEqual([mockCard]);
+      } finally {
+        subscription.unsubscribe();
+      }
+    });
+  });
+
+  describe('watchAllCombined', () => {
+    it('should throw when db is not initialized', () => {
+      service['db'] = undefined;
+
+      expect(() =>
+        service.watchAllCombined<FlashCard, Deck, 'cards', 'decks'>('cards', 'decks'),
+      ).toThrow('DB not initialized.');
+    });
+
+    it('should emit all items from both stores', async () => {
+      await service['db']!.table('cards').bulkAdd(mockCards);
+      await service['db']!.table('decks').bulkAdd(mockDecks);
+
+      const result = await firstValueFrom(
+        service.watchAllCombined<FlashCard, Deck, 'cards', 'decks'>('cards', 'decks').pipe(take(1)),
+      );
+
+      expect(result[0]).toHaveLength(mockCards.length);
+      expect(result[0]).toEqual(expect.arrayContaining(mockCards));
+
+      expect(result[1]).toHaveLength(mockDecks.length);
+      expect(result[1]).toEqual(expect.arrayContaining(mockDecks));
+    });
+
+    it('should emit again when the first store changes', async () => {
+      const emissions: [FlashCard[], Deck[]][] = [];
+
+      const subscription = service
+        .watchAllCombined<FlashCard, Deck, 'cards', 'decks'>('cards', 'decks')
+        .subscribe((value) => emissions.push(value));
+
+      try {
+        await vi.waitFor(() => {
+          expect(emissions).toEqual([[[], []]]);
+        });
+
+        await service['db']!.table('cards').add(mockCard);
+
+        await vi.waitFor(() => {
+          expect(emissions).toHaveLength(2);
+        });
+
+        expect(emissions[1]).toEqual([[mockCard], []]);
+      } finally {
+        subscription.unsubscribe();
+      }
+    });
+
+    it('should emit again when the second store changes', async () => {
+      const emissions: [FlashCard[], Deck[]][] = [];
+
+      const subscription = service
+        .watchAllCombined<FlashCard, Deck, 'cards', 'decks'>('cards', 'decks')
+        .subscribe((value) => emissions.push(value));
+
+      try {
+        await vi.waitFor(() => {
+          expect(emissions).toEqual([[[], []]]);
+        });
+
+        await service['db']!.table('decks').add(mockDeck);
+
+        await vi.waitFor(() => {
+          expect(emissions).toHaveLength(2);
+        });
+
+        expect(emissions[1]).toEqual([[], [mockDeck]]);
       } finally {
         subscription.unsubscribe();
       }

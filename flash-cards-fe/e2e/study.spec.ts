@@ -26,13 +26,13 @@ async function selectStudyDeck(page: Page, deckName: string) {
 
 test.describe('Study', () => {
   test.beforeEach(async ({ page, request }) => {
-    const response = await request.post('http://localhost:5000/test-reset');
-
-    expect(response.ok()).toBeTruthy();
-
     await page.clock.install({
       time: new Date('2026-10-07T12:00:00'),
     });
+
+    const response = await request.post('http://localhost:5000/test-reset');
+
+    expect(response.ok()).toBeTruthy();
 
     await createStudyDeck(page);
 
@@ -61,10 +61,6 @@ test.describe('Study', () => {
   });
 
   test('resets the deck', async ({ page }) => {
-    await page.clock.install({
-      time: new Date('2026-10-07T12:00:00'),
-    });
-
     await selectStudyDeck(page, 'Study Deck');
 
     await expect(page.getByText('Study Card', { exact: true })).toBeVisible();

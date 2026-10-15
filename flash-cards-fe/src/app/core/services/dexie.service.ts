@@ -20,7 +20,11 @@ export class DexieService extends DbService {
       return;
     }
 
-    this.db = new Dexie('FlashCardsDB');
+    //Workaround for a Dexie/Playwright fake-clock Date issue
+    //Disable the liveQuery cache to avoid Date object corruption
+    this.db = new Dexie('FlashCardsDB', {
+      cache: 'disabled'
+    });
 
     this.db.version(this.version).stores({
       cards: '&id',
@@ -28,7 +32,7 @@ export class DexieService extends DbService {
       progress: '&id, cardId, deckId, deckListId',
       deckCards: '[deckId+cardId], deckId, cardId, difficulty',
       deckChildren: '[parentDeckId+childDeckId], parentDeckId, childDeckId',
-      deck: '&id, type',
+      decks: '&id, type',
       settings: '&key',
       queue: '&id',
       images: '&id, mimeType',
@@ -124,6 +128,12 @@ export class DexieService extends DbService {
         operation({
           clear: <K extends StoreName>(storeName: K) => dexieTx.table(storeName).clear(),
 
+          add: <K extends StoreName>(storeName: K, item: DbTables[K]) =>
+            dexieTx
+              .table(storeName)
+              .add(item)
+              .then(() => void 0),
+
           bulkAdd: <K extends StoreName>(storeName: K, items: DbTables[K][]) => {
             if (items.length === 0) {
               return Promise.resolve();
@@ -135,6 +145,12 @@ export class DexieService extends DbService {
               .then(() => void 0);
           },
 
+          put: <K extends StoreName>(storeName: K, item: DbTables[K]) =>
+            dexieTx
+              .table(storeName)
+              .put(item)
+              .then(() => void 0),
+
           bulkPut: <K extends StoreName>(storeName: K, items: DbTables[K][]) => {
             if (items.length === 0) {
               return Promise.resolve();
@@ -145,12 +161,6 @@ export class DexieService extends DbService {
               .bulkPut(items)
               .then(() => void 0);
           },
-
-          put: <K extends StoreName>(storeName: K, item: DbTables[K]) =>
-            dexieTx
-              .table(storeName)
-              .put(item)
-              .then(() => void 0),
 
           delete: <K extends StoreName>(storeName: K, key: DbKey) =>
             dexieTx.table(storeName).delete(key),
@@ -175,5 +185,22 @@ export class DexieService extends DbService {
     }
 
     return from(liveQuery(() => db.table<T>(storeName).toArray()));
+  }
+
+  watchAllCombined<T1, T2, K1 extends StoreName, K2 extends StoreName>(
+    storeName1: K1,
+    storeName2: K2,
+  ): Observable<[T1[], T2[]]> {
+    const db = this.db;
+
+    if (!db) {
+      throw new Error('DB not initialized.');
+    }
+
+    return from(
+      liveQuery(() =>
+        Promise.all([db.table<T1>(storeName1).toArray(), db.table<T2>(storeName2).toArray()]),
+      ),
+    );
   }
 }

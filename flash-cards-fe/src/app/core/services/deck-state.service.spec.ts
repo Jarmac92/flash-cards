@@ -5,7 +5,6 @@ import { createMockDbService, createMockLocalStateService } from '../../../test/
 import { DbService, DbTransaction } from './db.service';
 import { LocalStateService } from './local-state.service';
 import { createDeckCard, createDeckChild } from '../../../test/factories';
-import { from } from 'rxjs';
 
 describe('DeckState', () => {
   let service: DeckStateService;
@@ -27,64 +26,6 @@ describe('DeckState', () => {
 
   it('should be created', () => {
     expect(service).toBeTruthy();
-  });
-
-  describe('replaceDeckCards', () => {
-    it('should replace deck cards in a transaction', () => {
-      const deckId = 'deck-1';
-      const deckCards = [
-        createDeckCard({ deckId, cardId: 'card-1' }),
-        createDeckCard({ deckId, cardId: 'card-2' }),
-      ];
-
-      const tx = {
-        bulkDelete: vi.fn(),
-        bulkPut: vi.fn(),
-      } as unknown as DbTransaction;
-
-      db.transaction.mockImplementation((_stores, operation) => from(operation(tx)));
-
-      vi.spyOn(service, 'replaceDeckCardsTx').mockResolvedValue();
-
-      service.replaceDeckCards(deckId, deckCards).subscribe();
-
-      expect(db.transaction).toHaveBeenCalledOnce();
-      expect(db.transaction).toHaveBeenCalledWith(['deckCards'], expect.any(Function));
-
-      expect(service.replaceDeckCardsTx).toHaveBeenCalledWith(tx, deckId, deckCards);
-    });
-  });
-
-  describe('replaceDeckChildren', () => {
-    it('should replace deck children in a transaction', () => {
-      const deckId = 'deck-1';
-      const deckChildren = [
-        createDeckChild({
-          parentDeckId: deckId,
-          childDeckId: 'deck-2',
-        }),
-        createDeckChild({
-          parentDeckId: deckId,
-          childDeckId: 'deck-3',
-        }),
-      ];
-
-      const tx = {
-        bulkDelete: vi.fn(),
-        bulkPut: vi.fn(),
-      } as unknown as DbTransaction;
-
-      db.transaction.mockImplementation((_stores, operation) => from(operation(tx)));
-
-      vi.spyOn(service, 'replaceDeckChildrenTx').mockResolvedValue();
-
-      service.replaceDeckChildren(deckId, deckChildren).subscribe();
-
-      expect(db.transaction).toHaveBeenCalledOnce();
-      expect(db.transaction).toHaveBeenCalledWith(['deckChildren'], expect.any(Function));
-
-      expect(service.replaceDeckChildrenTx).toHaveBeenCalledWith(tx, deckId, deckChildren);
-    });
   });
 
   describe('replaceDeckCardsTx', () => {

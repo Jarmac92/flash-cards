@@ -15,7 +15,6 @@ import {
   Subject,
   switchMap,
   take,
-  tap,
   throwError,
   timer,
 } from 'rxjs';
@@ -32,12 +31,8 @@ import {
 import { HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { SyncDataHandlerService } from './sync-data-handler.service';
-import { CardSync } from '../../features/cards/api';
-import { DeckSync } from '../../features/decks/api';
-import { CardProgressSync } from '../../features/card-progress/api';
 import { FullSync } from '../models/responses/full-sync.model';
-
-export type SyncData = CardSync | DeckSync | CardProgressSync;
+import { SyncData } from '../types/sync-data.types';
 
 @Injectable({
   providedIn: 'root',
@@ -151,10 +146,6 @@ export class SyncService {
     return this.db
       .getAll('queue')
       .pipe(map((reqs) => [...reqs].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())));
-  }
-
-  addToQueue(req: PendingOfflineRequest): Observable<void> {
-    return this.db.add('queue', req);
   }
 
   updateQueue(req: PendingOfflineRequest): Observable<void> {

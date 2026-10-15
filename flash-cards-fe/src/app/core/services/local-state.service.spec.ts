@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 
 import { LocalStateService } from './local-state.service';
 import { createMockDbService } from '../../../test/mocks';
-import { of, firstValueFrom } from 'rxjs';
+import { of, firstValueFrom, BehaviorSubject } from 'rxjs';
 import {
   createBlock,
   createCard,
@@ -12,14 +12,58 @@ import {
 } from '../../../test/factories';
 import { createProgress } from '../../../test/factories/card-progress.factory';
 import { DbService } from './db.service';
-import { DeckContext } from '../../features/card-progress/models';
+import { CardProgress, DeckContext } from '../../features/card-progress/models';
+import { FlashCard, CardBlock } from '../../features/cards/models';
+import { DeckCard } from '../../features/deck-cards/models';
+import { DeckChild } from '../../features/deck-children/models';
+import { Deck } from '../../features/decks/models';
 
 describe('LocalState', () => {
   let service: LocalStateService;
   let db: ReturnType<typeof createMockDbService>;
 
+  let cardStatesSubject: BehaviorSubject<[FlashCard[], CardBlock[]]>;
+  let decksSubject: BehaviorSubject<Deck[]>;
+  let deckCardsSubject: BehaviorSubject<DeckCard[]>;
+  let deckChildrenSubject: BehaviorSubject<DeckChild[]>;
+  let progressSubject: BehaviorSubject<CardProgress[]>;
+
+  const mockCard = createCard({id: 'card-1'});
+  const mockBlock = createBlock({cardId: mockCard.id});
+  const mockDeck = createDeck({id: 'deck-1'});
+  const mockProgress = createProgress({deckId: mockDeck.id, deckListId: DeckContext.DeckOnly});
+  const mockDeckCard = createDeckCard({cardId: mockCard.id, deckId: mockDeck.id});
+  const mockDeckChild = createDeckChild({parentDeckId: mockDeck.id});
+
   beforeEach(() => {
     db = createMockDbService();
+
+    cardStatesSubject = new BehaviorSubject<[FlashCard[], CardBlock[]]>([[], []]);
+    decksSubject = new BehaviorSubject<Deck[]>([]);
+    deckCardsSubject = new BehaviorSubject<DeckCard[]>([]);
+    deckChildrenSubject = new BehaviorSubject<DeckChild[]>([]);
+    progressSubject = new BehaviorSubject<CardProgress[]>([]);
+
+    db.watchAllCombined.mockReturnValue(cardStatesSubject.asObservable());
+
+    db.watchAll.mockImplementation((storeName: string) => {
+      switch (storeName) {
+        case 'decks':
+          return decksSubject.asObservable();
+
+        case 'deckCards':
+          return deckCardsSubject.asObservable();
+
+        case 'deckChildren':
+          return deckChildrenSubject.asObservable();
+
+        case 'progress':
+          return progressSubject.asObservable();
+
+        default:
+          throw new Error(`Unexpected store: ${storeName}`);
+      }
+    });
 
     TestBed.configureTestingModule({
       providers: [{ provide: DbService, useValue: db }],
@@ -27,167 +71,116 @@ describe('LocalState', () => {
     service = TestBed.inject(LocalStateService);
   });
 
+  async function initializeState({
+    cards = [],
+    blocks = [],
+    decks = [],
+    deckCards = [],
+    deckChildren = [],
+    progress = [],
+  }: {
+    cards?: FlashCard[];
+    blocks?: CardBlock[];
+    decks?: Deck[];
+    deckCards?: DeckCard[];
+    deckChildren?: DeckChild[];
+    progress?: CardProgress[];
+  } = {}): Promise<void> {
+    cardStatesSubject.next([cards, blocks]);
+    decksSubject.next(decks);
+    deckCardsSubject.next(deckCards);
+    deckChildrenSubject.next(deckChildren);
+    progressSubject.next(progress);
+
+    await firstValueFrom(service.initialize());
+  }
+
   it('should be created', () => {
     expect(service).toBeTruthy();
   });
 
-  describe('refresh', () => {
-    it('refreshes all local state', async () => {
-      const card = createCard({ id: 'card-1' });
-      const block = createBlock({ cardId: 'card-1' });
-      const deck = createDeck({ id: 'deck-1' });
-      const deckCard = createDeckCard({
-        cardId: 'card-1',
-        deckId: 'deck-1',
-      });
-      const deckChild = createDeckChild({
-        parentDeckId: 'deck-1',
-        childDeckId: 'deck-2',
-      });
-      const progress = createProgress({
-        cardId: 'card-1',
-        deckId: 'deck-1',
-        deckListId: DeckContext.DeckOnly,
+  describe('initialize', () => {
+    it('initializes all local state', async () => {
+      await initializeState({
+        cards: [mockCard],
+        blocks: [mockBlock],
+        decks: [mockDeck],
+        deckCards: [mockDeckCard],
+        deckChildren: [mockDeckChild],
+        progress: [mockProgress],
       });
 
-      db.getAll.mockImplementation((storeName: string) => {
-        switch (storeName) {
-          case 'cards':
-            return of([card]);
-          case 'blocks':
-            return of([block]);
-          case 'deck':
-            return of([deck]);
-          case 'progress':
-            return of([progress]);
-          case 'deckCards':
-            return of([deckCard]);
-          case 'deckChildren':
-            return of([deckChild]);
-          default:
-            return of([]);
-        }
-      });
+      expect(service.getCard('card-1')).toEqual(mockCard);
+      expect(service.getBlocks('card-1')).toEqual([mockBlock]);
+      expect(service.getDeck('deck-1')).toEqual(mockDeck);
+      expect(service.getDeckProgress('deck-1')).toEqual([mockProgress]);
+      expect(service.getDeckCardsByCard('card-1')).toEqual([mockDeckCard]);
+      expect(service.getDeckCardsByDeck('deck-1')).toEqual([mockDeckCard]);
+      expect(service.getDeckChildrenByParent('deck-1')).toEqual([mockDeckChild]);
 
-      await firstValueFrom(service.refresh());
-
-      expect(service.getCard('card-1')).toEqual(card);
-      expect(service.getBlocks('card-1')).toEqual([block]);
-      expect(service.getDeck('deck-1')).toEqual(deck);
-      expect(service.getDeckProgress('deck-1')).toEqual([progress]);
-      expect(service.getDeckCardsByCard('card-1')).toEqual([deckCard]);
-      expect(service.getDeckCardsByDeck('deck-1')).toEqual([deckCard]);
-      expect(service.getDeckChildrenByParent('deck-1')).toEqual([deckChild]);
-
-      expect(db.getAll).toHaveBeenCalledWith('cards');
-      expect(db.getAll).toHaveBeenCalledWith('blocks');
-      expect(db.getAll).toHaveBeenCalledWith('deck');
-      expect(db.getAll).toHaveBeenCalledWith('progress');
-      expect(db.getAll).toHaveBeenCalledWith('deckCards');
-      expect(db.getAll).toHaveBeenCalledWith('deckChildren');
+      expect(db.watchAllCombined).toHaveBeenCalledWith('cards', 'blocks');
+      expect(db.watchAll).toHaveBeenCalledWith('decks');
+      expect(db.watchAll).toHaveBeenCalledWith('progress');
+      expect(db.watchAll).toHaveBeenCalledWith('deckCards');
+      expect(db.watchAll).toHaveBeenCalledWith('deckChildren');
     });
   });
 
   describe('observable state', () => {
-    it('updates cards and blocks when cards are refreshed', async () => {
-      const card = createCard({ id: 'card-1' });
-      const block = createBlock({ cardId: 'card-1' });
-
-      db.getAll.mockImplementation((storeName: string) => {
-        if (storeName === 'cards') return of([card]);
-        if (storeName === 'blocks') return of([block]);
-        return of([]);
-      });
-
-      await firstValueFrom(service.refreshCards());
-
-      expect(await firstValueFrom(service.cards$)).toEqual([card]);
-      expect(await firstValueFrom(service.blocks$)).toEqual([block]);
+    beforeEach(async () => {
+      await initializeState();
     });
 
-    it('updates decks when decks are refreshed', async () => {
-      const deck = createDeck({ id: 'deck-1' });
+    it('updates cards and blocks when the watched state changes', () => {
+      cardStatesSubject.next([[mockCard], [mockBlock]]);
 
-      db.getAll.mockReturnValue(of([deck]));
-
-      await firstValueFrom(service.refreshDecks());
-
-      expect(await firstValueFrom(service.decks$)).toEqual([deck]);
+      expect(service.getCard('card-1')).toEqual(mockCard);
+      expect(service.getBlocks('card-1')).toEqual([mockBlock]);
     });
 
-    it('updates progress when progress is refreshed', async () => {
-      const progress = createProgress({
-        deckId: 'deck-1',
-        deckListId: DeckContext.DeckOnly,
-      });
+    it('updates decks when the watched state changes', () => {
+      decksSubject.next([mockDeck]);
 
-      db.getAll.mockReturnValue(of([progress]));
-
-      await firstValueFrom(service.refreshProgress());
-
-      expect(await firstValueFrom(service.progress$)).toEqual([progress]);
+      expect(service.getDeck('deck-1')).toEqual(mockDeck);
     });
 
-    it('updates deck cards when deck cards are refreshed', async () => {
-      const deckCard = createDeckCard({
-        deckId: 'deck-1',
-        cardId: 'card-1',
-      });
+    it('updates progress when the watched state changes', () => {
+      progressSubject.next([mockProgress]);
 
-      db.getAll.mockReturnValue(of([deckCard]));
-
-      await firstValueFrom(service.refreshDeckCards());
-
-      expect(await firstValueFrom(service.deckCards$)).toEqual([deckCard]);
+      expect(service.getDeckProgress('deck-1')).toEqual([mockProgress]);
     });
 
-    it('updates deck children when deck children are refreshed', async () => {
-      const deckChild = createDeckChild({
-        parentDeckId: 'deck-1',
-        childDeckId: 'deck-2',
-      });
+    it('updates deck cards when the watched state changes', () => {
+      deckCardsSubject.next([mockDeckCard]);
 
-      db.getAll.mockReturnValue(of([deckChild]));
+      expect(service.getDeckCardsByCard('card-1')).toEqual([mockDeckCard]);
+      expect(service.getDeckCardsByDeck('deck-1')).toEqual([mockDeckCard]);
+    });
 
-      await firstValueFrom(service.refreshDeckChildren());
+    it('updates deck children when the watched state changes', () => {
+      deckChildrenSubject.next([mockDeckChild]);
 
-      expect(await firstValueFrom(service.deckChildren$)).toEqual([deckChild]);
+      expect(service.getDeckChildrenByParent('deck-1')).toEqual([mockDeckChild]);
     });
   });
 
   describe('progress defaults', () => {
     it('uses DeckOnly when deck list id is omitted', async () => {
-      const deckOnlyProgress = createProgress({
-        id: 'progress-1',
-        deckId: 'deck-1',
-        deckListId: DeckContext.DeckOnly,
-      });
       const deckListProgress = createProgress({
         id: 'progress-2',
         deckId: 'deck-1',
         deckListId: 'list-1',
       });
 
-      db.getAll.mockReturnValue(of([deckOnlyProgress, deckListProgress]));
+      await initializeState({
+        progress: [mockProgress, deckListProgress],
+      });
 
-      await firstValueFrom(service.refreshProgress());
-
-      expect(service.getDeckProgress('deck-1')).toEqual([deckOnlyProgress]);
+      expect(service.getDeckProgress('deck-1')).toEqual([mockProgress]);
     });
   });
 
   describe('sequence', () => {
-    it('sets the current sequence', async () => {
-      db.put.mockReturnValue(of(undefined));
-
-      await firstValueFrom(service.setCurrentSequence(42));
-
-      expect(db.put).toHaveBeenCalledWith('settings', {
-        key: 'sequence',
-        value: 42,
-      });
-    });
-
     it('gets the current sequence', async () => {
       db.get.mockReturnValue(
         of({
@@ -213,65 +206,57 @@ describe('LocalState', () => {
 
   describe('cards', () => {
     it('returns a card by id', async () => {
-      const card = createCard({ id: 'card-1', name: 'Card One' });
+      await initializeState({
+        cards: [mockCard],
+      });
 
-      db.getAll.mockReturnValue(of([card]));
-
-      await firstValueFrom(service.refreshCards());
-
-      expect(service.getCard('card-1')).toEqual(card);
+      expect(service.getCard('card-1')).toEqual(mockCard);
     });
 
     it('returns undefined when the card does not exist', async () => {
-      db.getAll.mockReturnValue(of([]));
-
-      await firstValueFrom(service.refreshCards());
+      await initializeState();
 
       expect(service.getCard('missing')).toBeUndefined();
     });
 
     it('returns the card name', async () => {
-      const card = createCard({ id: 'card-1', name: 'Card One' });
+      await initializeState({
+        cards: [mockCard],
+      });
 
-      db.getAll.mockReturnValue(of([card]));
-
-      await firstValueFrom(service.refreshCards());
-
-      expect(service.getCardName('card-1')).toBe('Card One');
+      expect(service.getCardName('card-1')).toBe(mockCard.name);
     });
 
     it('returns Unknown Card when the card does not exist', async () => {
-      db.getAll.mockReturnValue(of([]));
-
-      await firstValueFrom(service.refreshCards());
+      await initializeState();
 
       expect(service.getCardName('missing')).toBe('Unknown Card');
     });
 
     it('returns true when the card is deleted', async () => {
-      const card = createCard({ id: 'card-1', name: 'Card One', deletedAt: new Date() });
+      const card = createCard({
+        id: 'card-1',
+        name: 'Card One',
+        deletedAt: new Date(),
+      });
 
-      db.getAll.mockReturnValue(of([card]));
-
-      await firstValueFrom(service.refreshCards());
+      await initializeState({
+        cards: [card],
+      });
 
       expect(service.cardDeleted('card-1')).toBe(true);
     });
 
     it('returns false when the card is not deleted', async () => {
-      const card = createCard({ id: 'card-1', name: 'Card One' });
-
-      db.getAll.mockReturnValue(of([card]));
-
-      await firstValueFrom(service.refreshCards());
+      await initializeState({
+        cards: [mockCard],
+      });
 
       expect(service.cardDeleted('card-1')).toBe(false);
     });
 
     it('returns false when checking a missing card for deletion', async () => {
-      db.getAll.mockReturnValue(of([]));
-
-      await firstValueFrom(service.refreshCards());
+      await initializeState();
 
       expect(service.cardDeleted('missing')).toBe(false);
     });
@@ -283,19 +268,16 @@ describe('LocalState', () => {
       const block2 = createBlock({ cardId: 'card-1' });
       const block3 = createBlock({ cardId: 'card-2' });
 
-      db.getAll.mockReturnValue(of([block1, block2, block3]));
-
-      await firstValueFrom(service.refreshCards());
+      await initializeState({
+        blocks: [block1, block2, block3],
+      });
 
       expect(service.getBlocks('card-1')).toEqual([block1, block2]);
-
       expect(service.getBlocks('card-2')).toEqual([block3]);
     });
 
     it('returns an empty array when the card has no blocks', async () => {
-      db.getAll.mockReturnValue(of([]));
-
-      await firstValueFrom(service.refreshCards());
+      await initializeState();
 
       expect(service.getBlocks('card-1')).toEqual([]);
     });
@@ -303,61 +285,60 @@ describe('LocalState', () => {
 
   describe('decks', () => {
     it('returns a deck by id', async () => {
-      const deck = createDeck({ id: 'deck-1', name: 'Deck One' });
+      await initializeState({
+        decks: [mockDeck]
+      })
 
-      db.getAll.mockReturnValue(of([deck]));
-
-      await firstValueFrom(service.refreshDecks());
-
-      expect(service.getDeck('deck-1')).toEqual(deck);
+      expect(service.getDeck('deck-1')).toEqual(mockDeck);
     });
 
     it('returns undefined when the deck does not exist', async () => {
-      db.getAll.mockReturnValue(of([]));
-
-      await firstValueFrom(service.refreshDecks());
-
       expect(service.getDeck('missing')).toBeUndefined();
     });
 
     it('returns true when the deck is deleted', async () => {
       const deck = createDeck({ id: 'deck-1', name: 'Deck One', deletedAt: new Date() });
 
-      db.getAll.mockReturnValue(of([deck]));
-
-      await firstValueFrom(service.refreshDecks());
+      await initializeState({
+        decks: [deck]
+      })
 
       expect(service.deckDeleted('deck-1')).toBe(true);
     });
 
     it('returns false when the deck is not deleted', async () => {
-      const deck = createDeck({ id: 'deck-1', name: 'Deck One' });
-
-      db.getAll.mockReturnValue(of([deck]));
-
-      await firstValueFrom(service.refreshDecks());
+      await initializeState({
+        decks: [mockDeck]
+      })
 
       expect(service.deckDeleted('deck-1')).toBe(false);
     });
 
     it('returns false when checking a missing deck for deletion', async () => {
-      db.getAll.mockReturnValue(of([]));
-
-      await firstValueFrom(service.refreshDecks());
-
       expect(service.deckDeleted('missing')).toBe(false);
     });
   });
 
   describe('deck cards', () => {
     it('groups deck cards by card and deck', async () => {
-      const deckCard1 = createDeckCard({ cardId: 'card-1', deckId: 'deck-1' });
-      const deckCard2 = createDeckCard({ cardId: 'card-1', deckId: 'deck-2' });
-      const deckCard3 = createDeckCard({ cardId: 'card-2', deckId: 'deck-1' });
+      const deckCard1 = createDeckCard({
+        cardId: 'card-1',
+        deckId: 'deck-1',
+      });
 
-      db.getAll.mockReturnValue(of([deckCard1, deckCard2, deckCard3]));
+      const deckCard2 = createDeckCard({
+        cardId: 'card-1',
+        deckId: 'deck-2',
+      });
 
-      await firstValueFrom(service.refreshDeckCards());
+      const deckCard3 = createDeckCard({
+        cardId: 'card-2',
+        deckId: 'deck-1',
+      });
+
+      await initializeState({
+        deckCards: [deckCard1, deckCard2, deckCard3],
+      });
 
       expect(service.getDeckCardsByCard('card-1')).toEqual([deckCard1, deckCard2]);
 
@@ -369,9 +350,7 @@ describe('LocalState', () => {
     });
 
     it('returns empty arrays when no deck cards exist', async () => {
-      db.getAll.mockReturnValue(of([]));
-
-      await firstValueFrom(service.refreshDeckCards());
+      await initializeState();
 
       expect(service.getDeckCardsByCard('card-1')).toEqual([]);
       expect(service.getDeckCardsByDeck('deck-1')).toEqual([]);
@@ -379,83 +358,50 @@ describe('LocalState', () => {
   });
 
   describe('deck children', () => {
-    it('groups deck children by parent deck id', async () => {
-      const child1 = createDeckChild({ parentDeckId: 'deck-1', childDeckId: 'deck-2' });
-      const child2 = createDeckChild({ parentDeckId: 'deck-1', childDeckId: 'deck-3' });
-      const child3 = createDeckChild({ parentDeckId: 'deck-2', childDeckId: 'deck-4' });
+    it('groups deck children by parent and child deck id', async () => {
+      const child1 = createDeckChild({
+        parentDeckId: 'deck-1',
+        childDeckId: 'deck-2',
+      });
 
-      db.getAll.mockReturnValue(of([child1, child2, child3]));
+      const child2 = createDeckChild({
+        parentDeckId: 'deck-1',
+        childDeckId: 'deck-3',
+      });
 
-      await firstValueFrom(service.refreshDeckChildren());
+      const child3 = createDeckChild({
+        parentDeckId: 'deck-2',
+        childDeckId: 'deck-4',
+      });
+
+      await initializeState({
+        deckChildren: [child1, child2, child3],
+      });
 
       expect(service.getDeckChildrenByParent('deck-1')).toEqual([child1, child2]);
 
       expect(service.getDeckChildrenByParent('deck-2')).toEqual([child3]);
     });
 
-    it('returns an empty array when the deck has no children', async () => {
-      db.getAll.mockReturnValue(of([]));
-
-      await firstValueFrom(service.refreshDeckChildren());
-
-      expect(service.getDeckChildrenByParent('deck-1')).toEqual([]);
-    });
-  });
-
-  describe('progress', () => {
-    it('groups progress by deck and deck list', async () => {
-      const progress1 = createProgress({
-        id: 'progress-1',
-        deckId: 'deck-1',
-        deckListId: 'list-1',
-      });
-      const progress2 = createProgress({
-        id: 'progress-2',
-        deckId: 'deck-1',
-        deckListId: 'list-1',
-      });
-      const progress3 = createProgress({
-        id: 'progress-3',
-        deckId: 'deck-1',
-        deckListId: 'list-2',
-      });
-
-      db.getAll.mockReturnValue(of([progress1, progress2, progress3]));
-
-      await firstValueFrom(service.refreshProgress());
-
-      expect(service.getDeckProgress('deck-1', 'list-1')).toEqual([progress1, progress2]);
-
-      expect(service.getDeckProgress('deck-1', 'list-2')).toEqual([progress3]);
-    });
-
-    it('returns undefined when there is no progress', async () => {
-      db.getAll.mockReturnValue(of([]));
-
-      await firstValueFrom(service.refreshProgress());
-
-      expect(service.getDeckProgress('deck-1', 'list-1')).toBeUndefined();
-    });
-  });
-
-  describe('deck children', () => {
     it('returns deck children where the deck is either parent or child', async () => {
       const asParent = createDeckChild({
         parentDeckId: 'deck-1',
         childDeckId: 'deck-2',
       });
+
       const asChild = createDeckChild({
         parentDeckId: 'deck-3',
         childDeckId: 'deck-1',
       });
+
       const unrelated = createDeckChild({
         parentDeckId: 'deck-4',
         childDeckId: 'deck-5',
       });
 
-      db.getAll.mockReturnValue(of([asParent, asChild, unrelated]));
-
-      await firstValueFrom(service.refreshDeckChildren());
+      await initializeState({
+        deckChildren: [asParent, asChild, unrelated],
+      });
 
       expect(service.getDeckChildren('deck-1')).toEqual([asParent, asChild]);
     });
@@ -466,13 +412,56 @@ describe('LocalState', () => {
         childDeckId: 'deck-2',
       });
 
-      db.getAll.mockReturnValue(of([deckChild]));
-
-      await firstValueFrom(service.refreshDeckChildren());
+      await initializeState({
+        deckChildren: [deckChild],
+      });
 
       expect(service.getDeckChildren('missing')).toEqual([]);
     });
   });
+
+  describe('progress', () => {
+  it('groups progress by deck and deck list', async () => {
+    const progress1 = createProgress({
+      id: 'progress-1',
+      deckId: 'deck-1',
+      deckListId: 'list-1',
+    });
+
+    const progress2 = createProgress({
+      id: 'progress-2',
+      deckId: 'deck-1',
+      deckListId: 'list-1',
+    });
+
+    const progress3 = createProgress({
+      id: 'progress-3',
+      deckId: 'deck-1',
+      deckListId: 'list-2',
+    });
+
+    await initializeState({
+      progress: [progress1, progress2, progress3],
+    });
+
+    expect(service.getDeckProgress('deck-1', 'list-1')).toEqual([
+      progress1,
+      progress2,
+    ]);
+
+    expect(service.getDeckProgress('deck-1', 'list-2')).toEqual([
+      progress3,
+    ]);
+  });
+
+  it('returns undefined when there is no progress', async () => {
+    await initializeState();
+
+    expect(
+      service.getDeckProgress('deck-1', 'list-1'),
+    ).toBeUndefined();
+  });
+});
 
   describe('gets last position', () => {
     it('returns -1 when the deck has no cards', () => {

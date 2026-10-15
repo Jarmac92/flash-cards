@@ -1,23 +1,18 @@
 import { inject, Injectable } from '@angular/core';
-import { from, Observable, of, switchMap } from 'rxjs';
+import { Observable, of, switchMap } from 'rxjs';
 import { CardProgress, DeckContext } from '../models';
-import { DbService, LocalStateService, SyncService } from '../../../core/services';
+import { DbService, LocalStateService } from '../../../core/services';
 import { ResetProgressRequest, ReviewProgressRequest } from '../api';
-import { FlashCard } from '../../cards/models';
+import { OfflineRequest, PendingOfflineRequest } from '../../../core/models';
 
 @Injectable({
   providedIn: 'root',
 })
 export class CardProgressService {
-  private readonly sync = inject(SyncService);
   private readonly db = inject(DbService);
   private readonly localState = inject(LocalStateService);
 
   public readonly progress$ = this.localState.progress$;
-
-  refresh(): Observable<void> {
-    return this.localState.refreshProgress();
-  }
 
   getDeckProgress(
     deckId: string,
@@ -27,26 +22,28 @@ export class CardProgressService {
   }
 
   review(request: ReviewProgressRequest): Observable<void> {
-    return this.db.put('progress', request.progress).pipe(
-      switchMap(() => this.refresh()),
-      switchMap(() => from(this.db.get('cards', request.progress.cardId))),
-      switchMap((card) => {
-        if (!card) {
-          throw new Error(`Review card not found.`);
-        }
+    return this.db.transaction(['progress', 'queue'], async (tx) => {
+      await tx.put('progress', request.progress);
 
-        return this.sync.addToQueue({
-          id: crypto.randomUUID(),
+      const name = this.localState.getCardName(request.progress.cardId);
+
+      if (!name) {
+        throw new Error('Review card not found.');
+      }
+
+      const pendingRequest: OfflineRequest = {
+        id: crypto.randomUUID(),
           method: 'POST',
           path: 'progress/review',
           payload: request,
           createdAt: new Date(),
           queueStatus: 'Pending',
-          displayName: card.name,
-          displayOperation: 'Review Card',
-        });
-      }),
-    );
+          displayName: name,
+          displayOperation: 'Review Card'
+      }
+
+      await tx.add('queue', pendingRequest);
+    })
   }
 
   reset(request: ResetProgressRequest): Observable<void> {
@@ -68,25 +65,27 @@ export class CardProgressService {
         }) as CardProgress,
     );
 
-    return this.db.bulkPut('progress', resetProgress).pipe(
-      switchMap(() => this.refresh()),
-      switchMap(() => from(this.db.get('deck', request.deckId))),
-      switchMap((deck) => {
-        if (!deck) {
-          throw new Error('Deck to reset not found');
-        }
+    return this.db.transaction(['progress', 'queue'], async (tx) => {
+      await tx.bulkPut('progress', resetProgress);
 
-        return this.sync.addToQueue({
-          id: crypto.randomUUID(),
+      const name = this.localState.getDeckName(request.deckId);
+
+      if (!name) {
+        throw new Error('Deck to reset not found.');
+      }
+
+      const pendingRequest: PendingOfflineRequest = {
+        id: crypto.randomUUID(),
           method: 'POST',
           path: 'progress/reset',
           payload: request,
           createdAt: new Date(),
           queueStatus: 'Pending',
-          displayName: deck.name,
-          displayOperation: 'Reset Deck',
-        });
-      }),
-    );
+          displayName: name,
+          displayOperation: 'Reset Deck'
+      }
+
+      await tx.add('queue', pendingRequest);
+    })
   }
 }

@@ -16,9 +16,8 @@ public class PullCardsQueryValidatorTests
     private static PullCardsQuery ValidPullCardsQuery(IReadOnlyCollection<Guid>? ids = null, IReadOnlyCollection<Guid>? deckIds = null)
     {
         ids ??= [Guid.NewGuid(), Guid.NewGuid()];
-        deckIds ??= [Guid.NewGuid(), Guid.NewGuid()];
 
-        return new PullCardsQuery(ids, deckIds);
+        return new PullCardsQuery(ids);
     }
 
     [Fact]
@@ -29,16 +28,6 @@ public class PullCardsQueryValidatorTests
         var result = _validator.TestValidate(model);
 
         result.ShouldHaveValidationErrorFor("Ids[0]");
-    }
-
-    [Fact]
-    public void Rejects_Invalid_Ids_In_DeckIds()
-    {
-        var model = ValidPullCardsQuery(null, [Guid.Empty]);
-
-        var result = _validator.TestValidate(model);
-
-        result.ShouldHaveValidationErrorFor("DeckIds[0]");
     }
 
     [Fact]

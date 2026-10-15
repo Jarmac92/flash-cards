@@ -7,7 +7,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { createBlock, createCard } from '../../../test/factories';
 import { createCardRequest } from '../../../test/factories/card-request.factory';
-import { of, Subject } from 'rxjs';
+import { Subject } from 'rxjs';
 import { AddEditCardDialog } from '../../features/cards/dialogs/add-edit-card-dialog/add-edit-card-dialog';
 import { WarningDialog } from '../../shared/dialogs/warning-dialog/warning-dialog';
 import { DbService } from '../../core/services';
@@ -17,7 +17,6 @@ import { MatInputHarness } from '@angular/material/input/testing';
 import { MatButtonHarness } from '@angular/material/button/testing';
 import { MatCheckboxHarness } from '@angular/material/checkbox/testing';
 import { MatSortHeaderHarness } from '@angular/material/sort/testing';
-import { mockBlocks } from '../../../test/data';
 import { createDialogRef } from '../../../test/components';
 
 describe('CardManagement', () => {
@@ -33,6 +32,8 @@ describe('CardManagement', () => {
   let liveAnnouncer: {
     announce: ReturnType<typeof vi.fn>;
   };
+
+  const mockBlocks = [createBlock(), createBlock({side: 'Back'})];
 
   async function setup() {
     cardService = createMockCardService([], [], {

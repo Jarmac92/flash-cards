@@ -1,5 +1,5 @@
 import { HttpClient, HttpContext, HttpResponse } from '@angular/common/http';
-import { Injectable } from '@angular/core';
+import { inject, Injectable } from '@angular/core';
 import { EMPTY, Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { SKIP_ERROR_TOAST } from '../tokens';
@@ -10,7 +10,7 @@ import { SKIP_ERROR_TOAST } from '../tokens';
 export class HttpService {
   baseUrl = environment.apiUrl;
 
-  constructor(private http: HttpClient) {}
+  private readonly http = inject(HttpClient);
 
   get<T>(targetUrl: string): Observable<T> {
     return this.http.get<T>(`${this.baseUrl}/${targetUrl}`);

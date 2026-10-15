@@ -1,11 +1,12 @@
-import { BehaviorSubject, Observable, of } from 'rxjs';
-import { CardBlock, FlashCard } from '../../app/features/cards/models';
+import { BehaviorSubject, combineLatest, Observable, of } from 'rxjs';
+import { FlashCard, CardBlock } from '../../app/features/cards/models';
 
 type MockCardService = {
   cardsSubject: BehaviorSubject<FlashCard[]>;
-  cards$: Observable<FlashCard[]>;
   blocksSubject: BehaviorSubject<CardBlock[]>;
-  blocks$: Observable<CardBlock[]>;
+
+  cardStates$: Observable<[FlashCard[], CardBlock[]]>;
+
   refresh: ReturnType<typeof vi.fn>;
   getCard: ReturnType<typeof vi.fn>;
   getBlocks: ReturnType<typeof vi.fn>;
@@ -27,14 +28,20 @@ export function createMockCardService(
   return {
     cardsSubject,
     blocksSubject,
-    cards$: cardsSubject.asObservable(),
-    blocks$: blocksSubject.asObservable(),
-    refresh: vi.fn(() => of(undefined)),
+
+    cardStates$: combineLatest([
+      cardsSubject.asObservable(),
+      blocksSubject.asObservable(),
+    ]),
+
+    refresh: vi.fn(() => of(void 0)),
     getCard: vi.fn(),
-    getBlocks: vi.fn().mockReturnValue(initialBlocks),
-    add: vi.fn(() => of(undefined)),
-    edit: vi.fn(() => of(undefined)),
-    delete: vi.fn(() => of(undefined)),
+    getBlocks: vi.fn((cardId: string) =>
+      blocksSubject.value.filter((block) => block.cardId === cardId),
+    ),
+    add: vi.fn(() => of(void 0)),
+    edit: vi.fn(() => of(void 0)),
+    delete: vi.fn(() => of(void 0)),
     cardDeleted: vi.fn(),
     getName: vi.fn(),
 

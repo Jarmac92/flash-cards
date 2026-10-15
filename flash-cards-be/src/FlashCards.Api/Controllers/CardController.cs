@@ -24,7 +24,7 @@ public class CardController : ControllerBase
     [HttpPost("pull")]
     public async Task<IActionResult> PullCards([FromBody] PullCardsRequest request, CancellationToken ct)
     {
-        var query = new PullCardsQuery(request.Ids, request.DeckIds);
+        var query = new PullCardsQuery(request.Ids);
 
         var result = await _mediator.Send(query, ct);
 

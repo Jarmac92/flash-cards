@@ -12,3 +12,4 @@ export * from './offline-request.factory';
 export * from './card-request.factory';
 export * from './review-progress-request.factory';
 export * from './card-progress.factory';
+export * from './reset-progress-request.factory';

@@ -20,11 +20,10 @@ public class PullCardsQueryHandlerTests
     public async Task Should_Return_Cards_With_Blocks_And_DeckCards()
     {
         var cardId = Guid.NewGuid();
-        var deckId = Guid.NewGuid();
 
         var card = CardFactory.ValidCard(id: cardId);
         var block = BlockFactory.ValidBlock(cardId: cardId);
-        var deckCard = DeckCardFactory.ValidDeckCard(cardId: cardId, deckId: deckId);
+        var deckCard = DeckCardFactory.ValidDeckCard(cardId: cardId);
 
         _cardRepository
             .Setup(x => x.GetCardsAsync(
@@ -40,12 +39,12 @@ public class PullCardsQueryHandlerTests
 
         _deckCardRepository
             .Setup(x => x.GetDeckCardsAsync(
-                It.Is<Guid[]>(deckIds => deckIds.SequenceEqual(new[] { deckId })),
+                It.IsAny<Guid[]>(),
                 It.Is<Guid[]>(cardIds => cardIds.SequenceEqual(new[] { cardId })),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync([deckCard]);
 
-        var query = new PullCardsQuery([cardId], [deckId]);
+        var query = new PullCardsQuery([cardId]);
 
         var result = await Handler.Handle(query, CancellationToken.None);
 
@@ -58,43 +57,10 @@ public class PullCardsQueryHandlerTests
     }
 
     [Fact]
-    public async Task Should_Not_Call_DeckCardRepository_When_No_DeckIds()
-    {
-        var cardId = Guid.NewGuid();
-
-        var card = CardFactory.ValidCard(id: cardId);
-
-        _cardRepository
-            .Setup(x => x.GetCardsAsync(It.IsAny<Guid[]>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new[] { card });
-
-        _blockRepository
-            .Setup(x => x.GetCardBlocksAsync(It.IsAny<Guid[]>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync([]);
-
-        var query = new PullCardsQuery([cardId], []);
-
-        var result = await Handler.Handle(query, CancellationToken.None);
-
-        var item = Assert.Single(result);
-        Assert.Equal(card, item.Card);
-        Assert.Empty(item.Blocks);
-        Assert.Empty(item.DeckCards);
-
-        _deckCardRepository.Verify(
-            x => x.GetDeckCardsAsync(
-                It.IsAny<Guid[]>(),
-                It.IsAny<Guid[]>(),
-                It.IsAny<CancellationToken>()),
-            Times.Never);
-    }
-
-    [Fact]
     public async Task Should_Return_Multiple_Cards()
     {
         var cardId = Guid.NewGuid();
         var cardId2 = Guid.NewGuid();
-        var deckId = Guid.NewGuid();
 
         var card = CardFactory.ValidCard(id: cardId);
         var card2 = CardFactory.ValidCard(id: cardId2);
@@ -102,7 +68,7 @@ public class PullCardsQueryHandlerTests
         var block = BlockFactory.ValidBlock(cardId: cardId);
         var block2 = BlockFactory.ValidBlock(cardId: cardId2);
 
-        var deckCard = DeckCardFactory.ValidDeckCard(cardId: cardId, deckId: deckId);
+        var deckCard = DeckCardFactory.ValidDeckCard(cardId: cardId);
 
         _cardRepository
             .Setup(x => x.GetCardsAsync(
@@ -118,12 +84,12 @@ public class PullCardsQueryHandlerTests
 
         _deckCardRepository
            .Setup(x => x.GetDeckCardsAsync(
-                It.Is<Guid[]>(deckIds => deckIds.SequenceEqual(new[] { deckId })),
+                It.IsAny<Guid[]>(),
                 It.Is<Guid[]>(cardIds => cardIds.SequenceEqual(new[] { cardId, cardId2 })),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync([deckCard]);
 
-        var query = new PullCardsQuery([cardId, cardId2], [deckId]);
+        var query = new PullCardsQuery([cardId, cardId2]);
 
         var result = await Handler.Handle(query, CancellationToken.None);
 

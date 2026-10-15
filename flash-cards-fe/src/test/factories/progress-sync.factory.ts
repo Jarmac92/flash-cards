@@ -1,11 +1,11 @@
 import { CardProgressSync } from "../../app/features/card-progress/api";
-import { mockProgressDto } from "../data";
+import { createProgressDto } from "./card-progress.factory";
 
 export function createCardProgressSync(
   overrides: Partial<CardProgressSync> = {}
 ): CardProgressSync {
   return {
-    progresses: [mockProgressDto],
+    progresses: [createProgressDto()],
     ...overrides,
   };
 }

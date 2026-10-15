@@ -20,11 +20,11 @@ export function createMockCardProgressService(
   return {
     progressSubject,
     progress$: progressSubject.asObservable(),
-    refresh: vi.fn(() => of(undefined)),
+    refresh: vi.fn(() => of(void 0)),
     getStudyKey: vi.fn(),
     getDeckProgress: vi.fn(),
-    review: vi.fn(() => of(undefined)),
-    reset: vi.fn(() => of(undefined)),
+    review: vi.fn(() => of(void 0)),
+    reset: vi.fn(() => of(void 0)),
 
     ...overrides,
   };
