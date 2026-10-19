@@ -36,7 +36,7 @@ type MockLocalStateService = {
   getDeckProgress: ReturnType<typeof vi.fn>;
   getDeckChildren: ReturnType<typeof vi.fn>;
   getCurrentSequence: ReturnType<typeof vi.fn>;
-  setCurrentSequence: ReturnType<typeof vi.fn>;
+  setBackendVersion: ReturnType<typeof vi.fn>;
 };
 
 export function createMockLocalStateService(
@@ -85,7 +85,7 @@ export function createMockLocalStateService(
     getDeckProgress: vi.fn(),
     getDeckChildren: vi.fn(),
     getCurrentSequence: vi.fn(),
-    setCurrentSequence: vi.fn(),
+    setBackendVersion: vi.fn(() => of(void 0)),
     ...overrides,
   };
 }

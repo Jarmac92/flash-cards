@@ -1,3 +1,4 @@
+using System.Reflection;
 using FlashCards.Application.Interfaces;
 using FlashCards.Application.Sync.Queries.GetSyncHealth;
 using FlashCards.Domain.Entities;
@@ -85,5 +86,26 @@ public class GetSyncHealthQueryHandlerTests
 
         Assert.True(result.ServerTime <= DateTimeOffset.UtcNow);
     }
+
+
+    [Fact]
+    public async Task Returns_Backend_Version()
+    {
+        _syncRepository.Setup(x => x.GetLatestSequenceAsync(
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(10);
+
+        var expectedVersion = typeof(GetSyncHealthQueryHandler).Assembly
+            .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?
+            .InformationalVersion;
+
+        var result = await Handler.Handle(
+            new GetSyncHealthQuery(10),
+            CancellationToken.None);
+
+        Assert.NotNull(expectedVersion);
+        Assert.Equal(expectedVersion, result.Version);
+    }
+
 }
 

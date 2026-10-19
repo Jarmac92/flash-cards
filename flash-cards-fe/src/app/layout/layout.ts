@@ -6,6 +6,7 @@ import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { RouterOutlet, RouterLinkWithHref, RouterLinkActive } from '@angular/router';
+import { APP_VERSION } from '../app-version';
 
 @Component({
   selector: 'app-layout',
@@ -18,15 +19,17 @@ import { RouterOutlet, RouterLinkWithHref, RouterLinkActive } from '@angular/rou
     RouterOutlet,
     RouterLinkWithHref,
     RouterLinkActive,
-    MatSidenavModule
-],
+    MatSidenavModule,
+  ],
   templateUrl: './layout.html',
   styleUrl: './layout.scss',
 })
 export class Layout {
   navigation = [
-    {label: "Study", route: '/study'},
-    {label: "Cards", route: '/cards'},
-    {label: "Decks", route: '/decks'}
+    { label: 'Study', route: '/study' },
+    { label: 'Cards', route: '/cards' },
+    { label: 'Decks', route: '/decks' },
   ] as const;
+
+  readonly appVersion = APP_VERSION;
 }

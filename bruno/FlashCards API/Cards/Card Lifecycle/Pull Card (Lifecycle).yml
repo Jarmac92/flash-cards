@@ -21,8 +21,7 @@ runtime:
           {
             ids: [
               cardId
-            ],
-            deckIds: []
+            ]
           }
         )
     - type: tests
@@ -47,3 +46,4 @@ settings:
   timeout: 0
   followRedirects: true
   maxRedirects: 5
+  forwardAuthorizationHeader: true

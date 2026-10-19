@@ -229,4 +229,11 @@ export class LocalStateService {
       .get('settings', 'sequence')
       .pipe(map((setting) => (setting?.value as number) ?? 0));
   }
+
+  setBackendVersion(version: string): Observable<void> {
+    return this.db.put('settings', {
+      key: 'backend-version',
+      value: version,
+    });
+  }
 }

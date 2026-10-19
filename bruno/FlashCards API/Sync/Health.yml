@@ -36,8 +36,13 @@ runtime:
           expect(body.syncNeeded).to.be.a("boolean");
         });
 
+        test("should have backend version", () => {
+          expect(body.version).to.be.a("string");
+        })
+
 settings:
   encodeUrl: true
   timeout: 0
   followRedirects: true
   maxRedirects: 5
+  forwardAuthorizationHeader: true

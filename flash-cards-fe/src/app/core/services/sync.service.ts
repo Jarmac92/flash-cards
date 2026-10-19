@@ -91,6 +91,9 @@ export class SyncService {
             currentSequence: sequence,
           }),
         ),
+        switchMap((health) =>
+          this.localState.setBackendVersion(health.version).pipe(map(() => health)),
+        ),
         switchMap((health) => {
           if (health.syncNeeded) {
             return this.getChanges();

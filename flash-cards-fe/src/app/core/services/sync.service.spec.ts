@@ -113,7 +113,16 @@ describe('SyncService', () => {
   describe('runSync', () => {
     it('should run getChanges before syncQueue when sync is needed', async () => {
       localState.getCurrentSequence.mockReturnValue(of(5));
-      vi.spyOn(httpService, 'post').mockReturnValue(of({ syncNeeded: true }));
+      localState.setBackendVersion.mockReturnValue(of(void 0));
+
+      vi.spyOn(httpService, 'post').mockReturnValue(
+        of({
+          serverSequence: 6,
+          serverTime: new Date().toISOString(),
+          syncNeeded: true,
+          version: '0.1.0-alpha.1',
+        }),
+      );
       vi.spyOn(service, 'getChanges').mockReturnValue(of(void 0));
       vi.spyOn(service, 'syncQueue').mockReturnValue(of(void 0));
 
@@ -123,29 +132,66 @@ describe('SyncService', () => {
       expect(httpService.post).toHaveBeenCalledWith('sync/health', {
         currentSequence: 5,
       });
+      expect(localState.setBackendVersion).toHaveBeenCalledWith('0.1.0-alpha.1');
       expect(service.getChanges).toHaveBeenCalled();
       expect(service.syncQueue).toHaveBeenCalled();
+      expect(vi.mocked(service.getChanges).mock.invocationCallOrder[0]).toBeLessThan(
+        vi.mocked(service.syncQueue).mock.invocationCallOrder[0],
+      );
     });
 
     it('should skip getChanges when sync is not needed', async () => {
       localState.getCurrentSequence.mockReturnValue(of(5));
-      vi.spyOn(httpService, 'post').mockReturnValue(of({ syncNeeded: false }));
+      localState.setBackendVersion.mockReturnValue(of(void 0));
+
+      vi.spyOn(httpService, 'post').mockReturnValue(
+        of({
+          serverSequence: 5,
+          serverTime: new Date().toISOString(),
+          syncNeeded: false,
+          version: '0.1.0-alpha.1',
+        }),
+      );
       vi.spyOn(service, 'getChanges').mockReturnValue(of(void 0));
       vi.spyOn(service, 'syncQueue').mockReturnValue(of(void 0));
 
       await firstValueFrom(service.runSync());
 
+      expect(localState.setBackendVersion).toHaveBeenCalledWith('0.1.0-alpha.1');
       expect(service.getChanges).not.toHaveBeenCalled();
       expect(service.syncQueue).toHaveBeenCalled();
     });
 
     it('should not sync queue if health check fails', async () => {
       localState.getCurrentSequence.mockReturnValue(of(5));
+
       vi.spyOn(httpService, 'post').mockReturnValue(throwError(() => new Error('failed')));
       vi.spyOn(service, 'syncQueue').mockReturnValue(of(void 0));
 
       await expect(firstValueFrom(service.runSync())).rejects.toThrow('failed');
 
+      expect(localState.setBackendVersion).not.toHaveBeenCalled();
+      expect(service.syncQueue).not.toHaveBeenCalled();
+    });
+
+    it('should not sync if storing the backend version fails', async () => {
+      localState.getCurrentSequence.mockReturnValue(of(5));
+      localState.setBackendVersion.mockReturnValue(throwError(() => new Error('Storage failed')));
+
+      vi.spyOn(httpService, 'post').mockReturnValue(
+        of({
+          serverSequence: 6,
+          serverTime: new Date().toISOString(),
+          syncNeeded: true,
+          version: '0.1.0-alpha.1',
+        }),
+      );
+      vi.spyOn(service, 'getChanges').mockReturnValue(of(void 0));
+      vi.spyOn(service, 'syncQueue').mockReturnValue(of(void 0));
+
+      await expect(firstValueFrom(service.runSync())).rejects.toThrow('Storage failed');
+
+      expect(service.getChanges).not.toHaveBeenCalled();
       expect(service.syncQueue).not.toHaveBeenCalled();
     });
   });
@@ -221,8 +267,8 @@ describe('SyncService', () => {
     });
 
     it('should call handle request with multiple pending values in order of oldest date first', async () => {
-      const offline1 = createPendingRequest({createdAt: new Date(2026, 0, 1)});
-      const offline2 = createPendingRequest({createdAt: new Date()});
+      const offline1 = createPendingRequest({ createdAt: new Date(2026, 0, 1) });
+      const offline2 = createPendingRequest({ createdAt: new Date() });
       const offline3 = createFailedRequest();
 
       vi.spyOn(dbService, 'getAll').mockReturnValue(of([offline1, offline2, offline3]));
@@ -313,7 +359,7 @@ describe('SyncService', () => {
       expect(putSpy).toHaveBeenCalledWith('queue', {
         ...offline1,
         queueStatus: 'Conflict',
-        error: null
+        error: null,
       });
     });
 
@@ -337,7 +383,7 @@ describe('SyncService', () => {
       expect(putSpy).toHaveBeenCalledWith('queue', {
         ...offline1,
         queueStatus: 'Failed',
-        error: null
+        error: null,
       });
     });
 

@@ -3,6 +3,7 @@ export interface SyncHealthResponseDto
     serverSequence: number;
     serverTime: string;
     syncNeeded: boolean;
+    version: string;
 }
 
 export interface SyncHealthResponse
@@ -10,6 +11,7 @@ export interface SyncHealthResponse
     serverSequence: number;
     serverTime: Date;
     syncNeeded: boolean;
+    version: string;
 }
 
 export const SyncHealthResponseMapper = {

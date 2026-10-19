@@ -28,12 +28,12 @@ describe('LocalState', () => {
   let deckChildrenSubject: BehaviorSubject<DeckChild[]>;
   let progressSubject: BehaviorSubject<CardProgress[]>;
 
-  const mockCard = createCard({id: 'card-1'});
-  const mockBlock = createBlock({cardId: mockCard.id});
-  const mockDeck = createDeck({id: 'deck-1'});
-  const mockProgress = createProgress({deckId: mockDeck.id, deckListId: DeckContext.DeckOnly});
-  const mockDeckCard = createDeckCard({cardId: mockCard.id, deckId: mockDeck.id});
-  const mockDeckChild = createDeckChild({parentDeckId: mockDeck.id});
+  const mockCard = createCard({ id: 'card-1' });
+  const mockBlock = createBlock({ cardId: mockCard.id });
+  const mockDeck = createDeck({ id: 'deck-1' });
+  const mockProgress = createProgress({ deckId: mockDeck.id, deckListId: DeckContext.DeckOnly });
+  const mockDeckCard = createDeckCard({ cardId: mockCard.id, deckId: mockDeck.id });
+  const mockDeckChild = createDeckChild({ parentDeckId: mockDeck.id });
 
   beforeEach(() => {
     db = createMockDbService();
@@ -286,8 +286,8 @@ describe('LocalState', () => {
   describe('decks', () => {
     it('returns a deck by id', async () => {
       await initializeState({
-        decks: [mockDeck]
-      })
+        decks: [mockDeck],
+      });
 
       expect(service.getDeck('deck-1')).toEqual(mockDeck);
     });
@@ -300,16 +300,16 @@ describe('LocalState', () => {
       const deck = createDeck({ id: 'deck-1', name: 'Deck One', deletedAt: new Date() });
 
       await initializeState({
-        decks: [deck]
-      })
+        decks: [deck],
+      });
 
       expect(service.deckDeleted('deck-1')).toBe(true);
     });
 
     it('returns false when the deck is not deleted', async () => {
       await initializeState({
-        decks: [mockDeck]
-      })
+        decks: [mockDeck],
+      });
 
       expect(service.deckDeleted('deck-1')).toBe(false);
     });
@@ -421,47 +421,40 @@ describe('LocalState', () => {
   });
 
   describe('progress', () => {
-  it('groups progress by deck and deck list', async () => {
-    const progress1 = createProgress({
-      id: 'progress-1',
-      deckId: 'deck-1',
-      deckListId: 'list-1',
+    it('groups progress by deck and deck list', async () => {
+      const progress1 = createProgress({
+        id: 'progress-1',
+        deckId: 'deck-1',
+        deckListId: 'list-1',
+      });
+
+      const progress2 = createProgress({
+        id: 'progress-2',
+        deckId: 'deck-1',
+        deckListId: 'list-1',
+      });
+
+      const progress3 = createProgress({
+        id: 'progress-3',
+        deckId: 'deck-1',
+        deckListId: 'list-2',
+      });
+
+      await initializeState({
+        progress: [progress1, progress2, progress3],
+      });
+
+      expect(service.getDeckProgress('deck-1', 'list-1')).toEqual([progress1, progress2]);
+
+      expect(service.getDeckProgress('deck-1', 'list-2')).toEqual([progress3]);
     });
 
-    const progress2 = createProgress({
-      id: 'progress-2',
-      deckId: 'deck-1',
-      deckListId: 'list-1',
+    it('returns undefined when there is no progress', async () => {
+      await initializeState();
+
+      expect(service.getDeckProgress('deck-1', 'list-1')).toBeUndefined();
     });
-
-    const progress3 = createProgress({
-      id: 'progress-3',
-      deckId: 'deck-1',
-      deckListId: 'list-2',
-    });
-
-    await initializeState({
-      progress: [progress1, progress2, progress3],
-    });
-
-    expect(service.getDeckProgress('deck-1', 'list-1')).toEqual([
-      progress1,
-      progress2,
-    ]);
-
-    expect(service.getDeckProgress('deck-1', 'list-2')).toEqual([
-      progress3,
-    ]);
   });
-
-  it('returns undefined when there is no progress', async () => {
-    await initializeState();
-
-    expect(
-      service.getDeckProgress('deck-1', 'list-1'),
-    ).toBeUndefined();
-  });
-});
 
   describe('gets last position', () => {
     it('returns -1 when the deck has no cards', () => {
@@ -478,6 +471,19 @@ describe('LocalState', () => {
       ]);
 
       expect(service.getLastPosition('deck-1')).toBe(3);
+    });
+  });
+
+  describe('setBackendVersion', () => {
+    it('should store the backend version', async () => {
+      const version = '0.1.0-alpha.1';
+
+      await firstValueFrom(service.setBackendVersion(version));
+
+      expect(db.put).toHaveBeenCalledWith('settings', {
+        key: 'backend-version',
+        value: version,
+      });
     });
   });
 });
