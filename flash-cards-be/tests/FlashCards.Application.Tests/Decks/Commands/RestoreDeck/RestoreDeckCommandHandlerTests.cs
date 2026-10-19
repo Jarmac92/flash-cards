@@ -4,6 +4,7 @@ using FlashCards.Application.Decks.DTOs;
 using FlashCards.Application.Interfaces;
 using FlashCards.Domain.Entities;
 using FlashCards.Domain.Enums;
+using FlashCards.Testing.TestData;
 using Moq;
 
 namespace FlashCards.Application.Tests.Decks.Commands.RestoreDeck;
@@ -23,43 +24,6 @@ public class RestoreDeckCommandHandlerTests
         _deckUpdateService.Object,
         _unitOfWork.Object);
 
-    private static Deck ValidDeck(
-        Guid? id = null,
-        string? name = null) => new()
-        {
-            Id = id ?? Guid.NewGuid(),
-            Name = name ?? "Example Deck",
-            DeletedAt = new DateTimeOffset()
-        };
-
-    private static DeckCard ValidDeckCard(
-        Guid? cardId = null,
-        Guid? deckId = null,
-        int? position = null,
-        CardDifficulty? difficulty = null) => new()
-        {
-            CardId = cardId ?? Guid.NewGuid(),
-            DeckId = deckId ?? Guid.NewGuid(),
-            Position = position ?? 1,
-            Difficulty = difficulty ?? CardDifficulty.Easy
-        };
-
-    private static DeckChild ValidDeckChild(
-        Guid? parentDeckId = null,
-        Guid? childDeckId = null) => new()
-        {
-            ParentDeckId = parentDeckId ?? Guid.NewGuid(),
-            ChildDeckId = childDeckId ?? Guid.NewGuid()
-        };
-
-    private static DeckUpdate ValidUpdate(
-        DeckCard[]? deckCards = null,
-        DeckChild[]? deckChildren = null) => new()
-        {
-            DeckCards = deckCards ?? [],
-            DeckChildren = deckChildren ?? []
-        };
-
     [Fact]
     public async Task Should_Edit_Deck_And_Return_Sync_Data()
     {
@@ -67,20 +31,20 @@ public class RestoreDeckCommandHandlerTests
         var cardId = Guid.NewGuid();
         var childId = Guid.NewGuid();
 
-        var deck = ValidDeck(id: deckId);
+        var deck = DeckFactory.ValidDeck(id: deckId);
 
-        var deckCard = ValidDeckCard(
+        var deckCard = DeckCardFactory.ValidDeckCard(
             cardId: cardId,
             deckId: deckId);
 
-        var deckChild = ValidDeckChild(
+        var deckChild = DeckChildFactory.ValidDeckChild(
             parentDeckId: deckId,
             childDeckId: childId);
 
         DeckCard[] deckCards = [deckCard];
         DeckChild[] deckChildren = [deckChild];
 
-        var update = ValidUpdate(
+        var update = DeckUpdateFactory.ValidDeckUpdate(
             deckCards,
             deckChildren);
 
@@ -150,7 +114,7 @@ public class RestoreDeckCommandHandlerTests
 
         Assert.NotNull(result);
         Assert.Equal(deck, result.Deck);
-        Assert.Equal(DateTimeOffset.MinValue ,result.Deck.DeletedAt);
+        Assert.Null(result.Deck.DeletedAt);
         Assert.Equal(deckCards, result.DeckCards);
         Assert.Equal(deckChildren, result.DeckChildren);
         Assert.Equal(sequence, result.Sequence);
@@ -161,9 +125,9 @@ public class RestoreDeckCommandHandlerTests
     {
         var deckId = Guid.NewGuid();
 
-        var deck = ValidDeck(id: deckId);
-        var deckCard = ValidDeckCard(deckId: deckId);
-        var deckChild = ValidDeckChild(parentDeckId: deckId);
+        var deck = DeckFactory.ValidDeck(id: deckId);
+        var deckCard = DeckCardFactory.ValidDeckCard(deckId: deckId);
+        var deckChild = DeckChildFactory.ValidDeckChild(parentDeckId: deckId);
 
         _deckRepository
             .Setup(x => x.RestoreDeckAsync(
@@ -208,8 +172,8 @@ public class RestoreDeckCommandHandlerTests
     {
         var deckId = Guid.NewGuid();
 
-        var deck = ValidDeck(id: deckId);
-        var deckCard = ValidDeckCard(deckId: deckId);
+        var deck = DeckFactory.ValidDeck(id: deckId);
+        var deckCard = DeckCardFactory.ValidDeckCard(deckId: deckId);
 
         _deckRepository
             .Setup(x => x.RestoreDeckAsync(
@@ -260,12 +224,12 @@ public class RestoreDeckCommandHandlerTests
     {
         var deckId = Guid.NewGuid();
 
-        var deck = ValidDeck(id: deckId);
+        var deck = DeckFactory.ValidDeck(id: deckId);
         deck.DeletedAt = null;
-        var deckCard = ValidDeckCard(deckId: deckId);
-        var deckChild = ValidDeckChild(parentDeckId: deckId);
+        var deckCard = DeckCardFactory.ValidDeckCard(deckId: deckId);
+        var deckChild = DeckChildFactory.ValidDeckChild(parentDeckId: deckId);
 
-        var serverDeck = ValidDeck(
+        var serverDeck = DeckFactory.ValidDeck(
             id: deck.Id,
             name: "Server Version");
 
@@ -317,9 +281,9 @@ public class RestoreDeckCommandHandlerTests
     [Fact]
     public async Task Should_Throw_Conflict_With_Server_Data_When_Deck_Changed()
     {
-        var deck = ValidDeck();
+        var deck = DeckFactory.ValidDeck();
 
-        var serverDeck = ValidDeck(
+        var serverDeck = DeckFactory.ValidDeck(
             id: deck.Id,
             name: "Server Version");
 
@@ -343,7 +307,7 @@ public class RestoreDeckCommandHandlerTests
                 It.IsAny<DeckCard[]>(),
                 It.IsAny<DeckChild[]>(),
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(ValidUpdate());
+            .ReturnsAsync(DeckUpdateFactory.ValidDeckUpdate());
 
         _syncRepository
             .Setup(x => x.AddSyncChangeAsync(
@@ -390,7 +354,7 @@ public class RestoreDeckCommandHandlerTests
     [Fact]
     public async Task Should_Throw_Conflict_With_Null_Server_Data_When_Deck_Was_Deleted()
     {
-        var deck = ValidDeck();
+        var deck = DeckFactory.ValidDeck();
 
         _deckRepository
             .Setup(x => x.RestoreDeckAsync(
@@ -404,7 +368,7 @@ public class RestoreDeckCommandHandlerTests
                 It.IsAny<DeckCard[]>(),
                 It.IsAny<DeckChild[]>(),
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(ValidUpdate());
+            .ReturnsAsync(DeckUpdateFactory.ValidDeckUpdate());
 
         _syncRepository
             .Setup(x => x.AddSyncChangeAsync(

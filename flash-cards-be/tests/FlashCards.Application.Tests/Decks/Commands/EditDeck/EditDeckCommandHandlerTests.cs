@@ -4,6 +4,7 @@ using FlashCards.Application.Decks.DTOs;
 using FlashCards.Application.Interfaces;
 using FlashCards.Domain.Entities;
 using FlashCards.Domain.Enums;
+using FlashCards.Testing.TestData;
 using Moq;
 
 namespace FlashCards.Application.Tests.Decks.Commands.EditDeck;
@@ -23,44 +24,6 @@ public class EditDeckCommandHandlerTests
         _deckUpdateService.Object,
         _unitOfWork.Object);
 
-    private static Deck ValidDeck(
-        Guid? id = null,
-        string? name = null,
-        DateTimeOffset? deletedAt = null) => new()
-        {
-            Id = id ?? Guid.NewGuid(),
-            Name = name ?? "Example Deck",
-            DeletedAt = deletedAt ?? null
-        };
-
-    private static DeckCard ValidDeckCard(
-        Guid? cardId = null,
-        Guid? deckId = null,
-        int? position = null,
-        CardDifficulty? difficulty = null) => new()
-        {
-            CardId = cardId ?? Guid.NewGuid(),
-            DeckId = deckId ?? Guid.NewGuid(),
-            Position = position ?? 1,
-            Difficulty = difficulty ?? CardDifficulty.Easy
-        };
-
-    private static DeckChild ValidDeckChild(
-        Guid? parentDeckId = null,
-        Guid? childDeckId = null) => new()
-        {
-            ParentDeckId = parentDeckId ?? Guid.NewGuid(),
-            ChildDeckId = childDeckId ?? Guid.NewGuid()
-        };
-
-    private static DeckUpdate ValidUpdate(
-        DeckCard[]? deckCards = null,
-        DeckChild[]? deckChildren = null) => new()
-        {
-            DeckCards = deckCards ?? [],
-            DeckChildren = deckChildren ?? []
-        };
-
     [Fact]
     public async Task Should_Edit_Deck_And_Return_Sync_Data()
     {
@@ -68,20 +31,20 @@ public class EditDeckCommandHandlerTests
         var cardId = Guid.NewGuid();
         var childId = Guid.NewGuid();
 
-        var deck = ValidDeck(id: deckId);
+        var deck = DeckFactory.ValidDeck(id: deckId);
 
-        var deckCard = ValidDeckCard(
+        var deckCard = DeckCardFactory.ValidDeckCard(
             cardId: cardId,
             deckId: deckId);
 
-        var deckChild = ValidDeckChild(
+        var deckChild = DeckChildFactory.ValidDeckChild(
             parentDeckId: deckId,
             childDeckId: childId);
 
         DeckCard[] deckCards = [deckCard];
         DeckChild[] deckChildren = [deckChild];
 
-        var update = ValidUpdate(
+        var update = DeckUpdateFactory.ValidDeckUpdate(
             deckCards,
             deckChildren);
 
@@ -161,8 +124,8 @@ public class EditDeckCommandHandlerTests
     {
         var deckId = Guid.NewGuid();
 
-        var deck = ValidDeck(id: deckId);
-        var deckCard = ValidDeckCard(deckId: deckId);
+        var deck = DeckFactory.ValidDeck(id: deckId);
+        var deckCard = DeckCardFactory.ValidDeckCard(deckId: deckId);
 
         _deckRepository
             .Setup(x => x.EditDeckAsync(
@@ -206,12 +169,12 @@ public class EditDeckCommandHandlerTests
     {
         var deckId = Guid.NewGuid();
 
-        var deck = ValidDeck(id: deckId);
-        var deletedDeck = ValidDeck(
+        var deck = DeckFactory.ValidDeck(id: deckId);
+        var deletedDeck = DeckFactory.ValidDeck(
             id: deckId,
             deletedAt: DateTimeOffset.UtcNow);
 
-        var deckCard = ValidDeckCard(deckId: deckId);
+        var deckCard = DeckCardFactory.ValidDeckCard(deckId: deckId);
 
         _deckRepository
             .Setup(x => x.EditDeckAsync(
@@ -255,8 +218,8 @@ public class EditDeckCommandHandlerTests
     {
         var deckId = Guid.NewGuid();
 
-        var deck = ValidDeck(id: deckId);
-        var deckCard = ValidDeckCard(deckId: deckId);
+        var deck = DeckFactory.ValidDeck(id: deckId);
+        var deckCard = DeckCardFactory.ValidDeckCard(deckId: deckId);
 
         _deckRepository
             .Setup(x => x.EditDeckAsync(
@@ -270,7 +233,7 @@ public class EditDeckCommandHandlerTests
                 It.IsAny<DeckCard[]>(),
                 It.IsAny<DeckChild[]>(),
                 It.IsAny<CancellationToken>()))
-            .ThrowsAsync(new InvalidOperationException(
+            .ThrowsAsync(new UpdateFailedException(
                 "Failed to update deck entities."));
 
         var command = new EditDeckCommand(
@@ -278,7 +241,7 @@ public class EditDeckCommandHandlerTests
             [deckCard],
             []);
 
-        await Assert.ThrowsAsync<InvalidOperationException>(
+        await Assert.ThrowsAsync<UpdateFailedException>(
             () => Handler.Handle(
                 command,
                 CancellationToken.None));
@@ -305,9 +268,9 @@ public class EditDeckCommandHandlerTests
     [Fact]
     public async Task Should_Throw_Conflict_With_Server_Data_When_Deck_Changed()
     {
-        var deck = ValidDeck();
+        var deck = DeckFactory.ValidDeck();
 
-        var serverDeck = ValidDeck(
+        var serverDeck = DeckFactory.ValidDeck(
             id: deck.Id,
             name: "Server Version");
 
@@ -331,7 +294,7 @@ public class EditDeckCommandHandlerTests
                 It.IsAny<DeckCard[]>(),
                 It.IsAny<DeckChild[]>(),
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(ValidUpdate());
+            .ReturnsAsync(DeckUpdateFactory.ValidDeckUpdate());
 
         _syncRepository
             .Setup(x => x.AddSyncChangeAsync(
@@ -378,7 +341,7 @@ public class EditDeckCommandHandlerTests
     [Fact]
     public async Task Should_Throw_When_Deck_Not_Found_On_Concurrency_Exception()
     {
-        var deck = ValidDeck();
+        var deck = DeckFactory.ValidDeck();
 
         _deckRepository
             .Setup(x => x.EditDeckAsync(
@@ -392,7 +355,7 @@ public class EditDeckCommandHandlerTests
                 It.IsAny<DeckCard[]>(),
                 It.IsAny<DeckChild[]>(),
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(ValidUpdate());
+            .ReturnsAsync(DeckUpdateFactory.ValidDeckUpdate());
 
         _syncRepository
             .Setup(x => x.AddSyncChangeAsync(

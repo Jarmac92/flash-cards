@@ -1,13 +1,18 @@
 import { CardSync } from "../../app/features/cards/api";
-import { mockBlocks, mockCardDto, mockDeckCards } from "../data";
+import { createBlock } from "./block.factory";
+import { createCardDto } from "./card.factory";
+import { createDeckCard } from "./deck-card.factory";
 
 export function createCardSync(
   overrides: Partial<CardSync> = {}
 ): CardSync {
+  const cardId = crypto.randomUUID();
+
   return {
-    card: mockCardDto,
-    blocks: mockBlocks,
-    deckCards: mockDeckCards,
+    card: createCardDto({id: cardId}),
+    blocks: [createBlock({cardId: cardId}), createBlock({cardId: cardId, side: 'Back'})],
+    deckCards: [createDeckCard({cardId: cardId})],
+    sequence: 1,
     ...overrides,
   };
 }

@@ -11,6 +11,7 @@ import {
   CardBlock,
   CardBlockMarkupLength,
   CardBlockTextLength,
+  CardData,
   FlashCard,
   FlashCardNameLength,
 } from '../../models';
@@ -33,15 +34,6 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { toSignal } from '@angular/core/rxjs-interop';
-
-interface CardData {
-  name: string;
-  frontType: 'Text' | 'Image' | 'Markup';
-  frontTextValue: string;
-  backType: 'Text' | 'Image' | 'Markup';
-  backTextValue: string;
-  decks: string[];
-}
 
 @Component({
   selector: 'app-add-edit-card-dialog',

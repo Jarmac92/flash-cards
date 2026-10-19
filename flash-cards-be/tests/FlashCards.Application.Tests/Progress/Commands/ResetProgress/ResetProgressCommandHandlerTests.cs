@@ -1,9 +1,9 @@
 
 using FlashCards.Application.Interfaces;
 using FlashCards.Application.Progress.Commands.ResetProgress;
-using FlashCards.Application.Tests.TestData;
 using FlashCards.Domain.Entities;
 using FlashCards.Domain.Enums;
+using FlashCards.Testing.TestData;
 using Moq;
 
 namespace FlashCards.Application.Tests.Progress.Commands.ResetProgress;

@@ -1,21 +1,12 @@
-using FlashCards.Domain.Entities;
 using FlashCards.Infrastructure.Persistence.Repositories;
 using FlashCards.Infrastructure.Tests.Helpers;
+using FlashCards.Testing.TestData;
 using Microsoft.EntityFrameworkCore;
 
 namespace FlashCards.Infrastructure.Tests.Persistence.Repositories;
 
 public class DeckChildRepositoryTests
 {
-    private static DeckChild ValidDeckChild(
-        Guid? parentDeckId = null,
-        Guid? childDeckId = null
-    ) => new()
-    {
-        ParentDeckId = parentDeckId ?? Guid.NewGuid(),
-        ChildDeckId = childDeckId ?? Guid.NewGuid(),
-    };
-
     [Fact]
     public async Task Should_Add_Deck_Children()
     {
@@ -26,8 +17,8 @@ public class DeckChildRepositoryTests
 
         var deckChildren = new[]
         {
-            ValidDeckChild(parentDeckId: parentDeckId, childDeckId: childDeckId),
-            ValidDeckChild(parentDeckId: parentDeckId, childDeckId: childDeckId2),
+            DeckChildFactory.ValidDeckChild(parentDeckId: parentDeckId, childDeckId: childDeckId),
+            DeckChildFactory.ValidDeckChild(parentDeckId: parentDeckId, childDeckId: childDeckId2),
         };
 
         await using (var db = await factory.CreateContextAsync())
@@ -80,8 +71,8 @@ public class DeckChildRepositoryTests
 
         var deckChildren = new[]
         {
-            ValidDeckChild(parentDeckId: parentDeckId, childDeckId: childDeckId),
-            ValidDeckChild(parentDeckId: parentDeckId, childDeckId: childDeckId2),
+            DeckChildFactory.ValidDeckChild(parentDeckId: parentDeckId, childDeckId: childDeckId),
+            DeckChildFactory.ValidDeckChild(parentDeckId: parentDeckId, childDeckId: childDeckId2),
         };
 
         await using (var db = await factory.CreateContextAsync())
@@ -127,9 +118,9 @@ public class DeckChildRepositoryTests
 
         var deckChildren = new[]
         {
-            ValidDeckChild(parentDeckId: parentDeckId, childDeckId: childDeckId),
-            ValidDeckChild(parentDeckId: parentDeckId, childDeckId: childDeckId2),
-            ValidDeckChild(parentDeckId: differentParentId, childDeckId: childDeckId)
+            DeckChildFactory.ValidDeckChild(parentDeckId: parentDeckId, childDeckId: childDeckId),
+            DeckChildFactory.ValidDeckChild(parentDeckId: parentDeckId, childDeckId: childDeckId2),
+            DeckChildFactory.ValidDeckChild(parentDeckId: differentParentId, childDeckId: childDeckId)
         };
 
         await using (var db = await factory.CreateContextAsync())
@@ -157,9 +148,9 @@ public class DeckChildRepositoryTests
     {
         await using var factory = new SqliteTestDbFactory();
 
-        var deckChild1 = ValidDeckChild();
-        var deckChild2 = ValidDeckChild();
-        var deckChild3 = ValidDeckChild();
+        var deckChild1 = DeckChildFactory.ValidDeckChild();
+        var deckChild2 = DeckChildFactory.ValidDeckChild();
+        var deckChild3 = DeckChildFactory.ValidDeckChild();
 
         await using (var db = await factory.CreateContextAsync())
         {

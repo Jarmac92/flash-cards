@@ -20,13 +20,6 @@ type MockLocalStateService = {
   deckCards$: Observable<DeckCard[]>;
   deckChildren$: Observable<DeckChild[]>;
 
-  refresh: ReturnType<typeof vi.fn>;
-  refreshCards: ReturnType<typeof vi.fn>;
-  refreshDecks: ReturnType<typeof vi.fn>;
-  refreshProgress: ReturnType<typeof vi.fn>;
-  refreshDeckCards: ReturnType<typeof vi.fn>;
-  refreshDeckChildren: ReturnType<typeof vi.fn>;
-
   getCard: ReturnType<typeof vi.fn>;
   getBlocks: ReturnType<typeof vi.fn>;
   cardDeleted: ReturnType<typeof vi.fn>;
@@ -35,6 +28,7 @@ type MockLocalStateService = {
   getDeckCardsByDeck: ReturnType<typeof vi.fn>;
   getLastPosition: ReturnType<typeof vi.fn>;
   getDeckChildrenByParent: ReturnType<typeof vi.fn>;
+  getDeckChildrenByChild: ReturnType<typeof vi.fn>;
   getDeck: ReturnType<typeof vi.fn>;
   getDeckName: ReturnType<typeof vi.fn>;
   deckDeleted: ReturnType<typeof vi.fn>;
@@ -75,13 +69,6 @@ export function createMockLocalStateService(
     deckChildrenSubject,
     deckChildren$: deckChildrenSubject.asObservable(),
 
-    refresh: vi.fn(() => of(undefined)),
-    refreshCards: vi.fn(() => of(undefined)),
-    refreshDecks: vi.fn(() => of(undefined)),
-    refreshProgress: vi.fn(() => of(undefined)),
-    refreshDeckCards: vi.fn(() => of(undefined)),
-    refreshDeckChildren: vi.fn(() => of(undefined)),
-
     getCard: vi.fn(),
     getBlocks: vi.fn().mockReturnValue(initialBlocks),
     cardDeleted: vi.fn(),
@@ -90,6 +77,7 @@ export function createMockLocalStateService(
     getDeckCardsByDeck: vi.fn().mockReturnValue(initialDeckCards),
     getLastPosition: vi.fn(),
     getDeckChildrenByParent: vi.fn().mockReturnValue([]),
+    getDeckChildrenByChild: vi.fn().mockReturnValue([]),
     getDeck: vi.fn(),
     getDeckName: vi.fn(),
     deckDeleted: vi.fn().mockReturnValue(false),

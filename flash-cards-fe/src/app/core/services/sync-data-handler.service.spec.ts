@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 
-import { EntityRef, SyncDataHandlerService } from './sync-data-handler.service';
+import { SyncDataHandlerService } from './sync-data-handler.service';
 import {
   createMockDbService,
   createMockDeckStateService,
@@ -35,7 +35,7 @@ import { FlashCardMapper } from '../../features/cards/models';
 import { DeckMapper } from '../../features/decks/models';
 import { CardProgressMapper } from '../../features/card-progress/models';
 import { ApplySyncs } from '../models';
-import { PullCardsRequest } from '../../features/cards/api';
+import { EntityRef } from '../types';
 
 describe('SyncDataHandler', () => {
   let service: SyncDataHandlerService;
@@ -118,19 +118,17 @@ describe('SyncDataHandler', () => {
         sequence: 42,
       };
 
-      localState.refresh.mockReturnValue(of(undefined));
-
       await firstValueFrom(service.fullSync(response));
 
       expect(db.transaction).toHaveBeenCalledWith(
-        ['cards', 'blocks', 'deck', 'deckCards', 'deckChildren', 'progress', 'settings'],
+        ['cards', 'blocks', 'decks', 'deckCards', 'deckChildren', 'progress', 'settings'],
         expect.any(Function),
       );
 
       expect(tx.clear).toHaveBeenCalledTimes(6);
       expect(tx.clear).toHaveBeenCalledWith('cards');
       expect(tx.clear).toHaveBeenCalledWith('blocks');
-      expect(tx.clear).toHaveBeenCalledWith('deck');
+      expect(tx.clear).toHaveBeenCalledWith('decks');
       expect(tx.clear).toHaveBeenCalledWith('deckCards');
       expect(tx.clear).toHaveBeenCalledWith('deckChildren');
       expect(tx.clear).toHaveBeenCalledWith('progress');
@@ -139,7 +137,7 @@ describe('SyncDataHandler', () => {
 
       expect(tx.bulkAdd).toHaveBeenCalledWith('blocks', [block]);
 
-      expect(tx.bulkAdd).toHaveBeenCalledWith('deck', [DeckMapper.fromDto(deckDto)]);
+      expect(tx.bulkAdd).toHaveBeenCalledWith('decks', [DeckMapper.fromDto(deckDto)]);
 
       expect(tx.bulkAdd).toHaveBeenCalledWith('deckCards', [deckCard]);
       expect(tx.bulkAdd).toHaveBeenCalledWith('deckChildren', [deckChild]);
@@ -152,8 +150,6 @@ describe('SyncDataHandler', () => {
         key: 'sequence',
         value: 42,
       });
-
-      expect(localState.refresh).toHaveBeenCalledOnce();
     });
   });
 
@@ -195,10 +191,7 @@ describe('SyncDataHandler', () => {
         service.pullChanges([cardChange, deckChange, progressChange, deleteChange]),
       );
 
-      expect(service.fetchCards).toHaveBeenCalledWith({
-        ids: ['card-1'],
-        deckIds: [],
-      });
+      expect(service.fetchCards).toHaveBeenCalledWith(['card-1']);
 
       expect(service.fetchDecks).toHaveBeenCalledWith(['deck-1']);
       expect(service.fetchProgress).toHaveBeenCalledWith(['progress-1']);
@@ -288,7 +281,7 @@ describe('SyncDataHandler', () => {
 
       expect(tx.bulkPut).toHaveBeenCalledWith('blocks', cardSync.blocks);
 
-      expect(tx.bulkPut).toHaveBeenCalledWith('deck', [DeckMapper.fromDto(deckSync.deck)]);
+      expect(tx.bulkPut).toHaveBeenCalledWith('decks', [DeckMapper.fromDto(deckSync.deck)]);
 
       expect(tx.bulkPut).toHaveBeenCalledWith('deckCards', [
         ...cardSync.deckCards,
@@ -386,7 +379,7 @@ describe('SyncDataHandler', () => {
 
       expect(localState.getDeckChildren).toHaveBeenCalledWith('deck-1');
 
-      expect(tx.delete).toHaveBeenCalledWith('deck', 'deck-1');
+      expect(tx.delete).toHaveBeenCalledWith('decks', 'deck-1');
 
       expect(tx.bulkDelete).toHaveBeenCalledWith('deckCards', [
         ['deck-1', 'card-1'],
@@ -445,16 +438,13 @@ describe('SyncDataHandler', () => {
 
       const result = await firstValueFrom(service.fetchDecks(['deck-1']));
 
-      expect(http.post).toHaveBeenCalledWith('deck/pull', {ids: ['deck-1']});
+      expect(http.post).toHaveBeenCalledWith('deck/pull', { ids: ['deck-1'] });
 
       expect(result).toEqual(response);
     });
 
     it('fetchCards posts to card/pull', async () => {
-      const request: PullCardsRequest = {
-        ids: ['card-1'],
-        deckIds: ['deck-1'],
-      };
+      const request = ['card-1'];
 
       const response = [createCardSync()];
 
@@ -462,7 +452,7 @@ describe('SyncDataHandler', () => {
 
       const result = await firstValueFrom(service.fetchCards(request));
 
-      expect(http.post).toHaveBeenCalledWith('card/pull', request);
+      expect(http.post).toHaveBeenCalledWith('card/pull', { ids: request });
 
       expect(result).toEqual(response);
     });
@@ -474,7 +464,7 @@ describe('SyncDataHandler', () => {
 
       const result = await firstValueFrom(service.fetchProgress(['progress-1']));
 
-      expect(http.post).toHaveBeenCalledWith('progress/pull', ['progress-1']);
+      expect(http.post).toHaveBeenCalledWith('progress/pull', { ids: ['progress-1'] });
 
       expect(result).toEqual(response);
     });
@@ -545,18 +535,14 @@ describe('SyncDataHandler', () => {
       deckState.replaceDeckCardsTx.mockResolvedValue(undefined);
       deckState.replaceDeckChildrenTx.mockResolvedValue(undefined);
 
-      localState.refreshDecks.mockReturnValue(of(undefined));
-      localState.refreshDeckCards.mockReturnValue(of(undefined));
-      localState.refreshDeckChildren.mockReturnValue(of(undefined));
-
       await firstValueFrom(service.refreshDecksFromSync(sync1, sync2));
 
       expect(db.transaction).toHaveBeenCalledWith(
-        ['deck', 'deckChildren', 'deckCards', 'settings'],
+        ['decks', 'deckChildren', 'deckCards', 'settings'],
         expect.any(Function),
       );
 
-      expect(tx.bulkPut).toHaveBeenCalledWith('deck', [
+      expect(tx.bulkPut).toHaveBeenCalledWith('decks', [
         DeckMapper.fromDto(sync1.deck),
         DeckMapper.fromDto(sync2.deck),
       ]);
@@ -581,10 +567,6 @@ describe('SyncDataHandler', () => {
         key: 'sequence',
         value: 15,
       });
-
-      expect(localState.refreshDecks).toHaveBeenCalledOnce();
-      expect(localState.refreshDeckCards).toHaveBeenCalledOnce();
-      expect(localState.refreshDeckChildren).toHaveBeenCalledOnce();
     });
 
     it('does not update sequence when no sync contains one', async () => {
@@ -594,10 +576,6 @@ describe('SyncDataHandler', () => {
 
       deckState.replaceDeckCardsTx.mockResolvedValue(undefined);
       deckState.replaceDeckChildrenTx.mockResolvedValue(undefined);
-
-      localState.refreshDecks.mockReturnValue(of(undefined));
-      localState.refreshDeckCards.mockReturnValue(of(undefined));
-      localState.refreshDeckChildren.mockReturnValue(of(undefined));
 
       await firstValueFrom(service.refreshDecksFromSync(sync));
 
@@ -618,9 +596,6 @@ describe('SyncDataHandler', () => {
       });
 
       deckState.replaceDeckCardsTx.mockResolvedValue(undefined);
-
-      localState.refreshCards.mockReturnValue(of(undefined));
-      localState.refreshDeckCards.mockReturnValue(of(undefined));
 
       await firstValueFrom(service.refreshCardsFromSync(sync1, sync2));
 
@@ -652,9 +627,6 @@ describe('SyncDataHandler', () => {
         key: 'sequence',
         value: 12,
       });
-
-      expect(localState.refreshCards).toHaveBeenCalledOnce();
-      expect(localState.refreshDeckCards).toHaveBeenCalledOnce();
     });
 
     it('does not update sequence when no sync contains one', async () => {
@@ -663,8 +635,6 @@ describe('SyncDataHandler', () => {
       });
 
       deckState.replaceDeckCardsTx.mockResolvedValue(undefined);
-      localState.refreshCards.mockReturnValue(of(undefined));
-      localState.refreshDeckCards.mockReturnValue(of(undefined));
 
       await firstValueFrom(service.refreshCardsFromSync(sync));
 
@@ -692,8 +662,6 @@ describe('SyncDataHandler', () => {
         sequence: 25,
       });
 
-      localState.refreshProgress.mockReturnValue(of(undefined));
-
       await firstValueFrom(service.refreshProgressFromSync(sync1, sync2));
 
       expect(db.transaction).toHaveBeenCalledWith(['progress', 'settings'], expect.any(Function));
@@ -707,16 +675,12 @@ describe('SyncDataHandler', () => {
         key: 'sequence',
         value: 25,
       });
-
-      expect(localState.refreshProgress).toHaveBeenCalledOnce();
     });
 
     it('does not update sequence when no sync contains one', async () => {
       const sync = createCardProgressSync({
         sequence: undefined,
       });
-
-      localState.refreshProgress.mockReturnValue(of(undefined));
 
       await firstValueFrom(service.refreshProgressFromSync(sync));
 
@@ -796,7 +760,7 @@ describe('SyncDataHandler', () => {
       await firstValueFrom(service.handleConflict(request));
 
       expect(db.transaction).toHaveBeenCalledWith(
-        ['cards', 'blocks', 'deck', 'deckCards', 'deckChildren', 'progress'],
+        ['cards', 'blocks', 'decks', 'deckCards', 'deckChildren', 'progress'],
         expect.any(Function),
       );
 

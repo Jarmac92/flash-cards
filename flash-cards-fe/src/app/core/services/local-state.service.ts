@@ -1,5 +1,5 @@
-import { Injectable } from '@angular/core';
-import { BehaviorSubject, forkJoin, map, Observable, tap } from 'rxjs';
+import { inject, Injectable } from '@angular/core';
+import { BehaviorSubject, defer, forkJoin, map, Observable, shareReplay, take, tap } from 'rxjs';
 import { CardBlock, FlashCard } from '../../features/cards/models';
 import { Deck } from '../../features/decks/models';
 import { DeckCard } from '../../features/deck-cards/models';
@@ -11,19 +11,46 @@ import { DbService } from './db.service';
   providedIn: 'root',
 })
 export class LocalStateService {
-  private readonly cards = new BehaviorSubject<FlashCard[]>([]);
-  private readonly blocks = new BehaviorSubject<CardBlock[]>([]);
-  private readonly decks = new BehaviorSubject<Deck[]>([]);
-  private readonly deckCards = new BehaviorSubject<DeckCard[]>([]);
-  private readonly deckChildren = new BehaviorSubject<DeckChild[]>([]);
-  private readonly progress = new BehaviorSubject<CardProgress[]>([]);
+  private readonly db = inject(DbService);
 
-  public readonly cards$ = this.cards.asObservable();
-  public readonly blocks$ = this.blocks.asObservable();
-  public readonly decks$ = this.decks.asObservable();
-  public readonly deckCards$ = this.deckCards.asObservable();
-  public readonly deckChildren$ = this.deckChildren.asObservable();
-  public readonly progress$ = this.progress.asObservable();
+  readonly cardStates$ = defer(() =>
+    this.db.watchAllCombined<FlashCard, CardBlock, 'cards', 'blocks'>('cards', 'blocks'),
+  ).pipe(
+    shareReplay({
+      bufferSize: 1,
+      refCount: true,
+    }),
+  );
+
+  readonly decks$ = defer(() => this.db.watchAll<Deck, 'decks'>('decks')).pipe(
+    shareReplay({
+      bufferSize: 1,
+      refCount: true,
+    }),
+  );
+
+  readonly deckCards$ = defer(() => this.db.watchAll<DeckCard, 'deckCards'>('deckCards')).pipe(
+    shareReplay({
+      bufferSize: 1,
+      refCount: true,
+    }),
+  );
+
+  readonly deckChildren$ = defer(() =>
+    this.db.watchAll<DeckChild, 'deckChildren'>('deckChildren'),
+  ).pipe(
+    shareReplay({
+      bufferSize: 1,
+      refCount: true,
+    }),
+  );
+
+  readonly progress$ = defer(() => this.db.watchAll<CardProgress, 'progress'>('progress')).pipe(
+    shareReplay({
+      bufferSize: 1,
+      refCount: true,
+    }),
+  );
 
   private cardMap = new Map<string, FlashCard>();
   private blockMap = new Map<string, CardBlock[]>();
@@ -32,74 +59,39 @@ export class LocalStateService {
   private deckCardByCardMap = new Map<string, DeckCard[]>();
   private deckCardByDeckMap = new Map<string, DeckCard[]>();
   private deckChildrenByParentMap = new Map<string, DeckChild[]>();
+  private deckChildrenByChildMap = new Map<string, DeckChild[]>();
 
-  constructor(private db: DbService) {}
+  initialize(): Observable<void> {
+    this.cardStates$.subscribe(([cards, blocks]) => {
+      this.cardMap = new Map(cards.map((c) => [c.id, c]));
+      this.blockMap = this.createBlockMap(blocks);
+    });
 
-  refresh(): Observable<void> {
+    this.decks$.subscribe((decks) => {
+      this.deckMap = new Map(decks.map((c) => [c.id, c]));
+    });
+
+    this.deckCards$.subscribe((deckCards) => {
+      this.deckCardByCardMap = this.createDeckCardByCardMap(deckCards);
+      this.deckCardByDeckMap = this.createDeckCardByDeckMap(deckCards);
+    });
+
+    this.deckChildren$.subscribe((deckChildren) => {
+      this.deckChildrenByParentMap = this.createDeckChildrenByParentMap(deckChildren);
+      this.deckChildrenByChildMap = this.createDeckChildrenByChildMap(deckChildren);
+    });
+
+    this.progress$.subscribe((progress) => {
+      this.progressByStudyDeckMap = this.createDeckMap(progress);
+    });
+
     return forkJoin([
-      this.refreshCards(),
-      this.refreshDecks(),
-      this.refreshProgress(),
-      this.refreshDeckCards(),
-      this.refreshDeckChildren(),
+      this.cardStates$.pipe(take(1)),
+      this.decks$.pipe(take(1)),
+      this.progress$.pipe(take(1)),
+      this.deckCards$.pipe(take(1)),
+      this.deckChildren$.pipe(take(1)),
     ]).pipe(map(() => void 0));
-  }
-
-  refreshCards(): Observable<void> {
-    return forkJoin({
-      cards: this.db.getAll('cards'),
-      blocks: this.db.getAll('blocks'),
-    }).pipe(
-      tap(({ cards, blocks }) => {
-        this.cardMap = new Map(cards.map((c) => [c.id, c]));
-        this.blockMap = this.createBlockMap(blocks);
-
-        this.cards.next(cards);
-        this.blocks.next(blocks);
-      }),
-      map(() => void 0),
-    );
-  }
-
-  refreshDecks(): Observable<void> {
-    return this.db.getAll('deck').pipe(
-      tap((decks) => {
-        this.deckMap = new Map(decks.map((c) => [c.id, c]));
-        this.decks.next(decks);
-      }),
-      map(() => void 0),
-    );
-  }
-
-  refreshProgress(): Observable<void> {
-    return this.db.getAll('progress').pipe(
-      tap((progress) => {
-        this.progressByStudyDeckMap = this.createDeckMap(progress);
-        this.progress.next(progress);
-      }),
-      map(() => void 0),
-    );
-  }
-
-  refreshDeckCards(): Observable<void> {
-    return this.db.getAll('deckCards').pipe(
-      tap((deckCards) => {
-        this.deckCardByCardMap = this.createDeckCardByCardMap(deckCards);
-        this.deckCardByDeckMap = this.createDeckCardByDeckMap(deckCards);
-        this.deckCards.next(deckCards);
-      }),
-      map(() => void 0),
-    );
-  }
-
-  refreshDeckChildren(): Observable<void> {
-    return this.db.getAll('deckChildren').pipe(
-      tap((deckChildren) => {
-        this.deckChildrenByParentMap = this.createDeckChildrenByParentMap(deckChildren);
-        this.deckChildren.next(deckChildren);
-      }),
-      map(() => void 0),
-    );
   }
 
   private createBlockMap(blocks: CardBlock[]): Map<string, CardBlock[]> {
@@ -152,6 +144,17 @@ export class LocalStateService {
     for (let deckChild of deckChildren) {
       deckChildrenMap.get(deckChild.parentDeckId)?.push(deckChild) ??
         deckChildrenMap.set(deckChild.parentDeckId, [deckChild]);
+    }
+
+    return deckChildrenMap;
+  }
+
+  private createDeckChildrenByChildMap(deckChildren: DeckChild[]): Map<string, DeckChild[]> {
+    const deckChildrenMap = new Map<string, DeckChild[]>();
+
+    for (let deckChild of deckChildren) {
+      deckChildrenMap.get(deckChild.childDeckId)?.push(deckChild) ??
+        deckChildrenMap.set(deckChild.childDeckId, [deckChild]);
     }
 
     return deckChildrenMap;
@@ -215,13 +218,10 @@ export class LocalStateService {
   }
 
   getDeckChildren(deckId: string): DeckChild[] {
-    return this.deckChildren.value.filter(
-      (dc) => dc.parentDeckId === deckId || dc.childDeckId === deckId,
-    );
-  }
+    const asParent = this.deckChildrenByParentMap.get(deckId) ?? [];
+    const asChild = this.deckChildrenByChildMap.get(deckId) ?? [];
 
-  setCurrentSequence(sequence: number): Observable<void> {
-    return this.db.put('settings', { key: 'sequence', value: sequence });
+    return [...asParent, ...asChild];
   }
 
   getCurrentSequence(): Observable<number> {

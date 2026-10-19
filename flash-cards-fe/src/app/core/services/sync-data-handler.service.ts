@@ -1,6 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { DbService, DbTransaction } from './db.service';
-import { catchError, forkJoin, map, Observable, of, switchMap, tap, throwError } from 'rxjs';
+import { forkJoin, map, Observable, of, switchMap } from 'rxjs';
 import {
   ApplySyncs,
   ConflictDisplay,
@@ -14,20 +14,16 @@ import { DeckSync } from '../../features/decks/api';
 import { HttpService } from './http.service';
 import { DeckMapper } from '../../features/decks/models';
 import { DeckStateService } from './deck-state.service';
-import { CardRequest, CardSync, PullCardsRequest } from '../../features/cards/api';
+import { CardRequest, CardSync } from '../../features/cards/api';
 import { CardBlock, FlashCardMapper } from '../../features/cards/models';
 import { CardProgressDto, CardProgressMapper } from '../../features/card-progress/models';
-import { SyncData } from './sync.service';
 import { CardProgressSync, ReviewProgressRequest } from '../../features/card-progress/api';
 import { FullSync } from '../models/responses/full-sync.model';
 import { DeckRequest } from '../../features/decks/api/deck-request.model';
 import { DeckChild } from '../../features/deck-children/models';
 import { DeckCard } from '../../features/deck-cards/models';
-
-export type EntityRef = {
-  id: string;
-  entityType: 'CardProgress' | 'Deck' | 'FlashCard';
-};
+import { EntityRef } from '../types';
+import { SyncData } from '../types/sync-data.types';
 
 @Injectable({
   providedIn: 'root',
@@ -41,11 +37,11 @@ export class SyncDataHandlerService {
   fullSync(response: FullSync): Observable<void> {
     return this.db
       .transaction(
-        ['cards', 'blocks', 'deck', 'deckCards', 'deckChildren', 'progress', 'settings'],
+        ['cards', 'blocks', 'decks', 'deckCards', 'deckChildren', 'progress', 'settings'],
         async (tx) => {
           await tx.clear('cards');
           await tx.clear('blocks');
-          await tx.clear('deck');
+          await tx.clear('decks');
           await tx.clear('deckCards');
           await tx.clear('deckChildren');
           await tx.clear('progress');
@@ -56,7 +52,7 @@ export class SyncDataHandlerService {
           );
           await tx.bulkAdd('blocks', response.blocks);
           await tx.bulkAdd(
-            'deck',
+            'decks',
             response.decks.map((deck) => DeckMapper.fromDto(deck)),
           );
           await tx.bulkAdd('deckCards', response.deckCards);
@@ -72,10 +68,6 @@ export class SyncDataHandlerService {
           });
         },
       )
-      .pipe(
-        switchMap(() => this.localState.refresh()),
-        map(() => void 0),
-      );
   }
 
   pullChanges(changes: SyncChange[]): Observable<ApplySyncs> {
@@ -94,7 +86,7 @@ export class SyncDataHandlerService {
       .map((x) => x.entityId);
 
     return forkJoin({
-      cards: cardIds.length ? this.fetchCards({ ids: cardIds, deckIds: [] }) : of([]),
+      cards: cardIds.length ? this.fetchCards(cardIds) : of([]),
       decks: deckIds.length ? this.fetchDecks(deckIds) : of([]),
       progress: progressIds.length ? this.fetchProgress(progressIds) : of([]),
     }).pipe(
@@ -118,7 +110,7 @@ export class SyncDataHandlerService {
     const deckCards = [...deckCardsFromCards, ...deckCardsFromDecks];
 
     return this.db.transaction(
-      ['cards', 'blocks', 'deck', 'deckCards', 'deckChildren', 'progress', 'settings'],
+      ['cards', 'blocks', 'decks', 'deckCards', 'deckChildren', 'progress', 'settings'],
       async (tx) => {
         for (const change of changes.deletes) {
           const target = this.syncChangeToEntityRef(change);
@@ -130,7 +122,7 @@ export class SyncDataHandlerService {
 
         await tx.bulkPut('cards', cards);
         await tx.bulkPut('blocks', blocks);
-        await tx.bulkPut('deck', decks);
+        await tx.bulkPut('decks', decks);
         await tx.bulkPut('deckCards', deckCards);
         await tx.bulkPut('deckChildren', deckChildren);
         await tx.bulkPut('progress', progress);
@@ -172,7 +164,7 @@ export class SyncDataHandlerService {
           .getDeckChildren(target.id)
           .map((dc) => [dc.parentDeckId, dc.childDeckId] as [string, string]);
 
-        await tx.delete('deck', target.id);
+        await tx.delete('decks', target.id);
         await tx.bulkDelete('deckCards', deckCardIds);
         await tx.bulkDelete('deckChildren', deckChildIds);
         break;
@@ -197,12 +189,12 @@ export class SyncDataHandlerService {
     return this.http.post<DeckSync[]>('deck/pull', { ids: request });
   }
 
-  fetchCards(request: PullCardsRequest): Observable<CardSync[]> {
-    return this.http.post<CardSync[]>('card/pull', request);
+  fetchCards(request: string[]): Observable<CardSync[]> {
+    return this.http.post<CardSync[]>('card/pull', { ids: request });
   }
 
   fetchProgress(request: string[]): Observable<CardProgressDto[]> {
-    return this.http.post<CardProgressDto[]>('progress/pull', request);
+    return this.http.post<CardProgressDto[]>('progress/pull', { ids: request });
   }
 
   handleRefresh(sync: SyncData | SyncData[]): Observable<void> {
@@ -233,8 +225,8 @@ export class SyncDataHandlerService {
     const decks = deckSyncs.map((x) => DeckMapper.fromDto(x.deck));
 
     return this.db
-      .transaction(['deck', 'deckChildren', 'deckCards', 'settings'], async (tx) => {
-        await tx.bulkPut('deck', decks);
+      .transaction(['decks', 'deckChildren', 'deckCards', 'settings'], async (tx) => {
+        await tx.bulkPut('decks', decks);
 
         for (const deckSync of deckSyncs) {
           await this.deckState.replaceDeckCardsTx(tx, deckSync.deck.id, deckSync.deckCards);
@@ -248,16 +240,6 @@ export class SyncDataHandlerService {
           });
         }
       })
-      .pipe(
-        switchMap(() =>
-          forkJoin([
-            this.localState.refreshDecks(),
-            this.localState.refreshDeckCards(),
-            this.localState.refreshDeckChildren(),
-          ]),
-        ),
-        map(() => void 0),
-      );
   }
 
   refreshCardsFromSync(...cardSyncs: CardSync[]): Observable<void> {
@@ -271,7 +253,7 @@ export class SyncDataHandlerService {
       .transaction(['cards', 'blocks', 'deckCards', 'settings'], async (tx) => {
         await tx.bulkPut('cards', cards);
         await tx.bulkPut('blocks', blocks);
-        
+
         for (const cardSync of cardSyncs) {
           await this.deckState.replaceCardDeckCardsTx(tx, cardSync.card.id, cardSync.deckCards);
         }
@@ -283,12 +265,6 @@ export class SyncDataHandlerService {
           });
         }
       })
-      .pipe(
-        switchMap(() =>
-          forkJoin([this.localState.refreshCards(), this.localState.refreshDeckCards()]),
-        ),
-        map(() => void 0),
-      );
   }
 
   refreshProgressFromSync(...progressSyncs: CardProgressSync[]): Observable<void> {
@@ -309,10 +285,6 @@ export class SyncDataHandlerService {
           });
         }
       })
-      .pipe(
-        switchMap(() => this.localState.refreshProgress()),
-        map(() => void 0),
-      );
   }
 
   private getLatestSequence(syncs: { sequence?: number }[]): number | undefined {
@@ -331,7 +303,7 @@ export class SyncDataHandlerService {
     const target = this.conflictToEntityRef(request);
 
     return this.db.transaction(
-      ['cards', 'blocks', 'deck', 'deckCards', 'deckChildren', 'progress'],
+      ['cards', 'blocks', 'decks', 'deckCards', 'deckChildren', 'progress'],
       async (tx) => {
         await this.handleDelete(tx, target);
       },

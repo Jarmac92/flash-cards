@@ -2,6 +2,7 @@ using FlashCards.Application.Cards.Commands.RestoreCard;
 using FlashCards.Application.Cards.Validators;
 using FlashCards.Domain.Entities;
 using FlashCards.Domain.Enums;
+using FlashCards.Testing.TestData;
 using FluentValidation.TestHelper;
 
 namespace FlashCards.Application.Tests.Sync.Validators;
@@ -17,41 +18,15 @@ public class RestoreCardCommandValidatorTests
 
     private static RestoreCardCommand ValidRestoreCardCommand(FlashCard? card = null, CardBlock[]? blocks = null, DeckCard[]? deckCards = null)
     {
-        card ??= new FlashCard
-        {
-            Id = Guid.NewGuid(),
-            Name = "Card 1",
-            CreatedAt = DateTimeOffset.UtcNow,
-            UpdatedAt = DateTimeOffset.UtcNow
-        };
+        card ??= CardFactory.ValidCard();
         blocks ??=
         [
-            new CardBlock
-            {
-                Id = Guid.NewGuid(),
-                CardId = card.Id,
-                Side = CardSide.Front,
-                Type = CardBlockType.Text,
-                TextValue = "Example Question"
-            },
-            new CardBlock
-            {
-                Id = Guid.NewGuid(),
-                CardId = card.Id,
-                Side = CardSide.Back,
-                Type = CardBlockType.Text,
-                TextValue = "Example Answer"
-            }
+            BlockFactory.ValidBlock(cardId: card.Id),
+            BlockFactory.ValidBlock(cardId: card.Id, side: CardSide.Back)
         ];
         deckCards ??=
         [
-            new DeckCard
-            {
-                CardId = card.Id,
-                DeckId = Guid.NewGuid(),
-                Difficulty = CardDifficulty.Easy,
-                Position = 0
-            }
+            DeckCardFactory.ValidDeckCard(cardId: card.Id)
         ];
 
         return new RestoreCardCommand(card, blocks, deckCards);
@@ -62,14 +37,7 @@ public class RestoreCardCommandValidatorTests
     {
         CardBlock[] blocks =
         [
-            new CardBlock
-            {
-                Id = Guid.NewGuid(),
-                CardId = Guid.NewGuid(),
-                Side = CardSide.Front,
-                Type = CardBlockType.Text,
-                TextValue = "Example Question"
-            }
+            BlockFactory.ValidBlock()
         ];
 
         var model = ValidRestoreCardCommand(null, blocks);
@@ -84,22 +52,8 @@ public class RestoreCardCommandValidatorTests
     {
         CardBlock[] blocks =
         [
-            new CardBlock
-            {
-                Id = Guid.NewGuid(),
-                CardId = Guid.NewGuid(),
-                Side = CardSide.Front,
-                Type = CardBlockType.Text,
-                TextValue = "Example Question"
-            },
-            new CardBlock
-            {
-                Id = Guid.NewGuid(),
-                CardId = Guid.NewGuid(),
-                Side = CardSide.Front,
-                Type = CardBlockType.Text,
-                TextValue = "Example Question"
-            }
+            BlockFactory.ValidBlock(),
+            BlockFactory.ValidBlock()
         ];
 
         var model = ValidRestoreCardCommand(null, blocks);
@@ -112,13 +66,7 @@ public class RestoreCardCommandValidatorTests
     [Fact]
     public void Rejects_Invalid_Card()
     {
-        var card = new FlashCard
-        {
-            Id = Guid.Empty,
-            Name = "Card 1",
-            CreatedAt = DateTimeOffset.UtcNow,
-            UpdatedAt = DateTimeOffset.UtcNow
-        };
+        var card = CardFactory.ValidCard(id: Guid.Empty);
 
         var model = ValidRestoreCardCommand(card);
 
@@ -183,20 +131,8 @@ public class RestoreCardCommandValidatorTests
 
         DeckCard[] deckCards =
         [
-            new DeckCard
-            {
-                CardId = cardId,
-                DeckId = deckId,
-                Difficulty = CardDifficulty.Easy,
-                Position = 0
-            },
-            new DeckCard
-            {
-                CardId = cardId,
-                DeckId = deckId,
-                Difficulty = CardDifficulty.Easy,
-                Position = 0
-            },
+            DeckCardFactory.ValidDeckCard(cardId: cardId, deckId: deckId),
+            DeckCardFactory.ValidDeckCard(cardId: cardId, deckId: deckId)
         ];
 
         var model = ValidRestoreCardCommand(null, null, deckCards);

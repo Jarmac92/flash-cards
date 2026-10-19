@@ -166,11 +166,6 @@ public class DeckCardRepository : IDeckCardRepository
         return true;
     }
 
-    public async Task<DeckCard?> GetDeckCardAsync(Guid deckId, Guid cardId, CancellationToken ct)
-    {
-        return await _db.DeckCards.Where(dc => dc.CardId == cardId && dc.DeckId == deckId).FirstOrDefaultAsync(ct);
-    }
-
     public async Task<IReadOnlyList<DeckCard>> GetDeckCardsAsync(Guid[] deckIds, Guid[] cardIds, CancellationToken ct)
     {
         return await _db.DeckCards

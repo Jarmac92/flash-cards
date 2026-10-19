@@ -1,5 +1,5 @@
-using FlashCards.Domain.Entities;
 using FlashCards.Infrastructure.Tests.Helpers;
+using FlashCards.Testing.TestData;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 
@@ -25,14 +25,7 @@ public class AppDbContextTests
 
         var now = DateTimeOffset.UtcNow;
 
-        var card = new FlashCard
-        {
-            Id = Guid.NewGuid(),
-            Name = "card1",
-            CreatedAt = now,
-            UpdatedAt = now,
-            DeletedAt = null
-        };
+        var card = CardFactory.ValidCard();
 
         await using (var db = await factory.CreateContextAsync())
         {
@@ -59,14 +52,7 @@ public class AppDbContextTests
 
         var now = DateTimeOffset.UtcNow;
 
-        var card = new FlashCard
-        {
-            Id = Guid.NewGuid(),
-            Name = "card1",
-            CreatedAt = now,
-            UpdatedAt = now,
-            DeletedAt = null
-        };
+        var card = CardFactory.ValidCard();
 
         await using (var db = await factory.CreateContextAsync())
         {
@@ -104,14 +90,7 @@ public class AppDbContextTests
 
         var now = DateTimeOffset.UtcNow;
 
-        var card = new FlashCard
-        {
-            Id = Guid.NewGuid(),
-            Name = "card1",
-            CreatedAt = now,
-            UpdatedAt = now,
-            DeletedAt = null
-        };
+        var card = CardFactory.ValidCard();
 
         await using (var db = await factory.CreateContextAsync())
         {
@@ -144,29 +123,10 @@ public class AppDbContextTests
 
         var now = DateTimeOffset.UtcNow;
 
-        var progress = new CardProgress
-        {
-            CardId = Guid.NewGuid(),
-            DeckId = Guid.NewGuid(),
-            DeckListId = Guid.NewGuid(),
-            LastReviewed = null,
-            NextReview = DateTimeOffset.UtcNow,
-            Interval = 5,
-            IntervalUnit = Domain.Enums.IntervalUnit.Minutes,
-            ReviewCount = 0
-        };
+        var progress = ProgressFactory.ValidProgress();
 
-        var duplicateProgress = new CardProgress
-        {
-            CardId = progress.CardId,
-            DeckId = progress.DeckId,
-            DeckListId = progress.DeckListId,
-            LastReviewed = null,
-            NextReview = DateTimeOffset.UtcNow,
-            Interval = 5,
-            IntervalUnit = Domain.Enums.IntervalUnit.Minutes,
-            ReviewCount = 0
-        };
+        var duplicateProgress = ProgressFactory
+            .ValidProgress(cardId: progress.CardId, deckId: progress.DeckId, deckListId: progress.DeckListId);
 
         await using (var db = await factory.CreateContextAsync())
         {

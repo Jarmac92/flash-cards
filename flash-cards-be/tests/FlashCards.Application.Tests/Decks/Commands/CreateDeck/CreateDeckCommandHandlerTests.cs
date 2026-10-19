@@ -2,6 +2,7 @@ using FlashCards.Application.Decks.Commands.CreateDeck;
 using FlashCards.Application.Interfaces;
 using FlashCards.Domain.Entities;
 using FlashCards.Domain.Enums;
+using FlashCards.Testing.TestData;
 using Moq;
 
 namespace FlashCards.Application.Tests.Decks.Commands.CreateDeck;
@@ -26,19 +27,8 @@ public class CreateDeckCommandHandlerTests
     {
         var deckId = Guid.NewGuid();
 
-        var deck = new Deck
-        {
-            Id = deckId,
-            Name = "Example Deck"
-        };
-
-        var deckCard = new DeckCard
-        {
-            DeckId = deck.Id,
-            CardId = Guid.NewGuid(),
-            Position = 1,
-            Difficulty = CardDifficulty.Easy
-        };
+        var deck = DeckFactory.ValidDeck(id: deckId);
+        var deckCard = DeckCardFactory.ValidDeckCard(deckId: deckId);
 
         DeckCard[] deckCards = [deckCard];
 

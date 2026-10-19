@@ -1,8 +1,7 @@
 using FlashCards.Application.Progress.Commands.ReviewProgress;
 using FlashCards.Application.Progress.Validators;
-using FlashCards.Application.Tests.TestData;
 using FlashCards.Domain.Entities;
-using FlashCards.Domain.Enums;
+using FlashCards.Testing.TestData;
 using FluentValidation.TestHelper;
 
 namespace FlashCards.Application.Tests.Progress.Validators;

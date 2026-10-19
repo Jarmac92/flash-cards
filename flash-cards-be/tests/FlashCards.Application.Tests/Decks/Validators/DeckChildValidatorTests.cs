@@ -1,5 +1,5 @@
 using FlashCards.Application.Decks.Validators;
-using FlashCards.Domain.Entities;
+using FlashCards.Testing.TestData;
 using FluentValidation.TestHelper;
 
 namespace FlashCards.Application.Tests.Decks.Validators;
@@ -13,17 +13,10 @@ public class DeckChildValidatorTests
         _validator = new DeckChildValidator();
     }
 
-    private static DeckChild ValidDeckChild() => new()
-    {
-        ParentDeckId = Guid.NewGuid(),
-        ChildDeckId = Guid.NewGuid(),
-    };
-
     [Fact]
     public void Rejects_Empty_Id()
     {
-        var model = ValidDeckChild();
-        model.ParentDeckId = Guid.Empty;
+        var model = DeckChildFactory.ValidDeckChild(parentDeckId: Guid.Empty);
 
         var result = _validator.TestValidate(model);
 
@@ -33,8 +26,7 @@ public class DeckChildValidatorTests
     [Fact]
     public void Rejects_Empty_Child_Id()
     {
-        var model = ValidDeckChild();
-        model.ChildDeckId = Guid.Empty;
+        var model = DeckChildFactory.ValidDeckChild(childDeckId: Guid.Empty);
 
         var result = _validator.TestValidate(model);
 
@@ -44,7 +36,7 @@ public class DeckChildValidatorTests
     [Fact]
     public void Allows_Valid_DeckChild()
     {
-        var model = ValidDeckChild();
+        var model = DeckChildFactory.ValidDeckChild();
 
         var result = _validator.TestValidate(model);
 

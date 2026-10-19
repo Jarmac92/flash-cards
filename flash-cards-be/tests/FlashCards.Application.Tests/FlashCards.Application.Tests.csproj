@@ -21,6 +21,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\FlashCards.Application\FlashCards.Application.csproj" />
+    <ProjectReference Include="..\FlashCards.Testing\FlashCards.Testing.csproj" />
   </ItemGroup>
 
 </Project>

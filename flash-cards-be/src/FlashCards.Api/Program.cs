@@ -1,9 +1,7 @@
 using System.Text.Json.Serialization;
 using FlashCards.Api.Cards.DTOs;
 using FlashCards.Api.Middleware;
-using FlashCards.Application.Cards.DTOs;
 using FlashCards.Application.Cards.Validators;
-using FlashCards.Domain.Entities;
 using FlashCards.Infrastructure;
 using FlashCards.Infrastructure.Persistence;
 using FluentValidation;

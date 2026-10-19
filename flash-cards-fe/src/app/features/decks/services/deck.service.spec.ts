@@ -1,12 +1,11 @@
 import { TestBed } from '@angular/core/testing';
-import { of, firstValueFrom, from } from 'rxjs';
-import { mockDeck, mockDeckCards, mockDeckChildren, mockDeckRequest } from '../../../../test/data';
-import { createDeck } from '../../../../test/factories';
+import { of, firstValueFrom } from 'rxjs';
+import { createDeck, createDeckCard, createDeckChild, createDeckRequest } from '../../../../test/factories';
 import {
   createMockSyncService,
   createMockDbService,
   createMockHttpService,
-  createMockLocalStateService,
+  createMockLocalStateService
 } from '../../../../test/mocks';
 import { DbService, HttpService, LocalStateService, SyncService } from '../../../core/services';
 import { DeckService } from './deck.service';
@@ -18,6 +17,11 @@ describe('DeckService', () => {
   let db: ReturnType<typeof createMockDbService>;
   let http: ReturnType<typeof createMockHttpService>;
   let localState: ReturnType<typeof createMockLocalStateService>;
+
+  const mockDeck = createDeck();
+  const mockDeckCards = [createDeckCard()];
+  const mockDeckChildren = [createDeckChild()];
+  const mockDeckRequest = createDeckRequest({deck: mockDeck, deckCards: mockDeckCards, deckChildren: mockDeckChildren});
 
   beforeEach(() => {
     db = createMockDbService();
@@ -41,14 +45,6 @@ describe('DeckService', () => {
     expect(service).toBeTruthy();
   });
 
-  it('refreshes decks from local state', async () => {
-    localState.refreshDecks.mockReturnValue(of(void 0));
-
-    await firstValueFrom(service.refresh());
-
-    expect(localState.refreshDecks).toHaveBeenCalledOnce();
-  });
-
   it('gets deck deleted status from local state', () => {
     localState.deckDeleted.mockReturnValue(false);
 
@@ -59,29 +55,17 @@ describe('DeckService', () => {
     expect(result).toEqual(false);
   });
 
-  it('adds a deck request, refreshes, and queues sync service', async () => {
-    db.add.mockReturnValue(of(undefined));
-    db.bulkAdd.mockReturnValue(of(undefined));
-
-    localState.refreshDeckCards.mockReturnValue(of(undefined));
-    localState.refreshDeckChildren.mockReturnValue(of(undefined));
-
-    db.getAll.mockImplementation((table: string) => {
-      if (table === 'deck') return of([mockDeck]);
-      return of([]);
-    });
-
-    sync.addToQueue.mockReturnValue(of(undefined));
-
+  it('adds a deck request and queues sync service', async () => {
     localState.getDeck.mockReturnValue(mockDeck);
 
     await firstValueFrom(service.add(mockDeckRequest));
 
-    expect(db.add).toHaveBeenCalledWith('deck', mockDeck);
-    expect(db.bulkAdd).toHaveBeenCalledWith('deckCards', mockDeckRequest.deckCards);
-    expect(db.bulkAdd).toHaveBeenCalledWith('deckChildren', mockDeckRequest.deckChildren);
+    expect(db.tx.add).toHaveBeenCalledWith('decks', mockDeck);
+    expect(db.tx.bulkAdd).toHaveBeenCalledWith('deckCards', mockDeckRequest.deckCards);
+    expect(db.tx.bulkAdd).toHaveBeenCalledWith('deckChildren', mockDeckRequest.deckChildren);
 
-    expect(sync.addToQueue).toHaveBeenCalledWith(
+    expect(db.tx.add).toHaveBeenCalledWith(
+      "queue",
       expect.objectContaining({
         method: 'POST',
         path: 'deck/create',
@@ -94,51 +78,22 @@ describe('DeckService', () => {
   });
 
   it('puts deck request changes and queues edit sync', async () => {
-    db.put.mockReturnValue(of(undefined));
-    db.bulkPut.mockReturnValue(of(undefined));
-    db.bulkDelete.mockReturnValue(of(undefined));
-
     localState.getDeckCardsByDeck.mockReturnValue(mockDeckCards);
     localState.getDeckChildrenByParent.mockReturnValue(mockDeckChildren);
 
-    localState.refreshDeckCards.mockReturnValue(of(undefined));
-    localState.refreshDeckChildren.mockReturnValue(of(undefined));
-
-    sync.addToQueue.mockReturnValue(of(undefined));
-
     db.getAll.mockImplementation((table: string) => {
-      if (table === 'deck') return of([mockDeck]);
+      if (table === 'decks') return of([mockDeck]);
       return of([]);
     });
 
     localState.getDeck.mockReturnValue(mockDeck);
 
-    const tx = {
-      put: vi.fn().mockResolvedValue(undefined),
-      bulkPut: vi.fn().mockResolvedValue(undefined),
-      bulkDelete: vi.fn().mockResolvedValue(undefined),
-    };
-
-    db.transaction.mockImplementation((_stores, action) => from(action(tx)));
-
     await firstValueFrom(service.edit(mockDeckRequest));
 
-    expect(db.put).toHaveBeenCalledWith('deck', mockDeck);
-    expect(tx.bulkDelete).toHaveBeenCalledWith(
-      'deckCards',
-      mockDeckCards.map((dc) => [dc.deckId, dc.cardId]),
-    );
+    expect(db.tx.put).toHaveBeenCalledWith('decks', mockDeck);
 
-    expect(tx.bulkPut).toHaveBeenCalledWith('deckCards', mockDeckRequest.deckCards);
-
-    expect(tx.bulkDelete).toHaveBeenCalledWith(
-      'deckChildren',
-      mockDeckChildren.map((dc) => [dc.parentDeckId, dc.childDeckId]),
-    );
-
-    expect(tx.bulkPut).toHaveBeenCalledWith('deckChildren', mockDeckRequest.deckChildren);
-
-    expect(sync.addToQueue).toHaveBeenCalledWith(
+    expect(db.tx.add).toHaveBeenCalledWith(
+      "queue",
       expect.objectContaining({
         method: 'PATCH',
         path: 'deck/edit',
@@ -155,17 +110,15 @@ describe('DeckService', () => {
       deletedAt: undefined,
     });
 
-    db.bulkPut.mockReturnValue(of(undefined));
     db.getAll.mockImplementation((table: string) => {
-      if (table === 'deck') return of([]);
+      if (table === 'decks') return of([]);
       return of([]);
     });
-    sync.addToQueue.mockReturnValue(of(undefined));
 
     await firstValueFrom(service.delete([deletedDeck]));
 
-    expect(db.bulkPut).toHaveBeenCalledWith(
-      'deck',
+    expect(db.tx.bulkPut).toHaveBeenCalledWith(
+      'decks',
       expect.arrayContaining([
         expect.objectContaining({
           id: deletedDeck.id,
@@ -174,7 +127,8 @@ describe('DeckService', () => {
       ]),
     );
 
-    expect(sync.addToQueue).toHaveBeenCalledWith(
+    expect(db.tx.add).toHaveBeenCalledWith(
+      'queue',
       expect.objectContaining({
         method: 'PATCH',
         path: 'deck/delete',

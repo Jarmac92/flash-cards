@@ -1,7 +1,7 @@
 export interface SyncChangeDto
 {
     sequence: number;
-    entityType: 'CardBlock' | 'CardProgress' | 'Deck' | 'DeckCard' | 'DeckChild' | 'FlashCard';
+    entityType: 'CardProgress' | 'Deck' | 'FlashCard';
     entityId: string;
     operation: 'Create' | 'Update' | 'Delete';
     changedAt: string;
@@ -10,7 +10,7 @@ export interface SyncChangeDto
 export interface SyncChange
 {
     sequence: number;
-    entityType: 'CardBlock' | 'CardProgress' | 'Deck' | 'DeckCard' | 'DeckChild' | 'FlashCard';
+    entityType: 'CardProgress' | 'Deck' | 'FlashCard';
     entityId: string;
     operation: 'Create' | 'Update' | 'Delete';
     changedAt: Date;

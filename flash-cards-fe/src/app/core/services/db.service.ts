@@ -28,13 +28,18 @@ export abstract class DbService {
   ): Observable<T>;
 
   abstract watchAll<T, K extends StoreName>(storeName: K): Observable<T[]>;
+  abstract watchAllCombined<T1, T2, K1 extends StoreName, K2 extends StoreName>(
+    storeName1: K1,
+    storeName2: K2,
+  ): Observable<[T1[], T2[]]>;
 }
 
 export interface DbTransaction {
   clear<K extends StoreName>(storeName: K): Promise<void>;
+  add<K extends StoreName>(storeName: K, item: DbTables[K]): Promise<void>;
   bulkAdd<K extends StoreName>(storeName: K, items: DbTables[K][]): Promise<void>;
-  bulkPut<K extends StoreName>(storeName: K, items: DbTables[K][]): Promise<void>;
   put<K extends StoreName>(storeName: K, item: DbTables[K]): Promise<void>;
+  bulkPut<K extends StoreName>(storeName: K, items: DbTables[K][]): Promise<void>;
   delete<K extends StoreName>(storeName: K, key: DbKey): Promise<void>;
   bulkDelete<K extends StoreName>(storeName: K, keys: DbKey[]): Promise<void>;
 }

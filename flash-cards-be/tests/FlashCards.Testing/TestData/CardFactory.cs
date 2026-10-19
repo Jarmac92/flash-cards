@@ -1,6 +1,6 @@
 using FlashCards.Domain.Entities;
 
-namespace FlashCards.Application.Tests.TestData;
+namespace FlashCards.Testing.TestData;
 
 public static class CardFactory
 {
@@ -9,13 +9,15 @@ public static class CardFactory
         string? name = null,
         DateTimeOffset? createdAt = null,
         DateTimeOffset? updatedAt = null,
-        DateTimeOffset? deletedAt = null
+        DateTimeOffset? deletedAt = null,
+        long? version = null 
     ) => new()
     {
         Id = id ?? Guid.NewGuid(),
         Name = name ?? "default name",
         CreatedAt = createdAt ?? DateTimeOffset.UtcNow,
         UpdatedAt = updatedAt ?? DateTimeOffset.UtcNow,
-        DeletedAt = deletedAt ?? DateTimeOffset.UtcNow
+        DeletedAt = deletedAt ?? null,
+        Version = version ?? 1
     };
 }

@@ -3,13 +3,14 @@ import { TestBed } from '@angular/core/testing';
 import { DeckChildService } from './deck-child.service';
 import { createMockDbService, createMockLocalStateService } from '../../../../test/mocks';
 import { DbService, LocalStateService } from '../../../core/services';
-import { firstValueFrom, of } from 'rxjs';
-import { mockDeckChild1 } from '../../../../test/data';
+import { createDeckChild } from '../../../../test/factories';
 
 describe('DeckChildService', () => {
   let service: DeckChildService;
   let db: ReturnType<typeof createMockDbService>;
   let localState: ReturnType<typeof createMockLocalStateService>;
+
+  const mockDeckChild = createDeckChild();
 
   beforeEach(() => {
     db = createMockDbService();
@@ -29,21 +30,13 @@ describe('DeckChildService', () => {
     expect(service).toBeTruthy();
   });
 
-  it('refreshes deck children from local state', async () => {
-    localState.refreshDeckChildren.mockReturnValue(of(void 0));
-
-    await firstValueFrom(service.refresh());
-
-    expect(localState.refreshDeckChildren).toHaveBeenCalledOnce();
-  });
-
   it('gets deck children by parent from local state', () => {
-    localState.getDeckChildrenByParent.mockReturnValue([mockDeckChild1]);
+    localState.getDeckChildrenByParent.mockReturnValue([mockDeckChild]);
 
-    const result = service.getDeckChildrenByParent(mockDeckChild1.parentDeckId);
+    const result = service.getDeckChildrenByParent(mockDeckChild.parentDeckId);
 
-    expect(localState.getDeckChildrenByParent).toHaveBeenCalledWith(mockDeckChild1.parentDeckId);
+    expect(localState.getDeckChildrenByParent).toHaveBeenCalledWith(mockDeckChild.parentDeckId);
 
-    expect(result).toEqual([mockDeckChild1]);
+    expect(result).toEqual([mockDeckChild]);
   });
 });

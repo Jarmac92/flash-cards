@@ -13,7 +13,7 @@ export interface DbTables {
   progress: CardProgress;
   deckCards: DeckCard;
   deckChildren: DeckChild;
-  deck: Deck;
+  decks: Deck;
   settings: AppSetting;
   queue: OfflineRequest;
   images: ImageBlob;

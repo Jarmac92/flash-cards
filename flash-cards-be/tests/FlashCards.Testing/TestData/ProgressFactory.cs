@@ -1,7 +1,7 @@
 using FlashCards.Domain.Entities;
 using FlashCards.Domain.Enums;
 
-namespace FlashCards.Application.Tests.TestData;
+namespace FlashCards.Testing.TestData;
 
 public static class ProgressFactory
 {

@@ -3,8 +3,8 @@ using FlashCards.Application.Common.Exceptions;
 using FlashCards.Application.Decks.Commands.DeleteDeck;
 using FlashCards.Application.Decks.DTOs;
 using FlashCards.Application.Interfaces;
-using FlashCards.Application.Tests.TestData;
 using FlashCards.Domain.Entities;
+using FlashCards.Testing.TestData;
 using Moq;
 
 namespace FlashCards.Application.Tests.Decks.Commands.DeleteDeck;
@@ -133,8 +133,7 @@ public class DeleteDeckCommandHandlerTests
             .Setup(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()))
             .ThrowsAsync(new ConcurrencyException());
 
-        var serverDeck = DeckFactory.ValidDeck(id: deckId);
-        serverDeck.Version = deck.Version + 1;
+        var serverDeck = DeckFactory.ValidDeck(id: deckId, version: deck.Version + 1);
 
         var serverSync = new DeckSyncDto
         {
@@ -201,11 +200,8 @@ public class DeleteDeckCommandHandlerTests
             .Setup(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()))
             .ThrowsAsync(new ConcurrencyException());
 
-        var serverDeck1 = DeckFactory.ValidDeck(id: deck1Id);
-        serverDeck1.Version = deck1.Version + 1;
-
-        var serverDeck2 = DeckFactory.ValidDeck(id: deck2Id);
-        serverDeck2.Version = deck2.Version;
+        var serverDeck1 = DeckFactory.ValidDeck(id: deck1Id, version: deck1.Version + 1);
+        var serverDeck2 = DeckFactory.ValidDeck(id: deck2Id, version: deck2.Version);
 
         var serverSync1 = new DeckSyncDto
         {

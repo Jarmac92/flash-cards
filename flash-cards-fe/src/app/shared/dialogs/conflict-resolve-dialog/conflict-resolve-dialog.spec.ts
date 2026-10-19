@@ -1,10 +1,9 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { TestBed } from '@angular/core/testing';
 
 import { ConflictResolveDialog } from './conflict-resolve-dialog';
 import { createMockSyncDataHandlerService, createMockSyncService } from '../../../../test/mocks';
 import { ConflictOfflineRequest, DeleteItem, PendingOfflineRequest } from '../../../core/models';
 import {
-  createCard,
   createCardRequest,
   createCardSync,
   createConflictRequest,
@@ -13,10 +12,9 @@ import {
 } from '../../../../test/factories';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { SyncDataHandlerService, SyncService } from '../../../core/services';
-import { CardRequest, CardSync } from '../../../features/cards/api';
+import { CardRequest } from '../../../features/cards/api';
 import { DeckRequest } from '../../../features/decks/api/deck-request.model';
 import { ReviewProgressRequest } from '../../../features/card-progress/api';
-import { DeckSync } from '../../../features/decks/api';
 
 describe('ConflictResolveDialog', () => {
   let dialogRef: {

@@ -18,7 +18,7 @@ export function createMockDeckChildService(
     deckChildrenSubject,
     deckChildren$: deckChildrenSubject.asObservable(),
     
-    refresh: vi.fn(() => of(undefined)),
+    refresh: vi.fn(() => of(void 0)),
     getDeckChildrenByParent: vi.fn().mockReturnValue([]),
 
     ...overrides,

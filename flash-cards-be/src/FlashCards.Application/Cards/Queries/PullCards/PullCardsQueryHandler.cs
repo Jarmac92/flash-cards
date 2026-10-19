@@ -26,17 +26,10 @@ public class PullCardsQueryHandler
         CancellationToken ct)
     {
         var cardIds = request.Ids.ToArray();
-        var deckIds = request.DeckIds.ToArray();
 
         var cards = await _cardRepository.GetCardsAsync(cardIds, ct);
         var blocks = await _blockRepository.GetCardBlocksAsync(cardIds, ct);
-        
-        IReadOnlyList<DeckCard> deckCards = [];
-
-        if (request.DeckIds.Count > 0)
-        {
-            deckCards = await _deckCardRepository.GetDeckCardsAsync(deckIds, cardIds, ct);
-        }
+        var deckCards = await _deckCardRepository.GetDeckCardsAsync([], cardIds, ct);
 
         var blocksByCardId = blocks
             .GroupBy(x => x.CardId)

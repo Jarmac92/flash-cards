@@ -21,22 +21,22 @@ export function createMockSyncDataHandlerService(
   overrides: Partial<MockSyncDataHandlerService> = {},
 ): MockSyncDataHandlerService {
   return {
-    fullSync: vi.fn(() => of(undefined)),
-    pullChanges: vi.fn(() => of(undefined)),
-    applyChanges: vi.fn(() => of(undefined)),
+    fullSync: vi.fn(() => of(void 0)),
+    pullChanges: vi.fn(() => of(void 0)),
+    applyChanges: vi.fn(() => of(void 0)),
     handleDelete: vi.fn(),
-    fetchCards: vi.fn(() => of(undefined)),
-    fetchDeck: vi.fn(() => of(undefined)),
-    fetchProgress: vi.fn(() => of(undefined)),
-    handleRefresh: vi.fn(() => of(undefined)),
-    refreshDecksFromSync: vi.fn(() => of(undefined)),
-    refreshCardsFromSync: vi.fn(() => of(undefined)),
-    refreshProgressFromSync: vi.fn(() => of(undefined)),
+    fetchCards: vi.fn(() => of(void 0)),
+    fetchDeck: vi.fn(() => of(void 0)),
+    fetchProgress: vi.fn(() => of(void 0)),
+    handleRefresh: vi.fn(() => of(void 0)),
+    refreshDecksFromSync: vi.fn(() => of(void 0)),
+    refreshCardsFromSync: vi.fn(() => of(void 0)),
+    refreshProgressFromSync: vi.fn(() => of(void 0)),
     getLatestSequence: vi.fn(),
     buildConflictDisplay: vi.fn(() => ({
         items: [],
       })),
-    handleConflict: vi.fn(() => of(undefined)),
+    handleConflict: vi.fn(() => of(void 0)),
     ...overrides,
   };
 }

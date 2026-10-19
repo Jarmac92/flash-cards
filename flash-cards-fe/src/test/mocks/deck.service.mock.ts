@@ -21,12 +21,12 @@ export function createMockDeckService(
   return {
     decksSubject,
     decks$: decksSubject.asObservable(),
-    refresh: vi.fn(() => of(undefined)),
+    refresh: vi.fn(() => of(void 0)),
     getDeck: vi.fn(),
     deckDeleted: vi.fn().mockReturnValue(false),
-    add: vi.fn(() => of(undefined)),
-    edit: vi.fn(() => of(undefined)),
-    delete: vi.fn(() => of(undefined)),
+    add: vi.fn(() => of(void 0)),
+    edit: vi.fn(() => of(void 0)),
+    delete: vi.fn(() => of(void 0)),
 
     ...overrides,
   };

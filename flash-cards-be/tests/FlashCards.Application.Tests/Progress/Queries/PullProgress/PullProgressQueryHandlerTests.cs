@@ -1,6 +1,6 @@
 using FlashCards.Application.Interfaces;
 using FlashCards.Application.Progress.Queries.PullProgress;
-using FlashCards.Application.Tests.TestData;
+using FlashCards.Testing.TestData;
 using Moq;
 
 namespace FlashCards.Application.Tests.Progress.Queries.PullProgress;

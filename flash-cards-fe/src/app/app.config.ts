@@ -15,9 +15,9 @@ import { firstValueFrom } from 'rxjs';
 async function initializeApp() {
   const db = inject(DbService);
   const localState = inject(LocalStateService);
-
+  
   await db.createDB();
-  await firstValueFrom(localState.refresh());
+  await firstValueFrom(localState.initialize());
 }
 
 export const appConfig: ApplicationConfig = {

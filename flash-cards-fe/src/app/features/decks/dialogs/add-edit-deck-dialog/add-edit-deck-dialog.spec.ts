@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { AddEditDeckDialog, DeckCardData } from './add-edit-deck-dialog';
+import { AddEditDeckDialog } from './add-edit-deck-dialog';
 import {
   createMockCardService,
   createMockDeckCardService,
@@ -20,7 +20,7 @@ import { CdkDragDrop } from '@angular/cdk/drag-drop';
 import { MatInputHarness } from '@angular/material/input/testing';
 import { MatButtonHarness } from '@angular/material/button/testing';
 import { firstValueFrom } from 'rxjs';
-import { Deck } from '../../models';
+import { Deck, DeckCardData } from '../../models';
 
 describe('AddEditDeckDialog', () => {
   let component: AddEditDeckDialog;
@@ -120,7 +120,7 @@ describe('AddEditDeckDialog', () => {
       dialogData: { deck: editDeck },
     });
 
-    // expect(component.decks()).toEqual([{ id: 'deck-2', name: 'Deck Two' }]);
+    expect(component.decks()).toEqual([{ id: 'deck-2', name: 'Deck Two' }]);
   });
 
   it('returns the first selected child deck name', async () => {

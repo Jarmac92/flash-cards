@@ -41,12 +41,8 @@ public class PullDecksQueryHandler
         return decks.Select(deck => new DeckSyncDto
         {
             Deck = deck,
-            DeckCards = deckCardsByDeckId.TryGetValue(deck.Id, out var cards)
-                ? cards
-                : [],
-            DeckChildren = deckChildrenByDeckId.TryGetValue(deck.Id, out var children)
-                ? children
-                : []
+            DeckCards = deckCardsByDeckId.GetValueOrDefault(deck.Id) ?? [],
+            DeckChildren = deckChildrenByDeckId.GetValueOrDefault(deck.Id) ?? []
         }).ToArray();
     }
 }

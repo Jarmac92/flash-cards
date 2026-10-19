@@ -1,7 +1,6 @@
 import { inject, Injectable } from '@angular/core';
-import { DbService, DbTransaction } from './db.service';
+import { DbTransaction } from './db.service';
 import { LocalStateService } from './local-state.service';
-import { Observable, switchMap, map } from 'rxjs';
 import { DeckCard } from '../../features/deck-cards/models';
 import { DeckChild } from '../../features/deck-children/models';
 
@@ -9,26 +8,7 @@ import { DeckChild } from '../../features/deck-children/models';
   providedIn: 'root',
 })
 export class DeckStateService {
-  private readonly db = inject(DbService);
   private readonly localState = inject(LocalStateService);
-
-  replaceDeckCards(deckId: string, deckCards: DeckCard[]): Observable<void> {
-    return this.db.transaction(['deckCards'], (tx) =>
-      this.replaceDeckCardsTx(tx, deckId, deckCards),
-    );
-  }
-
-  replaceCardDeckCards(deckId: string, deckCards: DeckCard[]): Observable<void> {
-    return this.db.transaction(['deckCards'], (tx) =>
-      this.replaceDeckCardsTx(tx, deckId, deckCards),
-    );
-  }
-
-  replaceDeckChildren(deckId: string, deckChildren: DeckChild[]): Observable<void> {
-    return this.db.transaction(['deckChildren'], (tx) =>
-      this.replaceDeckChildrenTx(tx, deckId, deckChildren),
-    );
-  }
 
   async replaceDeckCardsTx(
     tx: DbTransaction,

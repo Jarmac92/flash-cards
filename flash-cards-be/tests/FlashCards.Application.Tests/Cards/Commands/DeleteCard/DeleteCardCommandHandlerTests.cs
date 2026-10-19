@@ -3,9 +3,8 @@ using FlashCards.Application.Cards.DTOs;
 using FlashCards.Application.Common.DTOs;
 using FlashCards.Application.Common.Exceptions;
 using FlashCards.Application.Interfaces;
-using FlashCards.Application.Tests.TestData;
 using FlashCards.Domain.Entities;
-using FlashCards.Domain.Enums;
+using FlashCards.Testing.TestData;
 using Moq;
 
 namespace FlashCards.Application.Tests.Cards.Commands.DeleteCard;

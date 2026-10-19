@@ -1,6 +1,7 @@
 using FlashCards.Application.Cards.Validators;
 using FlashCards.Domain.Entities;
 using FlashCards.Domain.Enums;
+using FlashCards.Testing.TestData;
 using FluentValidation.TestHelper;
 
 namespace FlashCards.Application.Tests.Cards.Validators;
@@ -14,19 +15,10 @@ public class DeckCardValidatorTests
         _validator = new DeckCardValidator();
     }
 
-    private static DeckCard ValidDeckCard() => new()
-    {
-        CardId = Guid.NewGuid(),
-        DeckId = Guid.NewGuid(),
-        Difficulty = CardDifficulty.Easy,
-        Position = 1
-    };
-
     [Fact]
     public void Rejects_Empty_CardId()
     {
-        var model = ValidDeckCard();
-        model.CardId = Guid.Empty;
+        var model = DeckCardFactory.ValidDeckCard(cardId: Guid.Empty);
 
         var result = _validator.TestValidate(model);
 
@@ -36,8 +28,7 @@ public class DeckCardValidatorTests
     [Fact]
     public void Rejects_Empty_DeckId()
     {
-        var model = ValidDeckCard();
-        model.DeckId = Guid.Empty;
+        var model = DeckCardFactory.ValidDeckCard(deckId: Guid.Empty);
 
         var result = _validator.TestValidate(model);
 
@@ -47,8 +38,7 @@ public class DeckCardValidatorTests
     [Fact]
     public void Rejects_Invalid_Difficulty()
     {
-        var model = ValidDeckCard();
-        model.Difficulty = (CardDifficulty)(-5);
+        var model = DeckCardFactory.ValidDeckCard(difficulty: (CardDifficulty)(-5));
 
         var result = _validator.TestValidate(model);
 
@@ -58,8 +48,7 @@ public class DeckCardValidatorTests
     [Fact]
     public void Rejects_Position_Less_Than_Minimum()
     {
-        var model = ValidDeckCard();
-        model.Position = -1;
+        var model = DeckCardFactory.ValidDeckCard(position: -1);
 
         var result = _validator.TestValidate(model);
 
@@ -69,8 +58,7 @@ public class DeckCardValidatorTests
     [Fact]
     public void Allows_Position_At_Minimum()
     {
-        var model = ValidDeckCard();
-        model.Position = 0;
+        var model = DeckCardFactory.ValidDeckCard(position: 0);
 
         var result = _validator.TestValidate(model);
 
@@ -80,7 +68,7 @@ public class DeckCardValidatorTests
     [Fact]
     public void Allows_Valid_Deck_Card()
     {
-        var model = ValidDeckCard();
+        var model = DeckCardFactory.ValidDeckCard();
 
         var result = _validator.TestValidate(model);
 

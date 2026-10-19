@@ -12,8 +12,5 @@ public class PullCardsQueryValidator : AbstractValidator<PullCardsQuery>
 
         RuleForEach(x => x.Ids)
             .NotEmpty();
-
-        RuleForEach(x => x.DeckIds)
-            .NotEmpty();
     }
 }

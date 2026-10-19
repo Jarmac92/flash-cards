@@ -19,7 +19,7 @@ export function createMockDeckCardService(
   return {
     deckCardsSubject,
     deckCards$: deckCardsSubject.asObservable(),
-    refresh: vi.fn(() => of(undefined)),
+    refresh: vi.fn(() => of(void 0)),
     getDeckCardsByCard: vi.fn().mockReturnValue(initialDeckCards),
     getDeckCardsByDeck: vi.fn().mockReturnValue(initialDeckCards),
     getLastPosition: vi.fn(),

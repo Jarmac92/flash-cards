@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal, ViewChild } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import {
   MAT_DIALOG_DATA,
   MatDialogActions,
@@ -9,14 +9,14 @@ import {
 } from '@angular/material/dialog';
 import { DeckCardService } from '../../../deck-cards/services/deck-card.service';
 import { DeckService } from '../../services/deck.service';
-import { Deck, DeckDescriptionMaxLength, DeckNameMaxLength, DeckType } from '../../models';
+import { Deck, DeckCardData, DeckData, DeckDescriptionMaxLength, DeckNameMaxLength, DeckType } from '../../models';
 import { CardService } from '../../../cards/services/card.service';
 import { DeckChild } from '../../../deck-children/models';
 import { DeckChildService } from '../../../deck-children/services/deck-child.service';
 import { DeckCard } from '../../../deck-cards/models';
 import { map } from 'rxjs';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { form, FormField, maxLength, required, validate } from '@angular/forms/signals';
+import { form, FormField, maxLength, required } from '@angular/forms/signals';
 import { DeckRequest } from '../../api/deck-request.model';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -25,22 +25,6 @@ import { MatSelectModule } from '@angular/material/select';
 import { CdkDrag, CdkDragDrop, CdkDropList, moveItemInArray } from '@angular/cdk/drag-drop';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTableModule } from '@angular/material/table';
-import { version } from 'typescript';
-
-export interface DeckData {
-  name: string;
-  description: string;
-  type: DeckType;
-  cards: DeckCardData[];
-  deckChildren: string[];
-}
-
-export interface DeckCardData {
-  id: string;
-  name: string;
-  position: number;
-  difficulty: 'Easy' | 'Medium' | 'Hard';
-}
 
 @Component({
   selector: 'app-add-edit-deck-dialog',
