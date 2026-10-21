@@ -22,4 +22,9 @@
     <ProjectReference Include="..\FlashCards.Infrastructure\FlashCards.Infrastructure.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Content Update="appsettings.Development.json;appsettings.Testing.json"
+             CopyToPublishDirectory="Never" />
+  </ItemGroup>
+
 </Project>

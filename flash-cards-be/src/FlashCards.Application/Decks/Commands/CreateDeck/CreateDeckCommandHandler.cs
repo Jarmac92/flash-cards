@@ -42,7 +42,7 @@ public class CreateDeckCommandHandler
 
         DeckChild[] deckChildren = [];
 
-        if (request.DeckCards.Length > 0)
+        if (request.DeckChildren.Length > 0)
         {
             deckChildren = await _deckChildRepository.AddDeckChildrenAsync(request.DeckChildren, ct);
         }

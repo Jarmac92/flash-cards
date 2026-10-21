@@ -18,7 +18,7 @@ builder.Services.AddControllers().AddJsonOptions(options =>
 var dbFileName = builder.Configuration["Database:FileName"]
     ?? throw new InvalidOperationException("Database:FileName is not configured.");
 
-var dataDirectory = Path.GetFullPath(
+var dataDirectory = builder.Configuration["Database:Directory"] ??
     Path.Combine(
         builder.Environment.ContentRootPath,
         "..",
@@ -26,7 +26,9 @@ var dataDirectory = Path.GetFullPath(
         "..",
         "data"
     )
-);
+;
+
+dataDirectory = Path.GetFullPath(dataDirectory);
 
 Directory.CreateDirectory(dataDirectory);
 
@@ -45,6 +47,7 @@ builder.Services.AddMediatR(cfg =>
 });
 
 builder.Services.AddInfrastructure();
+builder.Services.AddScoped<DemoDataSeeder>();
 
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
@@ -103,10 +106,19 @@ app.UseAuthorization();
 
 app.MapControllers();
 
-using (var scope = app.Services.CreateScope())
+await using (var scope = app.Services.CreateAsyncScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
     await db.Database.MigrateAsync();
+
+    if (app.Configuration.GetValue<bool>("Database:SeedDemoData"))
+    {
+        var seeder = scope.ServiceProvider
+            .GetRequiredService<DemoDataSeeder>();
+
+        await seeder.SeedAsync();
+    }
 }
 
 app.Run();
