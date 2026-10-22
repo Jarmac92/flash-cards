@@ -1,11 +1,10 @@
-using System.Data;
 using FlashCards.Application.Common.Exceptions;
 using FlashCards.Application.Decks.Commands.EditDeck;
 using FlashCards.Application.Decks.DTOs;
 using FlashCards.Application.Interfaces;
 using FlashCards.Domain.Entities;
 using FlashCards.Domain.Enums;
-using MediatR;
+using FreeMediator;
 
 public class EditDeckCommandHandler
     : IRequestHandler<EditDeckCommand, DeckSyncDto?>

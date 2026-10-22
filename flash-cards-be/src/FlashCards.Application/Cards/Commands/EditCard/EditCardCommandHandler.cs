@@ -4,7 +4,7 @@ using FlashCards.Application.Common.Exceptions;
 using FlashCards.Application.Interfaces;
 using FlashCards.Domain.Entities;
 using FlashCards.Domain.Enums;
-using MediatR;
+using FreeMediator;
 
 public class EditCardCommandHandler
     : IRequestHandler<EditCardCommand, CardSyncDto?>

@@ -2,7 +2,7 @@ using FlashCards.Api.Sync.DTOs;
 using FlashCards.Application.Sync.Queries.GetChanges;
 using FlashCards.Application.Sync.Queries.GetFullSync;
 using FlashCards.Application.Sync.Queries.GetSyncHealth;
-using MediatR;
+using FreeMediator;
 using Microsoft.AspNetCore.Mvc;
 
 namespace FlashCards.Api.Controllers;

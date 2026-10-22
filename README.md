@@ -15,11 +15,11 @@ git clone https://github.com/Jarmac92/flash-cards.git
 ```
 2. Navigate to the project directory
 ```bash
-`cd flash-cards`
+cd flash-cards
 ```
 3. Build and start the application
 ```bash
-`docker compose up -d --build`
+docker compose up -d --build
 ```
 4. Open `http://localhost:8080` in your browser, or
    `http://<server-ip>:8080` from another device on the local network
@@ -29,8 +29,8 @@ git clone https://github.com/Jarmac92/flash-cards.git
 
 ### Resetting the Application:
 Warning: Resetting removes Docker-managed volumes and any application data stored in them. Locally stored browser data is not cleared.
-`docker compose down -v`
-`docker compose up -d --build`
+1. `docker compose down -v`
+2. `docker compose up -d --build`
 
 ## Usage
 - Create flash cards with front and back content
@@ -56,7 +56,7 @@ When the server is available, changes made locally are synchronized with the ser
 
 ### Backend
 - .NET 10 / ASP.NET Core
-- MediatR
+- FreeMediator
 - FluentValidation
 - Entity Framework Core
 - SQLite

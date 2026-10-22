@@ -1,8 +1,7 @@
 using FlashCards.Application.Cards.DTOs;
 using FlashCards.Application.Cards.Queries.PullCards;
 using FlashCards.Application.Interfaces;
-using FlashCards.Domain.Entities;
-using MediatR;
+using FreeMediator;
 
 public class PullCardsQueryHandler
     : IRequestHandler<PullCardsQuery, IReadOnlyList<CardSyncDto>>

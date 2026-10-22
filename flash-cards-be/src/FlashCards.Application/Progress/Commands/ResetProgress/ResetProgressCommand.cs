@@ -1,5 +1,5 @@
 using FlashCards.Application.Progress.DTOs;
-using MediatR;
+using FreeMediator;
 
 namespace FlashCards.Application.Progress.Commands.ResetProgress;
 

@@ -3,7 +3,7 @@ using FlashCards.Application.Decks.Commands.CreateDeck;
 using FlashCards.Domain.Entities;
 using FlashCards.Domain.Enums;
 using FlashCards.Infrastructure.Persistence;
-using MediatR;
+using FreeMediator;
 using Microsoft.EntityFrameworkCore;
 
 public sealed class DemoDataSeeder(

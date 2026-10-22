@@ -2,7 +2,7 @@ using FlashCards.Api.Progress.DTOs;
 using FlashCards.Application.Progress.Commands.ResetProgress;
 using FlashCards.Application.Progress.Commands.ReviewProgress;
 using FlashCards.Application.Progress.Queries.PullProgress;
-using MediatR;
+using FreeMediator;
 using Microsoft.AspNetCore.Mvc;
 
 namespace FlashCards.Api.Controllers;

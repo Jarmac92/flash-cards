@@ -1,6 +1,6 @@
 using FlashCards.Application.Common.DTOs;
 using FlashCards.Application.Decks.DTOs;
-using MediatR;
+using FreeMediator;
 
 namespace FlashCards.Application.Decks.Commands.DeleteDeck;
 

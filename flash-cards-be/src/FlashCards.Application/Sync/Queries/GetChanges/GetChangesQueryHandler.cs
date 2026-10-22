@@ -1,6 +1,6 @@
 using FlashCards.Application.Interfaces;
 using FlashCards.Application.Sync.Queries.GetChanges;
-using MediatR;
+using FreeMediator;
 
 public class GetChangesQueryHandler
     : IRequestHandler<GetChangesQuery, GetChangesResponse>

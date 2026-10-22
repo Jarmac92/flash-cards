@@ -3,7 +3,7 @@ using FlashCards.Application.Decks.Commands.CreateDeck;
 using FlashCards.Application.Decks.Commands.DeleteDeck;
 using FlashCards.Application.Decks.Commands.EditDeck;
 using FlashCards.Application.Decks.Queries.PullDecks;
-using MediatR;
+using FreeMediator;
 using Microsoft.AspNetCore.Mvc;
 using FlashCards.Application.Decks.Commands.RestoreDeck;
 

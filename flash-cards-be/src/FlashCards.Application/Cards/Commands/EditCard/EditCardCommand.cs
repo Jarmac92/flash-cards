@@ -1,7 +1,7 @@
 using FlashCards.Application.Cards.DTOs;
 using FlashCards.Application.Cards.Interfaces;
 using FlashCards.Domain.Entities;
-using MediatR;
+using FreeMediator;
 
 namespace FlashCards.Application.Cards.Commands.EditCard;
 

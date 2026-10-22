@@ -4,6 +4,7 @@ using FlashCards.Infrastructure.Persistence;
 using FlashCards.Application.Cards.Validators;
 using Microsoft.EntityFrameworkCore;
 using FluentValidation;
+using FreeMediator;
 
 namespace FlashCards.Infrastructure.Tests.Persistence;
 
@@ -24,7 +25,7 @@ public class DemoDataSeederTests
 
         services.AddValidatorsFromAssemblyContaining<PullCardsQueryValidator>();
 
-        services.AddMediatR(cfg =>
+        services.AddMediator(cfg =>
         {
             cfg.RegisterServicesFromAssemblyContaining<GetSyncHealthQueryHandler>();
             cfg.AddOpenBehavior(typeof(ValidationBehavior<,>));

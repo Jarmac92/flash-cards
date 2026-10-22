@@ -1,6 +1,6 @@
 using FlashCards.Application.Interfaces;
 using FlashCards.Application.Sync.DTOs;
-using MediatR;
+using FreeMediator;
 
 namespace FlashCards.Application.Sync.Queries.GetFullSync;
 

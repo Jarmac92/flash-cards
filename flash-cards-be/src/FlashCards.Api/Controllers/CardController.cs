@@ -4,7 +4,7 @@ using FlashCards.Application.Cards.Commands.DeleteCard;
 using FlashCards.Application.Cards.Commands.EditCard;
 using FlashCards.Application.Cards.Commands.RestoreCard;
 using FlashCards.Application.Cards.Queries.PullCards;
-using MediatR;
+using FreeMediator;
 using Microsoft.AspNetCore.Mvc;
 
 namespace FlashCards.Api.Controllers;

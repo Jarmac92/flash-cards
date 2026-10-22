@@ -1,6 +1,6 @@
 using FlashCards.Application.Cards.DTOs;
 using FlashCards.Application.Common.DTOs;
-using MediatR;
+using FreeMediator;
 
 namespace FlashCards.Application.Cards.Commands.DeleteCard;
 

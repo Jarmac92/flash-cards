@@ -3,7 +3,7 @@ using FlashCards.Application.Decks.DTOs;
 using FlashCards.Application.Interfaces;
 using FlashCards.Domain.Entities;
 using FlashCards.Domain.Enums;
-using MediatR;
+using FreeMediator;
 
 namespace FlashCards.Application.Decks.Commands.RestoreDeck;
 

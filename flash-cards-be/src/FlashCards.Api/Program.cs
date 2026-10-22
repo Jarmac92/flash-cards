@@ -5,6 +5,7 @@ using FlashCards.Application.Cards.Validators;
 using FlashCards.Infrastructure;
 using FlashCards.Infrastructure.Persistence;
 using FluentValidation;
+using FreeMediator;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -40,7 +41,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 
 builder.Services.AddValidatorsFromAssemblyContaining<PullCardsQueryValidator>();
 
-builder.Services.AddMediatR(cfg =>
+builder.Services.AddMediator(cfg =>
 {
     cfg.RegisterServicesFromAssemblyContaining<GetSyncHealthQueryHandler>();
     cfg.AddOpenBehavior(typeof(ValidationBehavior<,>));

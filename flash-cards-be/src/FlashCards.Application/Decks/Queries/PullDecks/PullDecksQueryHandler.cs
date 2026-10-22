@@ -1,7 +1,7 @@
 using FlashCards.Application.Decks.DTOs;
 using FlashCards.Application.Decks.Queries.PullDecks;
 using FlashCards.Application.Interfaces;
-using MediatR;
+using FreeMediator;
 
 public class PullDecksQueryHandler
     : IRequestHandler<PullDecksQuery, IReadOnlyList<DeckSyncDto>>

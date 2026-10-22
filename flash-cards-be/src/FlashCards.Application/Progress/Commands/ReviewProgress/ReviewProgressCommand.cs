@@ -1,6 +1,6 @@
 using FlashCards.Application.Progress.DTOs;
 using FlashCards.Domain.Entities;
-using MediatR;
+using FreeMediator;
 
 namespace FlashCards.Application.Progress.Commands.ReviewProgress;
 

@@ -3,7 +3,7 @@ using FlashCards.Application.Interfaces;
 using FlashCards.Application.Progress.DTOs;
 using FlashCards.Domain.Entities;
 using FlashCards.Domain.Enums;
-using MediatR;
+using FreeMediator;
 
 namespace FlashCards.Application.Progress.Commands.ReviewProgress;
 

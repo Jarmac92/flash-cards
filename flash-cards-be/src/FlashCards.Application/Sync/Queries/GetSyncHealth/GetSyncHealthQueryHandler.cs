@@ -1,7 +1,7 @@
 using System.Reflection;
 using FlashCards.Application.Interfaces;
 using FlashCards.Application.Sync.Queries.GetSyncHealth;
-using MediatR;
+using FreeMediator;
 
 public class GetSyncHealthQueryHandler
     : IRequestHandler<GetSyncHealthQuery, GetSyncHealthResponse>

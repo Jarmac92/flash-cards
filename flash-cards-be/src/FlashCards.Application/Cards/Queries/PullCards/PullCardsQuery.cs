@@ -1,5 +1,5 @@
 using FlashCards.Application.Cards.DTOs;
-using MediatR;
+using FreeMediator;
 
 namespace FlashCards.Application.Cards.Queries.PullCards;
 
