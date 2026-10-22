@@ -14,6 +14,14 @@ h2, h3 {
   text-align: center;
 }
 
+.help-panel {
+  padding: 10px;
+}
+
+strong {
+  color: yellow;
+}
+
 @media (max-width: 600px) {
   .page-content {
     padding: 0;

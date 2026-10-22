@@ -9,7 +9,54 @@
   >
     <h2>Help</h2>
     <h3>Version {{ appVersion }}</h3>
-    <p>I am helping</p>
+    <div class="help-panel">
+      <h4>Where do I begin?</h4>
+      <p>
+        You can start by adding a deck on the <a [routerLink]="['decks']">deck page</a> or you can
+        add a card through the <a [routerLink]="['cards']">card page</a>.
+      </p>
+
+      <h4>How can I add a card to a deck?</h4>
+      <p>
+        You can add a card to a deck when creating the card, or editing an existing card on the
+        <a [routerLink]="['cards']">card page</a>.
+      </p>
+      <h4>How can I study my decks and cards?</h4>
+      <p>
+        On the <a [routerLink]="['study']">study page</a> you can review cards, study decks and set
+        card difficulties.
+      </p>
+
+      <h4>How can I reset a deck's progress?</h4>
+      <p>
+        On the <a [routerLink]="['study']">study page</a> select a deck and press the reset button
+        to clear study progress.
+        <strong>NOTE: this will erase all previous study progress for the deck.</strong>
+      </p>
+
+      <h4>What is a deck list?</h4>
+      <p>
+        A deck list allows you to group multiple decks together for studying without affecting their
+        individual study progress. For example, if you have an upcoming final exam, you can create a
+        deck list containing multiple chapter decks to review together. You can create a deck list
+        on the <a [routerLink]="['decks']">deck page</a>.
+      </p>
+
+      <h4>How can I synchronize my changes?</h4>
+      <p>
+        Changes are synchronized automatically with the server. On the
+        <a [routerLink]="['sync']">sync page</a>, you can view pending changes, conflicts, and
+        errors. You can also use the refresh button to retrieve a fresh copy of the data from the
+        server. <strong>NOTE: A full data refresh will overwrite your locally stored data.</strong>
+      </p>
+
+      <h4>What happens when there is a synchronization conflict?</h4>
+      <p>
+        A synchronization conflict can occur when an item has been modified or deleted on the server
+        since you last synchronized it. You can review conflicts and choose whether to keep your
+        local changes or the server's version on the <a [routerLink]="['sync']">sync page</a>.
+      </p>
+    </div>
   </mat-sidenav>
   <mat-sidenav-content>
     <mat-toolbar>
