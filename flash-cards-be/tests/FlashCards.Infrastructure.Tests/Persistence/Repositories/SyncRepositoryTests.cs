@@ -3,8 +3,6 @@ using FlashCards.Domain.Enums;
 using FlashCards.Infrastructure.Persistence.Repositories;
 using FlashCards.Infrastructure.Tests.Helpers;
 using FlashCards.Testing.TestData;
-using FluentAssertions;
-
 namespace FlashCards.Infrastructure.Tests.Persistence.Repositories;
 
 public class SyncRepositoryTests
@@ -105,7 +103,10 @@ public class SyncRepositoryTests
             var result = await repository.GetChangesFromSequenceAsync(1);
 
             Assert.NotEmpty(result);
-            result.Should().BeInAscendingOrder(item => item.Sequence);
+            Assert.Equal(
+                result.Select(x => x.Sequence).OrderBy(x => x),
+                result.Select(x => x.Sequence)
+            );
         }
     }
 
@@ -126,7 +127,7 @@ public class SyncRepositoryTests
         {
             var repository = new SyncRepository(db);
             var dbChange = await repository.CanSyncFromSequenceAsync(4);
-            
+
             Assert.True(dbChange);
         }
     }
@@ -148,7 +149,7 @@ public class SyncRepositoryTests
         {
             var repository = new SyncRepository(db);
             var dbChange = await repository.CanSyncFromSequenceAsync(1);
-            
+
             Assert.False(dbChange);
         }
     }

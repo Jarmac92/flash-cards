@@ -1,6 +1,5 @@
 using FlashCards.Infrastructure.Tests.Helpers;
 using FlashCards.Testing.TestData;
-using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 
 namespace FlashCards.Infrastructure.Tests.Persistence;
@@ -22,8 +21,6 @@ public class AppDbContextTests
     public async Task Should_Save_And_Load_Flashcard()
     {
         await using var factory = new SqliteTestDbFactory();
-
-        var now = DateTimeOffset.UtcNow;
 
         var card = CardFactory.ValidCard();
 
@@ -88,8 +85,6 @@ public class AppDbContextTests
     {
         await using var factory = new SqliteTestDbFactory();
 
-        var now = DateTimeOffset.UtcNow;
-
         var card = CardFactory.ValidCard();
 
         await using (var db = await factory.CreateContextAsync())
@@ -121,8 +116,6 @@ public class AppDbContextTests
     {
         await using var factory = new SqliteTestDbFactory();
 
-        var now = DateTimeOffset.UtcNow;
-
         var progress = ProgressFactory.ValidProgress();
 
         var duplicateProgress = ProgressFactory
@@ -137,8 +130,9 @@ public class AppDbContextTests
         await using (var db = await factory.CreateContextAsync())
         {
             await db.Progress.AddAsync(duplicateProgress);
-            var action = async () => await db.SaveChangesAsync();
-            await action.Should().ThrowAsync<DbUpdateException>();
+            await Assert.ThrowsAsync<DbUpdateException>(
+                () => db.SaveChangesAsync()
+            );
         }
     }
 }
