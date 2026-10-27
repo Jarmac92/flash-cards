@@ -3,14 +3,16 @@ data/*
 !data/.gitkeep
 
 # Node
-flash-cards-fe/node_modules/
-flash-cards-fe/dist/
-flash-cards-fe/.angular/
+**/node_modules/
+**/dist/
+**/.angular/
 coverage/
 
 # .NET
 **/bin/
 **/obj/
+CoverageReport/
+TestResults/
 
 # Logs
 *.log

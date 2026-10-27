@@ -67,18 +67,27 @@ When the server is available, changes made locally are synchronized with the ser
 - Bruno
 - Moq
 - xUnit
-- FluentAssertions
 - Coverlet
 
 ### Development and Deployment
 - Docker
 - Docker Compose
+- Nginx
 - Prettier
 
-## Roadmap for Future Development
+## Planned Features
 1. User profiles
-2. Authentication
-3. Image and Markup support for cards
-4. Deleted card/deck management and recovery
-5. Light Mode
-6. Study progress history
+2. Offline support
+3. Authentication
+4. Image and markup support for cards
+5. Deleted card/deck management and recovery
+6. Light mode
+7. Study progress history
+
+## License
+
+This project is licensed under the MIT License.
+See [LICENSE](LICENSE) for details.
+
+Third-party software licenses and attributions are
+documented in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)

@@ -16,6 +16,9 @@ FROM nginx:stable-alpine
 
 COPY flash-cards-fe/nginx.conf /etc/nginx/conf.d/default.conf
 
+COPY THIRD_PARTY_NOTICES.md /usr/share/nginx/html/
+COPY licenses/ /usr/share/nginx/html/licenses/
+
 COPY --from=build /app/dist/flash-cards-fe/browser \
 	/usr/share/nginx/html
 

@@ -20,7 +20,13 @@ WORKDIR /app
 
 COPY --from=build /app/publish .
 
+RUN mkdir -p /data \
+	&& chown "$APP_UID:$APP_UID" /data
+
 ENV ASPNETCORE_URLS=http://+:8080
+
+COPY THIRD_PARTY_NOTICES.md /app/
+COPY licenses/ /app/licenses
 
 USER $APP_UID
 
