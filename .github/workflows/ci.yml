@@ -1,0 +1,69 @@
+name: CI
+
+on:
+  #push:
+  # branches: [main]
+
+  #pull_request:
+  #  branches: [main]
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: flash-cards-fe/package-lock.json
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Install frontend dependencies
+        working-directory: ./flash-cards-fe
+        run: npm ci
+
+      - name: Restore backend dependencies
+        run: dotnet restore ./flash-cards-be
+    
+      - parallel:
+        - name: Build Angular frontend
+          working-directory: ./flash-cards-fe
+          run: npm run build -- --configuration production
+
+        - name: Build Dotnet backend
+          run: dotnet publish ./flash-cards-be/src/FlashCards.Api/FlashCards.Api.csproj -c Release --no-restore
+
+      - name: Angular unit tests
+        working-directory: ./flash-cards-fe
+        run: npm run test
+      
+      - name: .NET unit tests
+        run: dotnet test ./flash-cards-be -c Release --no-restore
+
+      - name: Install Playwright browsers
+        working-directory: ./flash-cards-fe
+        run: npx playwright install --with-deps chromium firefox
+      
+      - name: E2E tests
+        working-directory: ./flash-cards-fe
+        run: npm run e2e
+      
+      - name: Docker build
+        run: docker compose build
+      
+
+
