@@ -14,8 +14,8 @@ The full license text is available at:
 ### FluentValidation
 
 Packages:
-    - FluentValidation
-    - FluentValidation.DependencyInjectionExtensions
+- FluentValidation
+- FluentValidation.DependencyInjectionExtensions
 Version: 12.1.1
 Copyright: (c) Jeremy Skinner, .NET Foundation, and contributors 2008-2025
 Repository: https://github.com/FluentValidation/FluentValidation
@@ -56,10 +56,10 @@ Copyright: Copyright: (c) 2015-2018 Google, Inc., Netflix, Inc., Microsoft Corp.
 ### SQLitePCLRaw
 
 Packages:
-    - SQLitePCLRaw.bundle_e_sqlite3
-    - SQLitePCLRaw.core
-    - SQLitePCLRaw.lib.e_sqlite3
-    - SQLitePCLRaw.provider.e_sqlite3
+- SQLitePCLRaw.bundle_e_sqlite3
+- SQLitePCLRaw.core
+- SQLitePCLRaw.lib.e_sqlite3
+- SQLitePCLRaw.provider.e_sqlite3
 Version: 2.1.12
 Repository: https://github.com/ericsink/SQLitePCL.raw
 Copyright: (c) 2014-2024 SourceGear, LLC
@@ -217,12 +217,12 @@ SOFTWARE.
 ### .NET Entity Framework Core
 
 Packages:
-    - Microsoft.Data.Sqlite.Core
-    - Microsoft.EntityFrameworkCore
-    - Microsoft.EntityFrameworkCore.Abstractions
-    - Microsoft.EntityFrameworkCore.Relational
-    - Microsoft.EntityFrameworkCore.Sqlite
-    - Microsoft.EntityFrameworkCore.Sqlite.Core
+- Microsoft.Data.Sqlite.Core
+- Microsoft.EntityFrameworkCore
+- Microsoft.EntityFrameworkCore.Abstractions
+- Microsoft.EntityFrameworkCore.Relational
+- Microsoft.EntityFrameworkCore.Sqlite
+- Microsoft.EntityFrameworkCore.Sqlite.Core
 Version: 10.0.12
 Repository: https://github.com/dotnet/efcore
 
@@ -289,12 +289,12 @@ SOFTWARE.
 ### Angular
 
 Packages:
-    - @angular/common
-    - @angular/compiler
-    - @angular/core
-    - @angular/forms
-    - @angular/platform-browser
-    - @angular/router
+- @angular/common
+- @angular/compiler
+- @angular/core
+- @angular/forms
+- @angular/platform-browser
+- @angular/router
 Version: 21.2.13
 Repository: https://github.com/angular/angular
 
@@ -327,8 +327,8 @@ THE SOFTWARE.
 ### Angular Components
 
 Packages:
-    - @angular/cdk
-    - @angular/material
+- @angular/cdk
+- @angular/material
 Version: 21.2.12
 Repository: https://github.com/angular/components
 

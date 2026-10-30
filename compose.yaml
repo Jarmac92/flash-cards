@@ -4,7 +4,7 @@ services:
   backend:
     build:
       context: .
-      dockerfile: flash-cards-be/Dockerfile
+      dockerfile: backend/Dockerfile
     image: flashcards-backend:${APP_VERSION:-local}
     restart: unless-stopped
     environment:
@@ -21,7 +21,7 @@ services:
   frontend:
     build:
       context: .
-      dockerfile: flash-cards-fe/Dockerfile
+      dockerfile: frontend/Dockerfile
     image: flashcards-frontend:${APP_VERSION:-local}
     restart: unless-stopped
     ports:

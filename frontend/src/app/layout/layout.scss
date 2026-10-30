@@ -1,0 +1,35 @@
+.toolbar-spacer {
+  flex: 1 1 auto;
+}
+
+.help-container {
+  min-height: 100dvh;
+}
+
+.page-content {
+  padding: 1rem;
+}
+
+h2,
+h3 {
+  text-align: center;
+}
+
+.help-panel {
+  padding: 10px;
+}
+
+strong {
+  color: yellow;
+}
+
+.sync-label {
+  display: inline-block;
+  margin-right: 24px;
+}
+
+@media (max-width: 600px) {
+  .page-content {
+    padding: 0;
+  }
+}
