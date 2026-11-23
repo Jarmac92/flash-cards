@@ -2,7 +2,7 @@
   <div class="top-row">
     <div>
       <mat-label>Deck</mat-label>
-      <mat-select data-testid="study-deck-select" [value]="selectedDeck()" (valueChange)="changeDeck($event)">
+      <mat-select data-testid="study-deck-select" [value]="selectedDeck()" (valueChange)="changeDeck($event)" [panelWidth]="null">
         @for (deck of decks(); track deck.id) {
           <mat-option [value]="deck">{{ deck.name }}</mat-option>
         }

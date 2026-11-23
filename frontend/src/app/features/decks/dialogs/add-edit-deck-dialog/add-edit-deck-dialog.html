@@ -40,7 +40,7 @@
     </mat-form-field>
 
     <mat-form-field>
-      <mat-label>Front of Card Type</mat-label>
+      <mat-label>Deck Type</mat-label>
       <mat-select [formField]="deckForm.type">
         @for (item of deckTypes; track $index) {
           <mat-option [value]="item.value">{{ item.label }}</mat-option>
