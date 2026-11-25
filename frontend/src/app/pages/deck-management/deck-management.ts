@@ -17,6 +17,7 @@ import { WarningDialog } from '../../shared/dialogs/warning-dialog/warning-dialo
 import { AddEditDeckDialog } from '../../features/decks/dialogs/add-edit-deck-dialog/add-edit-deck-dialog';
 import { DeckRequest } from '../../features/decks/api/deck-request.model';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { DatePipe } from '@angular/common';
 @Component({
   selector: 'app-deck-management',
   imports: [
@@ -29,6 +30,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
     MatIconModule,
     MatCheckboxModule,
     MatDialogModule,
+    DatePipe
   ],
   templateUrl: './deck-management.html',
   styleUrl: './deck-management.scss',
@@ -41,7 +43,7 @@ export class DeckManagement {
   private dialogRef: MatDialogRef<AddEditDeckDialog> | MatDialogRef<WarningDialog> | null = null;
 
   dataSource = new MatTableDataSource<Deck>();
-  displayedColumns: string[] = ['select', 'name', 'description', 'type', 'buttons'];
+  displayedColumns: string[] = ['select', 'added', 'name', 'description', 'type', 'buttons'];
   selection = new SelectionModel<Deck>(true, []);
 
   @ViewChild(MatPaginator) paginator!: MatPaginator;
@@ -55,6 +57,7 @@ export class DeckManagement {
         map((decks) =>
           decks
             .filter((deck) => !deck.deletedAt)
+            .sort((a,b) => a.createdAt.getTime() - b.createdAt.getTime())
             .sort((a, b) => {
               if (a.type === b.type) return 0;
               return a.type === 'DeckList' ? -1 : 1;
@@ -68,8 +71,21 @@ export class DeckManagement {
   }
 
   ngAfterViewInit(): void {
-    this.dataSource.paginator = this.paginator;
-    this.dataSource.sort = this.sort;
+    this.dataSource.sortingDataAccessor = (row: Deck, column: string) => {
+      switch(column) {
+        case 'name':
+          return row.name.toLowerCase();
+        case 'description':
+          return row.description?.toLowerCase() || '\uFFFF';
+        case 'added':
+          return row.createdAt.getTime();
+        case 'type':
+          return row.type;
+        default:
+          return '';
+      }
+    }
+
     this.dataSource.filterPredicate = (row: Deck, filter: string): boolean => {
       filter = filter.trim().toLowerCase();
 
@@ -87,6 +103,9 @@ export class DeckManagement {
 
       return false;
     };
+
+    this.dataSource.paginator = this.paginator;
+    this.dataSource.sort = this.sort;
   }
 
   ngOnDestroy(): void {

@@ -180,6 +180,10 @@ export class LocalStateService {
     return this.cardMap.get(cardId)?.name ?? 'Unknown Card';
   }
 
+  decksAssignedToCard(cardId: string): string[] {
+    return this.getDeckCardsByCard(cardId)?.map(dc => this.getDeckName(dc.deckId))
+  }
+
   getDeck(deckId: string): Deck | undefined {
     return this.deckMap.get(deckId);
   }

@@ -1,11 +1,22 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { CardManagement } from './card-management';
-import { createMockCardService, createMockDbService } from '../../../test/mocks';
+import {
+  createMockCardService,
+  createMockDbService,
+  createMockDeckCardService,
+  createMockDeckService,
+} from '../../../test/mocks';
 import { CardService } from '../../features/cards/services/card.service';
 import { MatDialog } from '@angular/material/dialog';
 import { LiveAnnouncer } from '@angular/cdk/a11y';
-import { createBlock, createCard } from '../../../test/factories';
+import {
+  createBlock,
+  createCard,
+  createCardRow,
+  createDeck,
+  createDeckCard,
+} from '../../../test/factories';
 import { createCardRequest } from '../../../test/factories/card-request.factory';
 import { Subject } from 'rxjs';
 import { AddEditCardDialog } from '../../features/cards/dialogs/add-edit-card-dialog/add-edit-card-dialog';
@@ -18,12 +29,16 @@ import { MatButtonHarness } from '@angular/material/button/testing';
 import { MatCheckboxHarness } from '@angular/material/checkbox/testing';
 import { MatSortHeaderHarness } from '@angular/material/sort/testing';
 import { createDialogRef } from '../../../test/components';
+import { DeckService } from '../../features/decks/services/deck.service';
+import { DeckCardService } from '../../features/deck-cards/services/deck-card.service';
 
 describe('CardManagement', () => {
   let fixture: ComponentFixture<CardManagement>;
   let component: CardManagement;
   let cardService: ReturnType<typeof createMockCardService>;
   let dbService: ReturnType<typeof createMockDbService>;
+  let deckService: ReturnType<typeof createMockDeckService>;
+  let deckCardService: ReturnType<typeof createMockDeckCardService>;
 
   let dialog: {
     open: ReturnType<typeof vi.fn>;
@@ -33,13 +48,15 @@ describe('CardManagement', () => {
     announce: ReturnType<typeof vi.fn>;
   };
 
-  const mockBlocks = [createBlock(), createBlock({side: 'Back'})];
+  const mockBlocks = [createBlock(), createBlock({ side: 'Back' })];
 
   async function setup() {
     cardService = createMockCardService([], [], {
       getBlocks: vi.fn((cardId: string) => mockBlocks.filter((block) => block.cardId === cardId)),
     });
     dbService = createMockDbService();
+    deckService = createMockDeckService();
+    deckCardService = createMockDeckCardService();
 
     dialog = {
       open: vi.fn(),
@@ -55,6 +72,8 @@ describe('CardManagement', () => {
         { provide: CardService, useValue: cardService },
         { provide: DbService, useValue: dbService },
         { provide: LiveAnnouncer, useValue: liveAnnouncer },
+        { provide: DeckService, useValue: deckService },
+        { provide: DeckCardService, useValue: deckCardService },
       ],
     })
       .overrideProvider(MatDialog, { useValue: dialog })
@@ -92,6 +111,22 @@ describe('CardManagement', () => {
       expect(component.dataSource.data[0].card).toEqual(activeCard);
     });
 
+    it('loads cards in ascending creation date order', () => {
+      const olderCard = createCard({
+        id: 'card-1',
+        createdAt: new Date('2026-01-01'),
+      });
+
+      const newerCard = createCard({
+        id: 'card-2',
+        createdAt: new Date('2026-02-01'),
+      });
+
+      cardService.cardsSubject.next([newerCard, olderCard]);
+
+      expect(component.dataSource.data.map((row) => row.card)).toEqual([olderCard, newerCard]);
+    });
+
     it('sorts blocks with Front before Back', () => {
       const card = createCard({ id: 'card-1' });
 
@@ -114,21 +149,74 @@ describe('CardManagement', () => {
       expect(component.dataSource.data[0].blocks).toEqual([frontBlock, backBlock]);
     });
 
-    it('sets paginator, sort, and filterPredicate after view init', () => {
+    it('populates deck assignments for each card', () => {
+      const card1 = createCard({ id: 'card-1' });
+      const card2 = createCard({ id: 'card-2' });
+
+      cardService.decksAssignedToCard.mockImplementation((cardId: string) => {
+        return cardId === card1.id ? ['TypeScript', 'JavaScript'] : [];
+      });
+
+      cardService.cardsSubject.next([card1, card2]);
+
+      expect(
+        component.dataSource.data.find((row) => row.card.id === card1.id)?.decksAssigned,
+      ).toEqual(['TypeScript', 'JavaScript']);
+
+      expect(
+        component.dataSource.data.find((row) => row.card.id === card2.id)?.decksAssigned,
+      ).toEqual([]);
+    });
+
+    it('updates displayed deck names when deck state changes', () => {
+      const card = createCard();
+      const deck = createDeck({ name: 'Original Name' });
+
+      cardService.decksAssignedToCard.mockReturnValue(['Original Name']);
+
+      deckService.decksSubject.next([deck]);
+      cardService.cardsSubject.next([card]);
+
+      expect(component.dataSource.data[0].decksAssigned).toEqual(['Original Name']);
+
+      cardService.decksAssignedToCard.mockReturnValue(['Updated Name']);
+
+      deckService.decksSubject.next([{ ...deck, name: 'Updated Name' }]);
+
+      expect(component.dataSource.data[0].decksAssigned).toEqual(['Updated Name']);
+    });
+
+    it('updates displayed assignments when deck-card state changes', () => {
+      const card = createCard();
+      const deckCard = createDeckCard({ cardId: card.id });
+
+      cardService.decksAssignedToCard.mockReturnValue([]);
+      cardService.cardsSubject.next([card]);
+
+      expect(component.dataSource.data[0].decksAssigned).toEqual([]);
+
+      cardService.decksAssignedToCard.mockReturnValue(['Biology']);
+      deckCardService.deckCardsSubject.next([deckCard]);
+
+      expect(component.dataSource.data[0].decksAssigned).toEqual(['Biology']);
+
+      cardService.decksAssignedToCard.mockReturnValue([]);
+      deckCardService.deckCardsSubject.next([]);
+
+      expect(component.dataSource.data[0].decksAssigned).toEqual([]);
+    });
+
+    it('sets paginator and sort after view init', () => {
       component.ngAfterViewInit();
 
       expect(component.dataSource.paginator).toBe(component.paginator);
       expect(component.dataSource.sort).toBe(component.sort);
-      expect(component.dataSource.filterPredicate).toBeDefined();
     });
 
     it('filterPredicate matches card name', () => {
       component.ngAfterViewInit();
 
-      const row = {
-        card: createCard({ name: 'Biology Card' }),
-        blocks: [],
-      };
+      const row = createCardRow({ card: createCard({ name: 'Biology Card' }) });
 
       expect(component.dataSource.filterPredicate(row, 'biology')).toBe(true);
     });
@@ -136,35 +224,36 @@ describe('CardManagement', () => {
     it('filterPredicate matches block text', () => {
       component.ngAfterViewInit();
 
-      const card = createCard({ name: 'Biology Card' });
-
-      const row = {
-        card,
+      const row = createCardRow({
         blocks: [
+          createBlock(),
           createBlock({
-            cardId: card.id,
             textValue: 'Mitochondria is the powerhouse',
           }),
         ],
-      };
+      });
 
       expect(component.dataSource.filterPredicate(row, 'powerhouse')).toBe(true);
+    });
+
+    it('filterPredicate matches any assigned deck name regardless of case', () => {
+      const row = createCardRow({
+        decksAssigned: ['JavaScript', 'TypeScript Testing'],
+      });
+
+      expect(component.dataSource.filterPredicate(row, '  TYPESCRIPT  ')).toBe(true);
     });
 
     it('filterPredicate returns false when no match exists', () => {
       component.ngAfterViewInit();
 
-      const card = createCard({ name: 'Biology Card' });
-
-      const row = {
-        card,
+      const row = createCardRow({
         blocks: [
           createBlock({
-            cardId: card.id,
             textValue: 'Cell membrane',
           }),
         ],
-      };
+      });
 
       expect(component.dataSource.filterPredicate(row, 'history')).toBe(false);
     });
@@ -207,9 +296,48 @@ describe('CardManagement', () => {
       expect(liveAnnouncer.announce).toHaveBeenCalledWith('Sorting cleared');
     });
 
+    it('returns the creation timestamp for the added column', () => {
+      const createdAt = new Date('2026-01-01T12:00:00Z');
+      const row = createCardRow({
+        card: createCard({ createdAt }),
+      });
+
+      expect(component.dataSource.sortingDataAccessor(row, 'added')).toBe(createdAt.getTime());
+    });
+
+    it('returns the lowercase card name for the name column', () => {
+      const row = createCardRow({
+        card: createCard({ name: 'TypeScript Testing' }),
+      });
+
+      expect(component.dataSource.sortingDataAccessor(row, 'name')).toBe('typescript testing');
+    });
+
+    it('returns 1 when the card is assigned to a deck', () => {
+      const row = createCardRow({
+        decksAssigned: ['TypeScript'],
+      });
+
+      expect(component.dataSource.sortingDataAccessor(row, 'decks')).toBe(1);
+    });
+
+    it('returns -1 when the card is not assigned to a deck', () => {
+      const row = createCardRow({
+        decksAssigned: [],
+      });
+
+      expect(component.dataSource.sortingDataAccessor(row, 'decks')).toBe(-1);
+    });
+
+    it('returns an empty string for an unsupported column', () => {
+      const row = createCardRow();
+
+      expect(component.dataSource.sortingDataAccessor(row, 'unknown')).toBe('');
+    });
+
     it('detects when all rows are selected', () => {
-      const row1 = { card: createCard({ name: 'One' }), blocks: [] };
-      const row2 = { card: createCard({ name: 'Two' }), blocks: [] };
+      const row1 = { card: createCard({ name: 'One' }), blocks: [], decksAssigned: [] };
+      const row2 = { card: createCard({ name: 'Two' }), blocks: [], decksAssigned: [] };
 
       component.dataSource.data = [row1, row2];
 
@@ -219,8 +347,8 @@ describe('CardManagement', () => {
     });
 
     it('selects all rows when not all are selected', () => {
-      const row1 = { card: createCard({ name: 'One' }), blocks: [] };
-      const row2 = { card: createCard({ name: 'Two' }), blocks: [] };
+      const row1 = { card: createCard({ name: 'One' }), blocks: [], decksAssigned: [] };
+      const row2 = { card: createCard({ name: 'Two' }), blocks: [], decksAssigned: [] };
 
       component.dataSource.data = [row1, row2];
 
@@ -230,8 +358,8 @@ describe('CardManagement', () => {
     });
 
     it('clears selection when all rows are selected', () => {
-      const row1 = { card: createCard({ name: 'One' }), blocks: [] };
-      const row2 = { card: createCard({ name: 'Two' }), blocks: [] };
+      const row1 = { card: createCard({ name: 'One' }), blocks: [], decksAssigned: [] };
+      const row2 = { card: createCard({ name: 'Two' }), blocks: [], decksAssigned: [] };
 
       component.dataSource.data = [row1, row2];
       component.selection.select(row1, row2);
@@ -242,7 +370,7 @@ describe('CardManagement', () => {
     });
 
     it('returns checkbox label for deselecting all', () => {
-      const row = { card: createCard({ name: 'One' }), blocks: [] };
+      const row = { card: createCard({ name: 'One' }), blocks: [], decksAssigned: [] };
 
       component.dataSource.data = [row];
       component.selection.select(row);
@@ -251,7 +379,7 @@ describe('CardManagement', () => {
     });
 
     it('returns checkbox label for a selected row', () => {
-      const row = { card: createCard({ name: 'Card One' }), blocks: [] };
+      const row = createCardRow({ card: createCard({ name: 'Card One' }) });
 
       component.selection.select(row);
 
@@ -259,13 +387,13 @@ describe('CardManagement', () => {
     });
 
     it('returns checkbox label for an unselected row', () => {
-      const row = { card: createCard({ name: 'Card One' }), blocks: [] };
+      const row = createCardRow({ card: createCard({ name: 'Card One' }) });
 
       expect(component.checkboxLabel(row)).toBe('select row Card One');
     });
 
     it('toggles expanded card', () => {
-      const row = { card: createCard(), blocks: [] };
+      const row = createCardRow();
 
       component.toggle(row);
 
@@ -337,8 +465,7 @@ describe('CardManagement', () => {
     });
 
     it('opens warning dialog and deletes selected cards when confirmed', () => {
-      const card = createCard();
-      const row = { card, blocks: [] };
+      const row = createCardRow();
 
       component.selection.select(row);
 
@@ -354,13 +481,12 @@ describe('CardManagement', () => {
         },
       });
 
-      expect(cardService.delete).toHaveBeenCalledWith([card]);
+      expect(cardService.delete).toHaveBeenCalledWith([row.card]);
       expect(component.selection.isEmpty()).toBe(true);
     });
 
     it('does not delete selected cards when warning dialog is cancelled', () => {
-      const card = createCard();
-      const row = { card, blocks: [] };
+      const row = createCardRow();
 
       component.selection.select(row);
 
@@ -374,14 +500,13 @@ describe('CardManagement', () => {
     });
 
     it('removeCards deletes selected cards and clears selection', () => {
-      const card = createCard();
-      const row = { card, blocks: [] };
+      const row = createCardRow();
 
       component.selection.select(row);
 
       component.removeCards().subscribe();
 
-      expect(cardService.delete).toHaveBeenCalledWith([card]);
+      expect(cardService.delete).toHaveBeenCalledWith([row.card]);
       expect(component.selection.isEmpty()).toBe(true);
     });
 

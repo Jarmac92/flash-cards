@@ -129,3 +129,14 @@ tr.card-row:not(.example-expanded-row):active {
 .no-data {
   text-align: center;
 }
+
+.no-decks-assigned {
+  color: orangered;
+  font-size: small;
+}
+
+.deck-list-item {
+  @include mat.list-overrides((
+    list-item-label-text-size: 0.875rem,
+  ));
+}

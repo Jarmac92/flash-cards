@@ -4,4 +4,5 @@ export interface DisplayCard
 {
     card: FlashCard;
     blocks: CardBlock[];
+    decksAssigned: string[];
 }

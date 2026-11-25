@@ -85,10 +85,25 @@ describe('DeckManagement', () => {
       expect(component.dataSource.data[0]).toEqual(activeDeck);
     });
 
+    it('loads decks in ascending creation date order', () => {
+      const olderDeck = createDeck({
+        createdAt: new Date('2026-01-01'),
+      });
+
+      const newerDeck = createDeck({
+        createdAt: new Date('2026-02-01'),
+      });
+
+      deckService.decksSubject.next([newerDeck, olderDeck]);
+
+      expect(component.dataSource.data[0]).toEqual(olderDeck);
+      expect(component.dataSource.data[1]).toEqual(newerDeck);
+    });
+
     it('sorts decks with deck lists before decks', () => {
-      const deckList = createDeck({id: 'deck-1', type: 'DeckList'});
-      const deck1 = createDeck({id: 'deck-2', type: 'Deck'});
-      const deck2 = createDeck({id: 'deck-3', type: 'Deck'});
+      const deckList = createDeck({ id: 'deck-1', type: 'DeckList' });
+      const deck1 = createDeck({ id: 'deck-2', type: 'Deck' });
+      const deck2 = createDeck({ id: 'deck-3', type: 'Deck' });
 
       deckService.decksSubject.next([deck1, deckList, deck2]);
 
@@ -97,18 +112,17 @@ describe('DeckManagement', () => {
       expect(component.dataSource.data[2]).toEqual(deck2);
     });
 
-    it('sets paginator, sort, and filterPredicate after view init', () => {
+    it('sets paginator and sort after view init', () => {
       component.ngAfterViewInit();
 
       expect(component.dataSource.paginator).toBe(component.paginator);
       expect(component.dataSource.sort).toBe(component.sort);
-      expect(component.dataSource.filterPredicate).toBeDefined();
     });
 
     it('filterPredicate matches deck name', () => {
       component.ngAfterViewInit();
 
-      const row = createDeck({name: 'Physics'});
+      const row = createDeck({ name: 'Physics' });
 
       expect(component.dataSource.filterPredicate(row, 'Physics')).toBe(true);
     });
@@ -116,7 +130,7 @@ describe('DeckManagement', () => {
     it('filterPredicate matches description text', () => {
       component.ngAfterViewInit();
 
-      const row = createDeck({description: 'I need to pass this class'});
+      const row = createDeck({ description: 'I need to pass this class' });
 
       expect(component.dataSource.filterPredicate(row, 'pass')).toBe(true);
     });
@@ -167,6 +181,39 @@ describe('DeckManagement', () => {
       expect(liveAnnouncer.announce).toHaveBeenCalledWith('Sorting cleared');
     });
 
+    it('returns the lowercase deck name for the name column', () => {
+      const row = createDeck({ name: 'Typescript Testing' });
+
+      expect(component.dataSource.sortingDataAccessor(row, 'name')).toBe('typescript testing');
+    });
+
+    it('returns the lowercase description name for the description column', () => {
+      const row = createDeck({ description: 'This is for TeSting' });
+
+      expect(component.dataSource.sortingDataAccessor(row, 'description')).toBe(
+        'this is for testing',
+      );
+    });
+
+    it('returns the sentinel for the description column when description is null', () => {
+      const row = createDeck({ description: null });
+
+      expect(component.dataSource.sortingDataAccessor(row, 'description')).toBe('\uFFFF');
+    });
+
+    it('returns the creation timestamp for the added column', () => {
+      const createdAt = new Date('2026-01-01T12:00:00Z');
+      const row = createDeck({ createdAt: createdAt });
+
+      expect(component.dataSource.sortingDataAccessor(row, 'added')).toBe(createdAt.getTime());
+    });
+
+    it('returns an empty string for an unsupported column', () => {
+      const row = createDeck();
+
+      expect(component.dataSource.sortingDataAccessor(row, 'unknown')).toBe('');
+    });
+
     it('detects when all rows are selected', () => {
       const row1 = createDeck();
       const row2 = createDeck();
@@ -211,7 +258,7 @@ describe('DeckManagement', () => {
     });
 
     it('returns checkbox label for a selected row', () => {
-      const row = createDeck({'name': 'Deck One'});
+      const row = createDeck({ name: 'Deck One' });
 
       component.selection.select(row);
 
@@ -219,7 +266,7 @@ describe('DeckManagement', () => {
     });
 
     it('returns checkbox label for an unselected row', () => {
-      const row = createDeck({'name': 'Deck One'});
+      const row = createDeck({ name: 'Deck One' });
 
       expect(component.checkboxLabel(row)).toBe('select row Deck One');
     });
@@ -471,7 +518,7 @@ describe('DeckManagement', () => {
 
       expect(dialog.open).toHaveBeenCalledWith(AddEditDeckDialog, {
         data: {
-          deck: deck1
+          deck: deck1,
         },
       });
 

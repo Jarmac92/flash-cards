@@ -6,7 +6,7 @@ import { MatTableDataSource, MatTableModule } from '@angular/material/table';
 import { MatSort, MatSortModule, Sort } from '@angular/material/sort';
 import { MatPaginator, MatPaginatorModule } from '@angular/material/paginator';
 import { DisplayCard } from '../../features/cards/display';
-import { filter, finalize, map, Observable, switchMap, tap } from 'rxjs';
+import { combineLatest, filter, finalize, map, Observable, switchMap, tap } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -19,6 +19,11 @@ import { AddEditCardDialog } from '../../features/cards/dialogs/add-edit-card-di
 import { WarningDialog } from '../../shared/dialogs/warning-dialog/warning-dialog';
 import { CardBlock, FlashCard } from '../../features/cards/models';
 import { CardRequest } from '../../features/cards/api';
+import { DatePipe } from '@angular/common';
+import { MatMenuModule } from '@angular/material/menu';
+import { MatListModule } from '@angular/material/list';
+import { DeckService } from '../../features/decks/services/deck.service';
+import { DeckCardService } from '../../features/deck-cards/services/deck-card.service';
 
 @Component({
   selector: 'app-card-management',
@@ -33,19 +38,24 @@ import { CardRequest } from '../../features/cards/api';
     MatCheckboxModule,
     MatCardModule,
     MatDialogModule,
+    MatMenuModule,
+    MatListModule,
+    DatePipe,
   ],
   templateUrl: './card-management.html',
   styleUrl: './card-management.scss',
 })
 export class CardManagement {
   private readonly cardService = inject(CardService);
+  private readonly deckService = inject(DeckService);
+  private readonly deckCardService = inject(DeckCardService);
   private readonly destroyRef = inject(DestroyRef);
   private liveAnnouncer = inject(LiveAnnouncer);
   private dialog = inject(MatDialog);
   private dialogRef: MatDialogRef<AddEditCardDialog> | MatDialogRef<WarningDialog> | null = null;
 
   dataSource = new MatTableDataSource<DisplayCard>();
-  displayedColumns: string[] = ['select', 'name', 'expand', 'buttons'];
+  displayedColumns: string[] = ['select', 'added', 'name', 'expand', 'decks', 'buttons'];
   selection = new SelectionModel<DisplayCard>(true, []);
   expandedCard: DisplayCard | null = null;
 
@@ -53,17 +63,23 @@ export class CardManagement {
   @ViewChild(MatSort) sort!: MatSort;
 
   ngOnInit(): void {
-    this.cardService.cardStates$
+    combineLatest([
+      this.cardService.cardStates$,
+      this.deckService.decks$,
+      this.deckCardService.deckCards$,
+    ])
       .pipe(
-        map(([cards]) =>
+        map(([[cards]]) =>
           cards
             .filter((card) => !card.deletedAt)
+            .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
             .map((card) => ({
               card,
               blocks: [...this.cardService.getBlocks(card.id)].sort((a, b) => {
                 if (a.side === b.side) return 0;
                 return a.side === 'Front' ? -1 : 1;
               }),
+              decksAssigned: this.cardService.decksAssignedToCard(card.id),
             })),
         ),
         takeUntilDestroyed(this.destroyRef),
@@ -74,8 +90,19 @@ export class CardManagement {
   }
 
   ngAfterViewInit(): void {
-    this.dataSource.paginator = this.paginator;
-    this.dataSource.sort = this.sort;
+    this.dataSource.sortingDataAccessor = (row: DisplayCard, column: string) => {
+      switch (column) {
+        case 'added':
+          return row.card.createdAt.getTime();
+        case 'name':
+          return row.card.name.toLowerCase();
+        case 'decks':
+          return row.decksAssigned.length ? 1 : -1;
+        default:
+          return '';
+      }
+    };
+
     this.dataSource.filterPredicate = (row: DisplayCard, filter: string): boolean => {
       filter = filter.trim().toLowerCase();
 
@@ -83,8 +110,15 @@ export class CardManagement {
         return true;
       }
 
+      if (row.decksAssigned.some((str) => str.toLowerCase().includes(filter))) {
+        return true;
+      }
+
       return row.blocks.some((block) => block.textValue?.toLowerCase().includes(filter));
     };
+
+    this.dataSource.paginator = this.paginator;
+    this.dataSource.sort = this.sort;
   }
 
   ngOnDestroy(): void {

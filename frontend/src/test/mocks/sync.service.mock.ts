@@ -1,8 +1,11 @@
-import { BehaviorSubject, Observable, of } from "rxjs";
+import { BehaviorSubject, map, Observable, of } from "rxjs";
 import { OfflineRequest } from "../../app/core/models";
+import { Signal } from "@angular/core";
+import { toSignal } from "@angular/core/rxjs-interop";
 
 type MockSyncService = {
   queue$: Observable<OfflineRequest[]>;
+  readonly queueCount: Signal<number>;
   syncingSubject: BehaviorSubject<boolean>;
   isSyncing$: Observable<boolean>;
   requestSync: ReturnType<typeof vi.fn>;
@@ -30,6 +33,13 @@ export function createMockSyncService(
   return {
     queue$: queueSubject.asObservable(),
     syncingSubject,
+    queueCount: toSignal(
+    queueSubject.pipe(map((items) => items.length)),
+    {
+      requireSync: true,
+      manualCleanup: true,
+    },
+  ),
     isSyncing$: syncingSubject.asObservable(),
     requestSync: vi.fn(),
     syncLock: vi.fn(() => of(void 0)),

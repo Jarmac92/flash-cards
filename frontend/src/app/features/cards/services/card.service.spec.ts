@@ -57,6 +57,16 @@ describe('CardService', () => {
   });
 
   it('gets card deleted status from local state', () => {
+    localState.decksAssignedToCard.mockReturnValue('Card Deck Name');
+
+    const result = service.decksAssignedToCard(mockCard.id);
+
+    expect(localState.decksAssignedToCard).toHaveBeenCalledWith(mockCard.id);
+
+    expect(result).toEqual('Card Deck Name');
+  });
+
+  it('gets deck names for card from local state', () => {
     localState.cardDeleted.mockReturnValue(false);
 
     const result = service.cardDeleted(mockCard.id);

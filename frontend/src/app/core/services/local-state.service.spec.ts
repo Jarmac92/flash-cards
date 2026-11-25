@@ -260,6 +260,22 @@ describe('LocalState', () => {
 
       expect(service.cardDeleted('missing')).toBe(false);
     });
+
+    it('returns deck names assigned to card', async () => {
+      await initializeState({
+        cards: [mockCard],
+        deckCards: [mockDeckCard],
+        decks: [mockDeck]
+      });
+
+      expect(service.decksAssignedToCard('card-1')).toEqual([mockDeck.name]);
+    });
+
+    it('returns an empty array when no decks assigned to card', async () => {
+      await initializeState();
+
+      expect(service.decksAssignedToCard('card-1')).toEqual([]);
+    });
   });
 
   describe('blocks', () => {

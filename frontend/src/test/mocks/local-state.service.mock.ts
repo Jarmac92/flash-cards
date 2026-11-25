@@ -37,6 +37,7 @@ type MockLocalStateService = {
   getDeckChildren: ReturnType<typeof vi.fn>;
   getCurrentSequence: ReturnType<typeof vi.fn>;
   setBackendVersion: ReturnType<typeof vi.fn>;
+  decksAssignedToCard: ReturnType<typeof vi.fn>;
 };
 
 export function createMockLocalStateService(
@@ -86,6 +87,7 @@ export function createMockLocalStateService(
     getDeckChildren: vi.fn(),
     getCurrentSequence: vi.fn(),
     setBackendVersion: vi.fn(() => of(void 0)),
+    decksAssignedToCard: vi.fn(),
     ...overrides,
   };
 }

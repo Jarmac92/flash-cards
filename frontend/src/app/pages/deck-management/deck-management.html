@@ -43,6 +43,21 @@
       </td>
     </ng-container>
 
+    <ng-container matColumnDef="added">
+      <th
+        mat-header-cell
+        *matHeaderCellDef
+        mat-sort-header
+        sortActionDescription="Sort by date added"
+        class="deck-header-cell"
+      >
+        Added
+      </th>
+      <td mat-cell *matCellDef="let row" class="deck-cell" [title]="row.createdAt">
+        {{ row.createdAt | date:'yyyy-MM-dd' }}
+      </td>
+    </ng-container>
+
     <ng-container matColumnDef="name">
       <th
         mat-header-cell

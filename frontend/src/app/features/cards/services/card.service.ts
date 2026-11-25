@@ -1,5 +1,5 @@
 import { inject, Injectable } from '@angular/core';
-import { Observable, forkJoin, switchMap, map } from 'rxjs';
+import { Observable } from 'rxjs';
 import { DbService, LocalStateService, DeckStateService } from '../../../core/services';
 import { CardRequest } from '../api';
 import { FlashCard, CardBlock } from '../models';
@@ -29,6 +29,10 @@ export class CardService {
 
   getName(cardId: string): string {
     return this.localState.getCardName(cardId);
+  }
+
+  decksAssignedToCard(cardId: string) : string[] {
+    return this.localState.decksAssignedToCard(cardId);
   }
 
   add(request: CardRequest): Observable<void> {
