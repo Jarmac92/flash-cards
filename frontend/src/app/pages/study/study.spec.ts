@@ -156,325 +156,303 @@ describe('Study', () => {
     });
 
     it('includes cards with no progress in the study queue', () => {
-  const deck = component.decks()[0];
+      const deck = component.decks()[0];
 
-  progressService.getDeckProgress.mockReturnValue([]);
+      progressService.getDeckProgress.mockReturnValue([]);
 
-  component.changeValues(deck.id);
+      component.changeValues(deck.id);
 
-  expect(component.selectedDeckCards()).toHaveLength(1);
-});
+      expect(component.selectedDeckCards()).toHaveLength(1);
+    });
 
-it('includes cards whose progress is due', () => {
-  const deck = component.decks()[0];
+    it('includes cards whose progress is due', () => {
+      const deck = component.decks()[0];
 
-  const progress = createProgress({
-    cardId: initialDeckCard.cardId,
-    deckId: deck.id,
-    deckListId: DeckContext.DeckOnly,
-    nextReview: new Date(Date.now() - 60_000),
-  });
+      const progress = createProgress({
+        cardId: initialDeckCard.cardId,
+        deckId: deck.id,
+        deckListId: DeckContext.DeckOnly,
+        nextReview: new Date(Date.now() - 60_000),
+      });
 
-  progressService.getDeckProgress.mockReturnValue([progress]);
+      progressService.getDeckProgress.mockReturnValue([progress]);
 
-  component.changeValues(deck.id);
+      component.changeValues(deck.id);
 
-  expect(component.selectedDeckCards()).toContainEqual(initialDeckCard);
-  expect(component.selectedProgress()).toEqual(progress);
-});
+      expect(component.selectedDeckCards()).toContainEqual(initialDeckCard);
+      expect(component.selectedProgress()).toEqual(progress);
+    });
 
-it('excludes cards whose progress is not due', () => {
-  const deck = component.decks()[0];
+    it('excludes cards whose progress is not due', () => {
+      const deck = component.decks()[0];
 
-  const progress = createProgress({
-    cardId: initialDeckCard.cardId,
-    deckId: deck.id,
-    deckListId: DeckContext.DeckOnly,
-    nextReview: new Date(Date.now() + 60_000),
-  });
+      const progress = createProgress({
+        cardId: initialDeckCard.cardId,
+        deckId: deck.id,
+        deckListId: DeckContext.DeckOnly,
+        nextReview: new Date(Date.now() + 60_000),
+      });
 
-  progressService.getDeckProgress.mockReturnValue([progress]);
+      progressService.getDeckProgress.mockReturnValue([progress]);
 
-  component.changeValues(deck.id);
+      component.changeValues(deck.id);
 
-  expect(component.selectedDeckCards()).toEqual([]);
-  expect(component.selectedDeckCard()).toBeNull();
-  expect(component.selectedCard()).toBeNull();
-});
+      expect(component.selectedDeckCards()).toEqual([]);
+      expect(component.selectedDeckCard()).toBeNull();
+      expect(component.selectedCard()).toBeNull();
+    });
 
-   it('selects the first child deck when a deck list is selected', () => {
-  const deckList = createDeck({
-    id: crypto.randomUUID(),
-    type: 'DeckList',
-  });
+    it('selects the first child deck when a deck list is selected', () => {
+      const deckList = createDeck({
+        id: crypto.randomUUID(),
+        type: 'DeckList',
+      });
 
-  const childDeck = createDeck({
-    id: crypto.randomUUID(),
-    type: 'Deck',
-  });
+      const childDeck = createDeck({
+        id: crypto.randomUUID(),
+        type: 'Deck',
+      });
 
-  component.decks.set([deckList, childDeck]);
+      component.decks.set([deckList, childDeck]);
 
-  deckChildService.getDeckChildrenByParent.mockReturnValue([
-    createDeckChild({
-      parentDeckId: deckList.id,
-      childDeckId: childDeck.id,
-    }),
-  ]);
+      deckChildService.getDeckChildrenByParent.mockReturnValue([
+        createDeckChild({
+          parentDeckId: deckList.id,
+          childDeckId: childDeck.id,
+        }),
+      ]);
 
-  deckCardService.getDeckCardsByDeck.mockReturnValue([]);
+      deckCardService.getDeckCardsByDeck.mockReturnValue([]);
 
-  component.changeDeck(deckList);
+      component.changeDeck(deckList);
 
-  expect(component.selectedDeck()).toEqual(deckList);
-  expect(component.subDecks()).toEqual([childDeck]);
-  expect(component.selectedSubDeck()).toEqual(childDeck);
+      expect(component.selectedDeck()).toEqual(deckList);
+      expect(component.subDecks()).toEqual([childDeck]);
+      expect(component.selectedSubDeck()).toEqual(childDeck);
 
-  expect(progressService.getDeckProgress).toHaveBeenCalledWith(
-    childDeck.id,
-    deckList.id,
-  );
+      expect(progressService.getDeckProgress).toHaveBeenCalledWith(childDeck.id, deckList.id);
 
-  expect(deckCardService.getDeckCardsByDeck).toHaveBeenCalledWith(
-    childDeck.id,
-  );
-});
+      expect(deckCardService.getDeckCardsByDeck).toHaveBeenCalledWith(childDeck.id);
+    });
 
-it('clears study state when a deck list has no child decks', () => {
-  const deckList = createDeck({
-    id: crypto.randomUUID(),
-    type: 'DeckList',
-  });
+    it('clears study state when a deck list has no child decks', () => {
+      const deckList = createDeck({
+        id: crypto.randomUUID(),
+        type: 'DeckList',
+      });
 
-  component.decks.set([deckList]);
+      component.decks.set([deckList]);
 
-  component.selectedDeckCards.set([createDeckCard()]);
-  component.selectedDeckCard.set(component.selectedDeckCards()[0]);
-  component.selectedCard.set(createCard());
+      component.selectedDeckCards.set([createDeckCard()]);
+      component.selectedDeckCard.set(component.selectedDeckCards()[0]);
+      component.selectedCard.set(createCard());
 
-  deckChildService.getDeckChildrenByParent.mockReturnValue([]);
+      deckChildService.getDeckChildrenByParent.mockReturnValue([]);
 
-  component.changeDeck(deckList);
+      component.changeDeck(deckList);
 
-  expect(component.subDecks()).toEqual([]);
-  expect(component.selectedSubDeck()).toBeNull();
-  expect(component.selectedDeckCards()).toEqual([]);
-  expect(component.selectedDeckCard()).toBeNull();
-  expect(component.selectedCard()).toBeNull();
-});
+      expect(component.subDecks()).toEqual([]);
+      expect(component.selectedSubDeck()).toBeNull();
+      expect(component.selectedDeckCards()).toEqual([]);
+      expect(component.selectedDeckCard()).toBeNull();
+      expect(component.selectedCard()).toBeNull();
+    });
 
-it('changes the selected subdeck and reloads its study state', () => {
-  const deckList = createDeck({
-    id: crypto.randomUUID(),
-    type: 'DeckList',
-  });
+    it('changes the selected subdeck and reloads its study state', () => {
+      const deckList = createDeck({
+        id: crypto.randomUUID(),
+        type: 'DeckList',
+      });
 
-  const subDeck = createDeck({
-    id: crypto.randomUUID(),
-    type: 'Deck',
-  });
+      const subDeck = createDeck({
+        id: crypto.randomUUID(),
+        type: 'Deck',
+      });
 
-  component.selectedDeck.set(deckList);
+      component.selectedDeck.set(deckList);
 
-  component.changeSubDeck(subDeck);
+      component.changeSubDeck(subDeck);
 
-  expect(component.selectedSubDeck()).toEqual(subDeck);
+      expect(component.selectedSubDeck()).toEqual(subDeck);
 
-  expect(progressService.getDeckProgress).toHaveBeenCalledWith(
-    subDeck.id,
-    deckList.id,
-  );
+      expect(progressService.getDeckProgress).toHaveBeenCalledWith(subDeck.id, deckList.id);
 
-  expect(deckCardService.getDeckCardsByDeck).toHaveBeenCalledWith(
-    subDeck.id,
-  );
-});
+      expect(deckCardService.getDeckCardsByDeck).toHaveBeenCalledWith(subDeck.id);
+    });
 
     it('moves to the next card', () => {
-  const deckId = component.selectedDeck()!.id;
+      const deckId = component.selectedDeck()!.id;
 
-  const first = createDeckCard({
-    cardId: crypto.randomUUID(),
-    deckId,
-  });
+      const first = createDeckCard({
+        cardId: crypto.randomUUID(),
+        deckId,
+      });
 
-  const second = createDeckCard({
-    cardId: crypto.randomUUID(),
-    deckId,
-  });
+      const second = createDeckCard({
+        cardId: crypto.randomUUID(),
+        deckId,
+      });
 
-  component.selectedDeckCards.set([first, second]);
-  component.selectedDeckCard.set(first);
+      component.selectedDeckCards.set([first, second]);
+      component.selectedDeckCard.set(first);
 
-  cardService.getCard.mockImplementation((id: string) =>
-    createCard({ id }),
-  );
-  cardService.getBlocks.mockReturnValue([]);
+      cardService.getCard.mockImplementation((id: string) => createCard({ id }));
+      cardService.getBlocks.mockReturnValue([]);
 
-  component.goToPosition(1);
+      component.goToPosition(1);
 
-  expect(component.selectedDeckCard()).toEqual(second);
-});
+      expect(component.selectedDeckCard()).toEqual(second);
+    });
 
-it('wraps from the last card to the first card', () => {
-  const deckId = component.selectedDeck()!.id;
+    it('wraps from the last card to the first card', () => {
+      const deckId = component.selectedDeck()!.id;
 
-  const first = createDeckCard({
-    cardId: crypto.randomUUID(),
-    deckId,
-  });
+      const first = createDeckCard({
+        cardId: crypto.randomUUID(),
+        deckId,
+      });
 
-  const second = createDeckCard({
-    cardId: crypto.randomUUID(),
-    deckId,
-  });
+      const second = createDeckCard({
+        cardId: crypto.randomUUID(),
+        deckId,
+      });
 
-  component.selectedDeckCards.set([first, second]);
-  component.selectedDeckCard.set(second);
+      component.selectedDeckCards.set([first, second]);
+      component.selectedDeckCard.set(second);
 
-  cardService.getCard.mockImplementation((id: string) =>
-    createCard({ id }),
-  );
-  cardService.getBlocks.mockReturnValue([]);
+      cardService.getCard.mockImplementation((id: string) => createCard({ id }));
+      cardService.getBlocks.mockReturnValue([]);
 
-  component.goToPosition(1);
+      component.goToPosition(1);
 
-  expect(component.selectedDeckCard()).toEqual(first);
-});
+      expect(component.selectedDeckCard()).toEqual(first);
+    });
 
-it('wraps from the first card to the last card', () => {
-  const deckId = component.selectedDeck()!.id;
+    it('wraps from the first card to the last card', () => {
+      const deckId = component.selectedDeck()!.id;
 
-  const first = createDeckCard({
-    cardId: crypto.randomUUID(),
-    deckId,
-  });
+      const first = createDeckCard({
+        cardId: crypto.randomUUID(),
+        deckId,
+      });
 
-  const second = createDeckCard({
-    cardId: crypto.randomUUID(),
-    deckId,
-  });
+      const second = createDeckCard({
+        cardId: crypto.randomUUID(),
+        deckId,
+      });
 
-  component.selectedDeckCards.set([first, second]);
-  component.selectedDeckCard.set(first);
+      component.selectedDeckCards.set([first, second]);
+      component.selectedDeckCard.set(first);
 
-  cardService.getCard.mockImplementation((id: string) =>
-    createCard({ id }),
-  );
-  cardService.getBlocks.mockReturnValue([]);
+      cardService.getCard.mockImplementation((id: string) => createCard({ id }));
+      cardService.getBlocks.mockReturnValue([]);
 
-  component.goToPosition(-1);
+      component.goToPosition(-1);
 
-  expect(component.selectedDeckCard()).toEqual(second);
-});
+      expect(component.selectedDeckCard()).toEqual(second);
+    });
 
-it('returns to the first card when position increment is zero', () => {
-  const deckId = component.selectedDeck()!.id;
+    it('returns to the first card when position increment is zero', () => {
+      const deckId = component.selectedDeck()!.id;
 
-  const first = createDeckCard({
-    cardId: crypto.randomUUID(),
-    deckId,
-  });
+      const first = createDeckCard({
+        cardId: crypto.randomUUID(),
+        deckId,
+      });
 
-  const second = createDeckCard({
-    cardId: crypto.randomUUID(),
-    deckId,
-  });
+      const second = createDeckCard({
+        cardId: crypto.randomUUID(),
+        deckId,
+      });
 
-  component.selectedDeckCards.set([first, second]);
-  component.selectedDeckCard.set(second);
+      component.selectedDeckCards.set([first, second]);
+      component.selectedDeckCard.set(second);
 
-  cardService.getCard.mockImplementation((id: string) =>
-    createCard({ id }),
-  );
-  cardService.getBlocks.mockReturnValue([]);
+      cardService.getCard.mockImplementation((id: string) => createCard({ id }));
+      cardService.getBlocks.mockReturnValue([]);
 
-  component.goToPosition(0);
+      component.goToPosition(0);
 
-  expect(component.selectedDeckCard()).toEqual(first);
-});
+      expect(component.selectedDeckCard()).toEqual(first);
+    });
 
-it('does nothing when navigating an empty study queue', () => {
-  component.selectedDeckCards.set([]);
-  component.selectedDeckCard.set(null);
+    it('does nothing when navigating an empty study queue', () => {
+      component.selectedDeckCards.set([]);
+      component.selectedDeckCard.set(null);
 
-  component.goToPosition(1);
+      component.goToPosition(1);
 
-  expect(component.selectedDeckCard()).toBeNull();
-});
+      expect(component.selectedDeckCard()).toBeNull();
+    });
 
-   it('updates difficulty for the current deck card', () => {
-  const originalDeckCard = component.selectedDeckCard()!;
+    it('updates difficulty for the current deck card', () => {
+      const originalDeckCard = component.selectedDeckCard()!;
 
-  deckService.edit.mockReturnValue(of(void 0));
+      deckService.edit.mockReturnValue(of(void 0));
 
-  component.setDifficulty('Hard');
+      component.setDifficulty('Hard');
 
-  expect(component.selectedDeckCard()).toEqual({
-    ...originalDeckCard,
-    difficulty: 'Hard',
-  });
-
-  expect(deckService.edit).toHaveBeenCalledWith({
-    deck: component.selectedDeck(),
-    deckCards: [
-      expect.objectContaining({
-        cardId: originalDeckCard.cardId,
+      expect(component.selectedDeckCard()).toEqual({
+        ...originalDeckCard,
         difficulty: 'Hard',
-      }),
-    ],
-    deckChildren: [],
-  });
-});
+      });
 
-   it('updates difficulty using the subdeck when studying a deck list', () => {
-  const deckList = createDeck({
-    id: crypto.randomUUID(),
-    type: 'DeckList',
-  });
+      expect(deckService.edit).toHaveBeenCalledWith({
+        deck: component.selectedDeck(),
+        deckCards: [
+          expect.objectContaining({
+            cardId: originalDeckCard.cardId,
+            difficulty: 'Hard',
+          }),
+        ],
+        deckChildren: [],
+      });
+    });
 
-  const subDeck = createDeck({
-    id: crypto.randomUUID(),
-    type: 'Deck',
-  });
+    it('updates difficulty using the subdeck when studying a deck list', () => {
+      const deckList = createDeck({
+        id: crypto.randomUUID(),
+        type: 'DeckList',
+      });
 
-  const deckCard = createDeckCard({
-    deckId: subDeck.id,
-  });
+      const subDeck = createDeck({
+        id: crypto.randomUUID(),
+        type: 'Deck',
+      });
 
-  component.selectedDeck.set(deckList);
-  component.selectedSubDeck.set(subDeck);
-  component.selectedDeckCards.set([deckCard]);
-  component.selectedDeckCard.set(deckCard);
+      const deckCard = createDeckCard({
+        deckId: subDeck.id,
+      });
 
-  deckService.edit.mockReturnValue(of(void 0));
+      component.selectedDeck.set(deckList);
+      component.selectedSubDeck.set(subDeck);
+      component.selectedDeckCards.set([deckCard]);
+      component.selectedDeckCard.set(deckCard);
 
-  component.setDifficulty('Hard');
+      deckService.edit.mockReturnValue(of(void 0));
 
-  expect(component.selectedDeckCard()?.difficulty).toBe('Hard');
+      component.setDifficulty('Hard');
 
-  expect(deckService.edit).toHaveBeenCalledWith({
-    deck: subDeck,
-    deckCards: [
-      expect.objectContaining({
-        cardId: deckCard.cardId,
-        difficulty: 'Hard',
-      }),
-    ],
-    deckChildren: [],
-  });
-});
+      expect(component.selectedDeckCard()?.difficulty).toBe('Hard');
 
-    it('resets regular deck progress for tomorrow', async () => {
+      expect(deckService.edit).toHaveBeenCalledWith({
+        deck: subDeck,
+        deckCards: [
+          expect.objectContaining({
+            cardId: deckCard.cardId,
+            difficulty: 'Hard',
+          }),
+        ],
+        deckChildren: [],
+      });
+    });
+
+    it('resets regular deck progress', async () => {
       progressService.reset.mockReturnValue(of(void 0));
-
-      const before = new Date();
-      before.setDate(before.getDate() + 1);
 
       await firstValueFrom(component.resetProgress());
 
-      const after = new Date();
-      after.setDate(after.getDate() + 1);
+      const time = new Date();
 
       expect(progressService.reset).toHaveBeenCalledOnce();
 
@@ -483,250 +461,230 @@ it('does nothing when navigating an empty study queue', () => {
       expect(request.deckId).toBe(component.selectedDeck()!.id);
       expect(request.deckListId).toBe(DeckContext.DeckOnly);
 
-      expect(request.nextReview.getTime()).toBeGreaterThanOrEqual(before.getTime());
-
-      expect(request.nextReview.getTime()).toBeLessThanOrEqual(after.getTime());
+      expect(request.nextReview.getTime()).toBeLessThanOrEqual(time.getTime());
     });
 
     it('resets progress using the deck list context', async () => {
-  const deckList = createDeck({
-    id: crypto.randomUUID(),
-    type: 'DeckList',
-  });
+      const deckList = createDeck({
+        id: crypto.randomUUID(),
+        type: 'DeckList',
+      });
 
-  const subDeck = createDeck({
-    id: crypto.randomUUID(),
-    type: 'Deck',
-  });
+      const subDeck = createDeck({
+        id: crypto.randomUUID(),
+        type: 'Deck',
+      });
 
-  component.selectedDeck.set(deckList);
-  component.selectedSubDeck.set(subDeck);
+      component.selectedDeck.set(deckList);
+      component.selectedSubDeck.set(subDeck);
 
-  progressService.reset.mockReturnValue(of(void 0));
+      progressService.reset.mockReturnValue(of(void 0));
 
-  await firstValueFrom(component.resetProgress());
+      await firstValueFrom(component.resetProgress());
 
-  expect(progressService.reset).toHaveBeenCalledWith(
-    expect.objectContaining({
-      deckId: subDeck.id,
-      deckListId: deckList.id,
-    }),
-  );
-});
+      expect(progressService.reset).toHaveBeenCalledWith(
+        expect.objectContaining({
+          deckId: subDeck.id,
+          deckListId: deckList.id,
+        }),
+      );
+    });
 
     it('creates new progress when reviewing a card without progress', async () => {
-  const deck = component.decks()[0];
-  const card = createCard();
+      const deck = component.decks()[0];
+      const card = createCard();
 
-  const deckCard = createDeckCard({
-    cardId: card.id,
-    deckId: deck.id,
-  });
+      const deckCard = createDeckCard({
+        cardId: card.id,
+        deckId: deck.id,
+      });
 
-  component.selectedDeck.set(deck);
-  component.selectedSubDeck.set(null);
-  component.selectedDeckCard.set(deckCard);
-  component.selectedDeckCards.set([deckCard]);
-  component.selectedCard.set(card);
-  component.selectedProgresses.set([]);
+      component.selectedDeck.set(deck);
+      component.selectedSubDeck.set(null);
+      component.selectedDeckCard.set(deckCard);
+      component.selectedDeckCards.set([deckCard]);
+      component.selectedCard.set(card);
+      component.selectedProgresses.set([]);
 
-  progressService.review.mockReturnValue(of(void 0));
+      progressService.review.mockReturnValue(of(void 0));
 
-  await firstValueFrom(
-    component.setNextReview(5, 'Minutes'),
-  );
+      await firstValueFrom(component.setNextReview(5, 'Minutes'));
 
-  expect(progressService.review).toHaveBeenCalledOnce();
+      expect(progressService.review).toHaveBeenCalledOnce();
 
-  const request =
-    progressService.review.mock.calls[0][0];
+      const request = progressService.review.mock.calls[0][0];
 
-  expect(request.progress).toEqual(
-    expect.objectContaining({
-      cardId: card.id,
-      deckId: deck.id,
-      deckListId: DeckContext.DeckOnly,
-      interval: 5,
-      intervalUnit: 'Minutes',
-      reviewCount: 1,
-    }),
-  );
+      expect(request.progress).toEqual(
+        expect.objectContaining({
+          cardId: card.id,
+          deckId: deck.id,
+          deckListId: DeckContext.DeckOnly,
+          interval: 5,
+          intervalUnit: 'Minutes',
+          reviewCount: 1,
+        }),
+      );
 
-  expect(request.progress.id).toBeTruthy();
-  expect(request.progress.lastReviewed).toBeInstanceOf(Date);
-  expect(request.progress.nextReview).toBeInstanceOf(Date);
-});
+      expect(request.progress.id).toBeTruthy();
+      expect(request.progress.lastReviewed).toBeInstanceOf(Date);
+      expect(request.progress.nextReview).toBeInstanceOf(Date);
+    });
 
     it('updates existing progress when reviewing a previously reviewed card', async () => {
-  const deck = component.selectedDeck()!;
-  const card = createCard();
+      const deck = component.selectedDeck()!;
+      const card = createCard();
 
-  const deckCard = createDeckCard({
-    cardId: card.id,
-    deckId: deck.id,
-  });
+      const deckCard = createDeckCard({
+        cardId: card.id,
+        deckId: deck.id,
+      });
 
-  const progress = createProgress({
-    cardId: card.id,
-    deckId: deck.id,
-    deckListId: DeckContext.DeckOnly,
-    reviewCount: 4,
-  });
+      const progress = createProgress({
+        cardId: card.id,
+        deckId: deck.id,
+        deckListId: DeckContext.DeckOnly,
+        reviewCount: 4,
+      });
 
-  component.selectedCard.set(card);
-  component.selectedDeckCard.set(deckCard);
-  component.selectedDeckCards.set([deckCard]);
-  component.selectedProgresses.set([progress]);
+      component.selectedCard.set(card);
+      component.selectedDeckCard.set(deckCard);
+      component.selectedDeckCards.set([deckCard]);
+      component.selectedProgresses.set([progress]);
 
-  expect(component.selectedProgress()).toEqual(progress);
+      expect(component.selectedProgress()).toEqual(progress);
 
-  progressService.review.mockReturnValue(of(void 0));
+      progressService.review.mockReturnValue(of(void 0));
 
-  await firstValueFrom(
-    component.setNextReview(1, 'Days'),
-  );
+      await firstValueFrom(component.setNextReview(1, 'Days'));
 
-  const request =
-    progressService.review.mock.calls[0][0];
+      const request = progressService.review.mock.calls[0][0];
 
-  expect(request.progress.id).toBe(progress.id);
-  expect(request.progress.reviewCount).toBe(5);
-  expect(request.progress.interval).toBe(1);
-  expect(request.progress.intervalUnit).toBe('Days');
-});
+      expect(request.progress.id).toBe(progress.id);
+      expect(request.progress.reviewCount).toBe(5);
+      expect(request.progress.interval).toBe(1);
+      expect(request.progress.intervalUnit).toBe('Days');
+    });
 
     it('updates local progress after a successful review', async () => {
-  const deck = component.decks()[0];
-  const card = createCard();
+      const deck = component.decks()[0];
+      const card = createCard();
 
-  const deckCard = createDeckCard({
-    cardId: card.id,
-    deckId: deck.id,
-  });
+      const deckCard = createDeckCard({
+        cardId: card.id,
+        deckId: deck.id,
+      });
 
-  component.selectedDeck.set(deck);
-  component.selectedSubDeck.set(null);
-  component.selectedDeckCard.set(deckCard);
-  component.selectedDeckCards.set([deckCard]);
-  component.selectedCard.set(card);
-  component.selectedProgresses.set([]);
+      component.selectedDeck.set(deck);
+      component.selectedSubDeck.set(null);
+      component.selectedDeckCard.set(deckCard);
+      component.selectedDeckCards.set([deckCard]);
+      component.selectedCard.set(card);
+      component.selectedProgresses.set([]);
 
-  progressService.review.mockReturnValue(of(void 0));
+      progressService.review.mockReturnValue(of(void 0));
 
-  await firstValueFrom(
-    component.setNextReview(1, 'Hours'),
-  );
+      await firstValueFrom(component.setNextReview(1, 'Hours'));
 
-  expect(component.selectedProgresses()).toHaveLength(1);
+      expect(component.selectedProgresses()).toHaveLength(1);
 
-  expect(component.selectedProgresses()[0]).toEqual(
-    expect.objectContaining({
-      cardId: card.id,
-      interval: 1,
-      intervalUnit: 'Hours',
-      reviewCount: 1,
-    }),
-  );
-});
+      expect(component.selectedProgresses()[0]).toEqual(
+        expect.objectContaining({
+          cardId: card.id,
+          interval: 1,
+          intervalUnit: 'Hours',
+          reviewCount: 1,
+        }),
+      );
+    });
 
-   it('removes a reviewed card from the current study queue', async () => {
-  const deck = component.decks()[0];
-  const card = createCard();
+    it('removes a reviewed card from the current study queue', async () => {
+      const deck = component.decks()[0];
+      const card = createCard();
 
-  const deckCard = createDeckCard({
-    cardId: card.id,
-    deckId: deck.id,
-  });
+      const deckCard = createDeckCard({
+        cardId: card.id,
+        deckId: deck.id,
+      });
 
-  component.selectedDeck.set(deck);
-  component.selectedSubDeck.set(null);
-  component.selectedDeckCard.set(deckCard);
-  component.selectedDeckCards.set([deckCard]);
-  component.selectedCard.set(card);
-  component.selectedProgresses.set([]);
+      component.selectedDeck.set(deck);
+      component.selectedSubDeck.set(null);
+      component.selectedDeckCard.set(deckCard);
+      component.selectedDeckCards.set([deckCard]);
+      component.selectedCard.set(card);
+      component.selectedProgresses.set([]);
 
-  progressService.review.mockReturnValue(of(void 0));
+      progressService.review.mockReturnValue(of(void 0));
 
-  const reviewedCard = component.selectedDeckCard()!;
+      const reviewedCard = component.selectedDeckCard()!;
 
-  await firstValueFrom(
-    component.setNextReview(1, 'Days'),
-  );
+      await firstValueFrom(component.setNextReview(1, 'Days'));
 
-  expect(
-    component
-      .selectedDeckCards()
-      .some((x) => x.cardId === reviewedCard.cardId),
-  ).toBe(false);
-});
+      expect(component.selectedDeckCards().some((x) => x.cardId === reviewedCard.cardId)).toBe(
+        false,
+      );
+    });
 
-   it('selects the next available card after review', async () => {
-  const deck = component.selectedDeck()!;
+    it('selects the next available card after review', async () => {
+      const deck = component.selectedDeck()!;
 
-  const firstCardId = crypto.randomUUID();
-  const secondCardId = crypto.randomUUID();
+      const firstCardId = crypto.randomUUID();
+      const secondCardId = crypto.randomUUID();
 
-  const first = createDeckCard({
-    deckId: deck.id,
-    cardId: firstCardId,
-  });
+      const first = createDeckCard({
+        deckId: deck.id,
+        cardId: firstCardId,
+      });
 
-  const second = createDeckCard({
-    deckId: deck.id,
-    cardId: secondCardId,
-  });
+      const second = createDeckCard({
+        deckId: deck.id,
+        cardId: secondCardId,
+      });
 
-  component.selectedDeckCards.set([first, second]);
-  component.selectedDeckCard.set(first);
+      component.selectedDeckCards.set([first, second]);
+      component.selectedDeckCard.set(first);
 
-  cardService.getCard.mockImplementation((id: string) =>
-    createCard({ id }),
-  );
+      cardService.getCard.mockImplementation((id: string) => createCard({ id }));
 
-  cardService.getBlocks.mockReturnValue([]);
+      cardService.getBlocks.mockReturnValue([]);
 
-  component.changeCardValues();
+      component.changeCardValues();
 
-  progressService.review.mockReturnValue(of(void 0));
+      progressService.review.mockReturnValue(of(void 0));
 
-  await firstValueFrom(
-    component.setNextReview(1, 'Days'),
-  );
+      await firstValueFrom(component.setNextReview(1, 'Days'));
 
-  expect(component.selectedDeckCards()).toEqual([second]);
-  expect(component.selectedDeckCard()).toEqual(second);
-  expect(component.selectedCard()?.id).toBe(secondCardId);
-});
+      expect(component.selectedDeckCards()).toEqual([second]);
+      expect(component.selectedDeckCard()).toEqual(second);
+      expect(component.selectedCard()?.id).toBe(secondCardId);
+    });
 
     it('clears the current card after reviewing the last due card', async () => {
-  const deck = component.decks()[0];
-  const card = createCard();
+      const deck = component.decks()[0];
+      const card = createCard();
 
-  const deckCard = createDeckCard({
-    cardId: card.id,
-    deckId: deck.id,
-  });
+      const deckCard = createDeckCard({
+        cardId: card.id,
+        deckId: deck.id,
+      });
 
-  component.selectedDeck.set(deck);
-  component.selectedSubDeck.set(null);
-  component.selectedDeckCard.set(deckCard);
-  component.selectedDeckCards.set([deckCard]);
-  component.selectedCard.set(card);
-  component.selectedProgresses.set([]);
+      component.selectedDeck.set(deck);
+      component.selectedSubDeck.set(null);
+      component.selectedDeckCard.set(deckCard);
+      component.selectedDeckCards.set([deckCard]);
+      component.selectedCard.set(card);
+      component.selectedProgresses.set([]);
 
-  progressService.review.mockReturnValue(of(void 0));
+      progressService.review.mockReturnValue(of(void 0));
 
-  await firstValueFrom(
-    component.setNextReview(1, 'Days'),
-  );
+      await firstValueFrom(component.setNextReview(1, 'Days'));
 
-  expect(component.selectedDeckCards()).toEqual([]);
-  expect(component.selectedDeckCard()).toBeNull();
-  expect(component.selectedCard()).toBeNull();
-  expect(component.selectedFront()).toBeNull();
-  expect(component.selectedBack()).toBeNull();
-  expect(component.selectedProgress()).toBeNull();
-});
+      expect(component.selectedDeckCards()).toEqual([]);
+      expect(component.selectedDeckCard()).toBeNull();
+      expect(component.selectedCard()).toBeNull();
+      expect(component.selectedFront()).toBeNull();
+      expect(component.selectedBack()).toBeNull();
+      expect(component.selectedProgress()).toBeNull();
+    });
 
     it('opens the reset warning dialog', () => {
       const deck = component.decks()[0];

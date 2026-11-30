@@ -12,7 +12,7 @@ test.describe('Cards', () => {
   });
 
   test('creates a card', async ({ page }) => {
-    await page.getByRole('button', { name: 'Add' }).click();
+    await page.getByRole('button', { name: 'Add', exact: true }).click();
 
     await saveCardDialog(page, {
       name: 'Playwright Card',

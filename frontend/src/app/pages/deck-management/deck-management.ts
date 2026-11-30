@@ -58,10 +58,6 @@ export class DeckManagement {
           decks
             .filter((deck) => !deck.deletedAt)
             .sort((a,b) => a.createdAt.getTime() - b.createdAt.getTime())
-            .sort((a, b) => {
-              if (a.type === b.type) return 0;
-              return a.type === 'DeckList' ? -1 : 1;
-            }),
         ),
         takeUntilDestroyed(this.destroyRef),
       )

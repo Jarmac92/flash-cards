@@ -40,7 +40,7 @@
           <mat-card-title></mat-card-title>
         </mat-card-header>
         <mat-card-content>
-          <mat-expansion-panel hideToggle>
+          <mat-expansion-panel hideToggle [(expanded)]="isExpanded">
             <mat-expansion-panel-header>
               <mat-panel-title> {{ selectedCard()?.name }} </mat-panel-title>
               <mat-panel-description> {{ selectedFront()?.textValue }} </mat-panel-description>

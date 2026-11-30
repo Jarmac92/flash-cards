@@ -11,7 +11,7 @@ test.describe('Decks', () => {
   });
 
   test('creates a deck', async ({ page }) => {
-    await page.getByRole('button', { name: 'Add' }).click();
+    await page.getByRole('button', { name: 'Add', exact: true }).click();
 
     await saveDeckDialog(page, {
       name: 'Playwright Deck',

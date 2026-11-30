@@ -128,6 +128,7 @@ export class AddEditDeckDialog {
       const editDeckCards = this.deckCardService
         .getDeckCardsByDeck(this.editDeck.id)
         .filter((dc) => !this.cardService.cardDeleted(dc.cardId))
+        .sort((a,b) => a.position - b.position)
         .map((dc) => ({
           id: dc.cardId,
           name: this.cardService.getName(dc.cardId),

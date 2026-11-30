@@ -24,7 +24,7 @@ public class ResetProgressCommandHandlerTests
     {
         var deckId = Guid.NewGuid();
         var deckListId = Guid.NewGuid();
-        var nextReview = DateTimeOffset.UtcNow.AddDays(1);
+        var nextReview = DateTimeOffset.UtcNow;
 
         CardProgress[] dbProgress =
         [

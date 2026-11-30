@@ -277,8 +277,8 @@ describe('SyncService', () => {
 
       await firstValueFrom(service.syncQueue());
 
-      expect(requestSpy).toHaveBeenNthCalledWith(1, offline2);
-      expect(requestSpy).toHaveBeenNthCalledWith(2, offline1);
+      expect(requestSpy).toHaveBeenNthCalledWith(1, offline1);
+      expect(requestSpy).toHaveBeenNthCalledWith(2, offline2);
       expect(requestSpy).toHaveBeenCalledTimes(2);
     });
 

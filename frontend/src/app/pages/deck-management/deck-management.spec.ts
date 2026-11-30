@@ -100,18 +100,6 @@ describe('DeckManagement', () => {
       expect(component.dataSource.data[1]).toEqual(newerDeck);
     });
 
-    it('sorts decks with deck lists before decks', () => {
-      const deckList = createDeck({ id: 'deck-1', type: 'DeckList' });
-      const deck1 = createDeck({ id: 'deck-2', type: 'Deck' });
-      const deck2 = createDeck({ id: 'deck-3', type: 'Deck' });
-
-      deckService.decksSubject.next([deck1, deckList, deck2]);
-
-      expect(component.dataSource.data[0]).toEqual(deckList);
-      expect(component.dataSource.data[1]).toEqual(deck1);
-      expect(component.dataSource.data[2]).toEqual(deck2);
-    });
-
     it('sets paginator and sort after view init', () => {
       component.ngAfterViewInit();
 

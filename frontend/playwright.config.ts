@@ -37,7 +37,7 @@ export default defineConfig({
 
   webServer: [
     {
-      command: 'dotnet run --no-launch-profile --project ../flash-cards-be/src/FlashCards.Api/FlashCards.Api.csproj',
+      command: 'dotnet run --no-launch-profile --project ../backend/src/FlashCards.Api/FlashCards.Api.csproj',
       url: 'http://localhost:5000/test-ready',
       reuseExistingServer: false,
       env: {

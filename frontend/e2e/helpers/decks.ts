@@ -15,7 +15,7 @@ export async function saveDeckDialog(
   await dialog.getByTestId('deck-name').fill(name);
   await dialog.getByTestId('deck-description').fill(description);
 
-  await dialog.getByLabel('Front of Card Type').click();
+  await dialog.getByLabel('Deck Type').click();
   await page.getByRole('option', { name: 'Deck', exact: true }).click();
 
   await dialog.getByRole('button', { name: 'Save' }).click();
@@ -24,7 +24,7 @@ export async function saveDeckDialog(
 }
 
 export async function createDeck(page: Page, name: string, description = 'Deck description') {
-  await page.getByRole('button', { name: 'Add' }).click();
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
 
   await saveDeckDialog(page, {
     name,

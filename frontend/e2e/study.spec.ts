@@ -60,7 +60,7 @@ test.describe('Study', () => {
     ).toBeVisible();
   });
 
-  test('resets the deck', async ({ page }) => {
+  test('resets the deck and makes cards immediately available for review', async ({ page }) => {
     await selectStudyDeck(page, 'Study Deck');
 
     await expect(page.getByText('Study Card', { exact: true })).toBeVisible();
@@ -83,14 +83,7 @@ test.describe('Study', () => {
 
     await confirmWarning(page);
 
-    await expect(page.getByText('No cards to study.', { exact: true })).toBeVisible();
-
-    await page.clock.fastForward('24:00:01');
-
-    await page.reload();
-
     await expect(page.getByText('Study Card', { exact: true })).toBeVisible();
-
     await expect(page.getByText('Study front', { exact: true })).toBeVisible();
   });
 });

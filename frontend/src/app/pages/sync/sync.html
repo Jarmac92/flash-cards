@@ -28,7 +28,7 @@
     <th mat-header-cell *matHeaderCellDef>Issue</th>
     <td mat-cell *matCellDef="let request">
       @if (request.queueStatus === 'Failed') {
-        {{ request.error.title }}
+        {{ request.error?.title }}
       } @else if (request.queueStatus === 'Conflict') {
         <button matButton (click)="resolveConflict(request)">Resolve</button>
       }

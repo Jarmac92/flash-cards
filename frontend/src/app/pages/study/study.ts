@@ -12,7 +12,7 @@ import { CardProgress, DeckContext, ReviewInterval } from '../../features/card-p
 import { MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { CustomReviewDialog } from '../../shared/dialogs/custom-review-dialog/custom-review-dialog';
 import { WarningDialog } from '../../shared/dialogs/warning-dialog/warning-dialog';
-import { filter, finalize, map, Observable, of, switchMap, tap } from 'rxjs';
+import { combineLatest, filter, finalize, map, Observable, of, switchMap, tap } from 'rxjs';
 import { DeckService } from '../../features/decks/services/deck.service';
 import { CardService } from '../../features/cards/services/card.service';
 import { DeckCardService } from '../../features/deck-cards/services/deck-card.service';
@@ -62,6 +62,8 @@ export class Study {
   readonly selectedCard = signal<FlashCard | null>(null);
   readonly selectedFront = signal<CardBlock | null>(null);
   readonly selectedBack = signal<CardBlock | null>(null);
+
+  readonly isExpanded = signal(false);
 
   readonly subDecks = computed(() => {
     const deck = this.selectedDeck();
@@ -124,9 +126,12 @@ export class Study {
   }
 
   ngOnInit(): void {
-    this.deckService.decks$
+    combineLatest([
+      this.deckService.decks$,
+      this.progressService.progress$
+    ])
       .pipe(
-        map((decks) =>
+        map(([decks]) =>
           decks
             .filter((deck) => !deck.deletedAt)
             .sort((a, b) => {
@@ -233,6 +238,8 @@ export class Study {
       return;
     }
 
+    this.isExpanded.set(false);
+
     const card = this.cardService.getCard(deckCard.cardId) ?? null;
 
     const blocks = this.cardService.getBlocks(deckCard.cardId);
@@ -329,7 +336,6 @@ export class Study {
     }
 
     let resetDate = new Date();
-    resetDate.setDate(resetDate.getDate() + 1);
 
     return this.progressService.reset({
       ...context,

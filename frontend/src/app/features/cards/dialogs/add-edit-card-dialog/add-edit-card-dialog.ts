@@ -68,7 +68,7 @@ export class AddEditCardDialog {
   decks$ = this.deckService.decks$.pipe(
     map((decks) =>
       decks
-        .filter((deck) => !deck.deletedAt)
+        .filter((deck) => !deck.deletedAt && deck.type !== 'DeckList')
         .map((deck) => {
           return {
             id: deck.id,

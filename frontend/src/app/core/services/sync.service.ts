@@ -152,7 +152,7 @@ export class SyncService {
   getQueue(): Observable<OfflineRequest[]> {
     return this.db
       .getAll('queue')
-      .pipe(map((reqs) => [...reqs].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())));
+      .pipe(map((reqs) => [...reqs].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())));
   }
 
   updateQueue(req: PendingOfflineRequest): Observable<void> {

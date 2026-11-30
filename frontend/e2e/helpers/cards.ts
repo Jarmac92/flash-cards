@@ -42,7 +42,7 @@ export async function createCard(
   back = 'Back text',
   decks: string[] = [],
 ) {
-  await page.getByRole('button', { name: 'Add' }).click();
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
 
   await saveCardDialog(page, {
     name,
