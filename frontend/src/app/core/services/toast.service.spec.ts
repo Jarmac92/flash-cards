@@ -39,4 +39,14 @@ describe('Toast', () => {
       verticalPosition: 'top'
     });
   });
+
+  it('should display a success toast', () => {
+    service.success('Card added!');
+
+    expect(snackBar.open).toHaveBeenCalledWith('Card added!', 'Close', {
+      duration: 3000,
+      horizontalPosition: 'center',
+      verticalPosition: 'top'
+    });
+  });
 });

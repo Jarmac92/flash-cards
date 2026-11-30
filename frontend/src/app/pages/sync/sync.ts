@@ -7,8 +7,9 @@ import { ConflictOfflineRequest, OfflineRequest, PendingOfflineRequest } from '.
 import { MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { ConflictResolveDialog } from '../../shared/dialogs/conflict-resolve-dialog/conflict-resolve-dialog';
 import { WarningDialog } from '../../shared/dialogs/warning-dialog/warning-dialog';
-import { filter, finalize, switchMap } from 'rxjs';
+import { filter, finalize, switchMap, tap } from 'rxjs';
 import { AsyncPipe } from '@angular/common';
+import { ToastService } from '../../core/services/toast.service';
 
 @Component({
   selector: 'app-sync',
@@ -18,6 +19,7 @@ import { AsyncPipe } from '@angular/common';
 })
 export class Sync {
   private readonly sync = inject(SyncService);
+  private readonly toast = inject(ToastService);
 
   private dialog = inject(MatDialog);
   private dialogRef: MatDialogRef<ConflictResolveDialog> | MatDialogRef<WarningDialog> | null =
@@ -49,14 +51,16 @@ export class Sync {
       .afterClosed()
       .pipe(
         filter((result): result is PendingOfflineRequest => !!result),
-        switchMap((result) => this.sync.updateQueue(result)),
+        switchMap((result) => this.sync.updateQueue(result).pipe(
+          tap(() => this.toast.success('Conflict resolved successfully.'))
+        )),
         finalize(() => (this.dialogRef = null)),
       )
       .subscribe();
   }
 
   fullSync(): void {
-    this.sync.manualFullSync().subscribe();
+    this.sync.manualFullSync().pipe(tap(() => this.toast.success('Data synced successfully.'))).subscribe();
   }
 
   removeWarning(request: OfflineRequest): void {
@@ -72,7 +76,9 @@ export class Sync {
       .afterClosed()
       .pipe(
         filter(Boolean),
-        switchMap(() => this.sync.deleteFromQueue(request)),
+        switchMap(() => this.sync.deleteFromQueue(request).pipe(
+          tap(() => this.toast.success('Operation removed successfully.'))
+        )),
         finalize(() => (this.dialogRef = null)),
       )
       .subscribe();

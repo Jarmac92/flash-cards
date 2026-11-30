@@ -18,6 +18,7 @@ import { AddEditDeckDialog } from '../../features/decks/dialogs/add-edit-deck-di
 import { DeckRequest } from '../../features/decks/api/deck-request.model';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
+import { ToastService } from '../../core/services/toast.service';
 @Component({
   selector: 'app-deck-management',
   imports: [
@@ -37,6 +38,7 @@ import { DatePipe } from '@angular/common';
 })
 export class DeckManagement {
   private readonly deckService = inject(DeckService);
+  private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
   private liveAnnouncer = inject(LiveAnnouncer);
   private dialog = inject(MatDialog);
@@ -158,7 +160,9 @@ export class DeckManagement {
       .afterClosed()
       .pipe(
         filter((result): result is DeckRequest => !!result),
-        switchMap((result) => this.deckService.add(result)),
+        switchMap((result) => this.deckService.add(result).pipe(
+          tap(() => this.toast.success('Deck added successfully.'))
+        )),
         finalize(() => (this.dialogRef = null)),
       )
       .subscribe();
@@ -173,7 +177,9 @@ export class DeckManagement {
       .afterClosed()
       .pipe(
         filter((result): result is DeckRequest => !!result),
-        switchMap((result) => this.deckService.edit(result)),
+        switchMap((result) => this.deckService.edit(result).pipe(
+          tap(() => this.toast.success('Deck edited successfully.'))
+        )),
         finalize(() => (this.dialogRef = null)),
       )
       .subscribe();
@@ -193,7 +199,9 @@ export class DeckManagement {
       .afterClosed()
       .pipe(
         filter(Boolean),
-        switchMap(() => this.removeDecks()),
+        switchMap(() => this.removeDecks().pipe(
+          tap(() => this.toast.success('Deck(s) removed successfully.'))
+        )),
         finalize(() => (this.dialogRef = null)),
       )
       .subscribe();

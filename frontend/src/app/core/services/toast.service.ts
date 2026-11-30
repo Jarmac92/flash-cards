@@ -14,4 +14,12 @@ export class ToastService {
       verticalPosition: 'top'
     });
   }
+
+  success(message: string): void {
+    this.snackBar.open(message, 'Close', {
+      duration: 3000,
+      horizontalPosition: 'center',
+      verticalPosition: 'top'
+    });
+  }
 }

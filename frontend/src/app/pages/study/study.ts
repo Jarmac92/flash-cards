@@ -21,6 +21,7 @@ import { CardProgressService } from '../../features/card-progress/services/card-
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ResetProgressRequest, ReviewProgressRequest } from '../../features/card-progress/api';
 import { DeckRequest } from '../../features/decks/api/deck-request.model';
+import { ToastService } from '../../core/services/toast.service';
 
 @Component({
   selector: 'app-study',
@@ -45,6 +46,7 @@ export class Study {
   private readonly deckCardService = inject(DeckCardService);
   private readonly deckChildService = inject(DeckChildService);
   private readonly progressService = inject(CardProgressService);
+  private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly difficultySelect = ['Easy', 'Medium', 'Hard'] as const;
@@ -304,7 +306,10 @@ export class Study {
       deckChildren: [],
     };
 
-    this.deckService.edit(request).pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
+    this.deckService.edit(request).pipe(
+      tap(() => this.toast.success('Difficulty changed successfully.')),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe();
   }
 
   resetProgressWarning(): void {
@@ -321,7 +326,9 @@ export class Study {
       .afterClosed()
       .pipe(
         filter(Boolean),
-        switchMap(() => this.resetProgress()),
+        switchMap(() => this.resetProgress().pipe(
+          tap(() => this.toast.success('Cards reset successfully.'))
+        )),
         finalize(() => (this.dialogRef = null)),
         takeUntilDestroyed(this.destroyRef),
       )
@@ -344,7 +351,9 @@ export class Study {
   }
 
   review(interval: number, unit: 'Minutes' | 'Hours' | 'Days'): void {
-    this.setNextReview(interval, unit).pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
+    this.setNextReview(interval, unit).pipe(
+      tap(() => this.toast.success(`Review set for ${interval} ${interval === 1 ? unit.substring(0, unit.length - 1) : unit}`)),
+      takeUntilDestroyed(this.destroyRef)).subscribe();
   }
 
   setNextReview(interval: number, intervalValue: 'Minutes' | 'Hours' | 'Days'): Observable<void> {
@@ -415,7 +424,9 @@ export class Study {
       .afterClosed()
       .pipe(
         filter((result): result is ReviewInterval => !!result),
-        switchMap((result) => this.setNextReview(result.interval, result.intervalUnit)),
+        switchMap((result) => this.setNextReview(result.interval, result.intervalUnit).pipe(
+          tap(() => this.toast.success(`Review set for ${result.interval} ${result.interval === 1 ? result.intervalUnit.substring(0, result.intervalUnit.length - 1) : result.intervalUnit}`))
+        )),
         takeUntilDestroyed(this.destroyRef),
         finalize(() => (this.dialogRef = null)),
       )

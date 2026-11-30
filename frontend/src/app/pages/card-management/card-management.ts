@@ -24,6 +24,7 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatListModule } from '@angular/material/list';
 import { DeckService } from '../../features/decks/services/deck.service';
 import { DeckCardService } from '../../features/deck-cards/services/deck-card.service';
+import { ToastService } from '../../core/services/toast.service';
 
 @Component({
   selector: 'app-card-management',
@@ -49,6 +50,7 @@ export class CardManagement {
   private readonly cardService = inject(CardService);
   private readonly deckService = inject(DeckService);
   private readonly deckCardService = inject(DeckCardService);
+  private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
   private liveAnnouncer = inject(LiveAnnouncer);
   private dialog = inject(MatDialog);
@@ -179,7 +181,9 @@ export class CardManagement {
       .afterClosed()
       .pipe(
         filter((result): result is CardRequest => !!result),
-        switchMap((result) => this.cardService.add(result)),
+        switchMap((result) => this.cardService.add(result).pipe(
+          tap(() => this.toast.success('Card added successfully.'))
+        )),
         finalize(() => (this.dialogRef = null)),
       )
       .subscribe();
@@ -194,7 +198,9 @@ export class CardManagement {
       .afterClosed()
       .pipe(
         filter((result): result is CardRequest => !!result),
-        switchMap((result) => this.cardService.edit(result)),
+        switchMap((result) => this.cardService.edit(result).pipe(
+          tap(() => this.toast.success('Card edited successfully'))
+        )),
         finalize(() => (this.dialogRef = null)),
       )
       .subscribe();
@@ -214,7 +220,9 @@ export class CardManagement {
       .afterClosed()
       .pipe(
         filter(Boolean),
-        switchMap(() => this.removeCards()),
+        switchMap(() => this.removeCards().pipe(
+          tap(() => this.toast.success('Card(s) removed successfully.'))
+        )),
         finalize(() => (this.dialogRef = null)),
       )
       .subscribe();
