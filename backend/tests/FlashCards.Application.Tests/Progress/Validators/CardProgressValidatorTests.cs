@@ -55,6 +55,26 @@ public class CardProgressValidatorTests
     }
 
     [Fact]
+    public void Rejects_Invalid_Version()
+    {
+        var model = ProgressFactory.ValidProgress(version: -1);
+
+        var result = _validator.TestValidate(model);
+
+        result.ShouldHaveValidationErrorFor(x => x.Version);
+    }
+
+    [Fact]
+    public void Rejects_Zero_Version()
+    {
+        var model = ProgressFactory.ValidProgress(version: 0);
+
+        var result = _validator.TestValidate(model);
+
+        result.ShouldHaveValidationErrorFor(x => x.Version);
+    }
+
+    [Fact]
     public void Allows_Valid_Progress()
     {
         var model = ProgressFactory.ValidProgress();

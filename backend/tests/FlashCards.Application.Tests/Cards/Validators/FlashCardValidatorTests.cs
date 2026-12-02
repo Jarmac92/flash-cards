@@ -55,6 +55,26 @@ public class FlashCardValidatorTests
     }
 
     [Fact]
+    public void Rejects_Invalid_Version()
+    {
+        var model = CardFactory.ValidCard(version: -1);
+
+        var result = _validator.TestValidate(model);
+
+        result.ShouldHaveValidationErrorFor(x => x.Version);
+    }
+
+    [Fact]
+    public void Rejects_Zero_Version()
+    {
+        var model = CardFactory.ValidCard(version: 0);
+
+        var result = _validator.TestValidate(model);
+
+        result.ShouldHaveValidationErrorFor(x => x.Version);
+    }
+
+    [Fact]
     public void Allows_Valid_Flash_Card()
     {
         var model = CardFactory.ValidCard();

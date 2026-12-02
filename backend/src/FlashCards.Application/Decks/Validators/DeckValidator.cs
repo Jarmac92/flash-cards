@@ -16,5 +16,8 @@ public class DeckValidator : AbstractValidator<Deck>
             .When(x => !string.IsNullOrEmpty(x.Description));
         RuleFor(x => x.Type)
             .IsInEnum();
+        RuleFor(x => x.Version)
+            .GreaterThan(0)
+            .WithMessage("A valid version is required.");
     }
 }

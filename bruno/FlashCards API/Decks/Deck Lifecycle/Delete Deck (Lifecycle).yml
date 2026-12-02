@@ -16,6 +16,7 @@ runtime:
     - type: before-request
       code: |-
         const deckId = bru.getVar("deckId");
+        const version = bru.getVar("deckVersion");
 
         req.setBody
         (
@@ -23,11 +24,21 @@ runtime:
             items: [
               {
                 id: deckId,
-                version: 1
+                version: version
               }
             ]
           }
         )
+    - type: after-response
+      code: |-
+        const body = res.getBody();
+        const deckId = bru.getVar("deckId");
+
+        const deletedDeck = body.find(item => item.deck.id === deckId);
+
+        if (deletedDeck) {
+          bru.setVar("deckVersion", deletedDeck.deck.version);
+        }
     - type: tests
       code: |-
         test("status is 200", function () {

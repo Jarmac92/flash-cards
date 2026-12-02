@@ -17,6 +17,7 @@ runtime:
       code: |-
         const deckId = require('uuid').v4();
         const cardId = require('uuid').v4();
+        const version = 1;
 
         bru.setVar("deckId", deckId);
         bru.setVar("cardId", cardId);
@@ -29,7 +30,8 @@ runtime:
               name: "Chem 101",
               type: 0,
               createdAt: "2026-07-31T00:00:00Z",
-              updatedAt: "2026-07-31T00:00:00Z"
+              updatedAt: "2026-07-31T00:00:00Z",
+              version: version
             },
             deckCards: [
               {
@@ -47,6 +49,7 @@ runtime:
         const body = res.getBody();
 
         bru.setVar("lastSequence", body.sequence);
+        bru.setVar("deckVersion", body.deck.version);
     - type: tests
       code: |-
         test("status is 200", function () {
@@ -68,3 +71,4 @@ settings:
   timeout: 0
   followRedirects: true
   maxRedirects: 5
+  forwardAuthorizationHeader: true

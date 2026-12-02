@@ -1,7 +1,7 @@
 info:
-  name: Create Deck
+  name: Create Deck - Missing Version
   type: http
-  seq: 1
+  seq: 9
 
 http:
   method: POST
@@ -18,15 +18,13 @@ runtime:
         const deckId = require('uuid').v4();
         const cardId = require('uuid').v4();
 
-        bru.setVar("deckId", deckId);
-
         req.setBody
         (
           {
             deck: {
               id: deckId,
-              name: "Chem 101",
               type: 0,
+              name: "Chem 101",
               createdAt: "2026-07-31T00:00:00Z",
               updatedAt: "2026-07-31T00:00:00Z"
             },
@@ -43,18 +41,14 @@ runtime:
         )
     - type: tests
       code: |-
-        test("status is 200", function () {
-          expect(res.status).to.equal(200);
-        });
-
         const body = res.getBody();
 
-        test("response has deck", function () {
-          expect(body.deck.id).to.equal(bru.getVar("deckId"));
+        test("status is 400", function () {
+          expect(res.status).to.equal(400);
         });
 
-        test("response has sequence", function () {
-          expect(body.sequence).to.be.greaterThan(0);
+        test("returns version validation error", function () {
+          expect(body.errors["Deck.Version"][0]).to.exist;
         });
 
 settings:
@@ -62,3 +56,4 @@ settings:
   timeout: 0
   followRedirects: true
   maxRedirects: 5
+  forwardAuthorizationHeader: true

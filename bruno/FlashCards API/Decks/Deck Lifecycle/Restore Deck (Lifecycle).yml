@@ -17,6 +17,7 @@ runtime:
       code: |-
         const deckId = bru.getVar("deckId");
         const cardId = bru.getVar("cardId");
+        const version = bru.getVar("deckVersion");
 
         req.setBody
         (
@@ -26,7 +27,8 @@ runtime:
               name: "Chem 105",
               type: 0,
               createdAt: "2026-07-31T00:00:00Z",
-              updatedAt: "2026-07-31T00:00:00Z"
+              updatedAt: "2026-07-31T00:00:00Z",
+              version: version
             },
             deckCards: [
               {

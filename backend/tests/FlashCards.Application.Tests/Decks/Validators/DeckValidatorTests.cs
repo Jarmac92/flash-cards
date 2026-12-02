@@ -55,6 +55,26 @@ public class DeckValidatorTests
     }
 
     [Fact]
+    public void Rejects_Invalid_Version()
+    {
+        var model = DeckFactory.ValidDeck(version: -1);
+
+        var result = _validator.TestValidate(model);
+
+        result.ShouldHaveValidationErrorFor(x => x.Version);
+    }
+
+    [Fact]
+    public void Rejects_Zero_Version()
+    {
+        var model = DeckFactory.ValidDeck(version: 0);
+
+        var result = _validator.TestValidate(model);
+
+        result.ShouldHaveValidationErrorFor(x => x.Version);
+    }
+
+    [Fact]
     public void Allows_Valid_Deck()
     {
         var model = DeckFactory.ValidDeck();

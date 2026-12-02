@@ -24,7 +24,8 @@ runtime:
             card: {
               id: cardId,
               createdAt: "2026-07-05T00:00:00Z",
-              updatedAt: "2026-07-05T00:00:00Z"
+              updatedAt: "2026-07-05T00:00:00Z",
+              version: 1
             },
             blocks: [
               {
@@ -64,3 +65,4 @@ settings:
   timeout: 0
   followRedirects: true
   maxRedirects: 5
+  forwardAuthorizationHeader: true

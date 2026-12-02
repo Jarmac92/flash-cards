@@ -14,5 +14,8 @@ public class CardProgressValidator : AbstractValidator<CardProgress>
             .NotEmpty();
         RuleFor(x => x.IntervalUnit)
             .IsInEnum();
+        RuleFor(x => x.Version)
+            .GreaterThan(0)
+            .WithMessage("A valid version is required.");
     }
 }

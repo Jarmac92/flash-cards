@@ -18,6 +18,7 @@ runtime:
         const cardId = bru.getVar("cardId");
         const frontBlockId = bru.getVar("frontBlockId");
         const backBlockId = bru.getVar("backBlockId");
+        const version = bru.getVar("cardVersion");
 
         req.setBody(
           {
@@ -26,7 +27,8 @@ runtime:
               name: "Updated Physics Test Card",
               createdAt: "2026-07-05T00:00:00Z",
               updatedAt: "2026-07-05T00:00:00Z",
-              deletedAt: null
+              deletedAt: null,
+              version: version
             },
             blocks: [
               {

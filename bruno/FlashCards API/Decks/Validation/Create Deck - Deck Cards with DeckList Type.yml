@@ -44,7 +44,8 @@ runtime:
               name: "Chem 101",
               type: 1,
               createdAt: "2026-07-31T00:00:00Z",
-              updatedAt: "2026-07-31T00:00:00Z"
+              updatedAt: "2026-07-31T00:00:00Z",
+              version: 1
             },
             deckCards: [
               {
@@ -74,3 +75,4 @@ settings:
   timeout: 0
   followRedirects: true
   maxRedirects: 5
+  forwardAuthorizationHeader: true
