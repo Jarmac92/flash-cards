@@ -95,7 +95,7 @@ jobs:
           exit 1
 
       - name: Run Bruno API tests
-        working-directory: './bruno/FlashCards Api'
+        working-directory: './bruno/FlashCards API'
         timeout-minutes: 5
         run: bru run -r --env Testing --bail
 
