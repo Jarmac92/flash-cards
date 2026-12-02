@@ -2,10 +2,13 @@ name: CI
 
 on:
   #push:
-  # branches: [main]
+  #  branches: [main]
 
   #pull_request:
   #  branches: [main]
+
+  push:
+    branches: [task/alpha-prep]
 
   workflow_dispatch:
 
@@ -15,6 +18,7 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
 
     steps:
       - name: Checkout repository
@@ -38,32 +42,72 @@ jobs:
 
       - name: Restore backend dependencies
         run: dotnet restore ./backend
-    
-      - parallel:
-        - name: Build Angular frontend
-          working-directory: ./frontend
-          run: npm run build -- --configuration production
 
-        - name: Build Dotnet backend
-          run: dotnet publish ./backend/src/FlashCards.Api/FlashCards.Api.csproj -c Release --no-restore
+      - parallel:
+          - name: Build Angular frontend
+            working-directory: ./frontend
+            run: npm run build -- --configuration production
+
+          - name: Build .NET backend
+            run: |
+              dotnet publish \
+                ./backend/src/FlashCards.Api/FlashCards.Api.csproj \
+                -c Release \
+                --no-restore \
+                -o "$RUNNER_TEMP/flashcards-api"
 
       - name: Angular unit tests
         working-directory: ./frontend
         run: npm run test
-      
+
       - name: .NET unit tests
         run: dotnet test ./backend -c Release --no-restore
+
+      - name: Install Bruno CLI
+        run: npm install -g @usebruno/cli
+
+      - name: Start Bruno test backend
+        id: bruno-backend
+        background: true
+        working-directory: ${{ runner.temp }}/flashcards-api
+        env:
+          ASPNETCORE_ENVIRONMENT: Testing
+          DOTNET_ENVIRONMENT: Testing
+          ASPNETCORE_URLS: http://127.0.0.1:5080
+          Database__Directory: ${{ runner.temp }}/bruno-data
+          Database__FileName: flashcards-test.db
+          Database__SeedDemoData: "false"
+        run: exec dotnet FlashCards.Api.dll
+
+      - name: Wait for backend
+        run: |
+          for i in {1..60}; do
+            if curl -fsS --max-time 2 \
+              http://127.0.0.1:5080/test-ready; then
+              echo "Backend is ready."
+              exit 0
+            fi
+
+            sleep 2
+          done
+
+          echo "Backend failed to start."
+          exit 1
+
+      - name: Run Bruno API tests
+        working-directory: './bruno/FlashCards Api'
+        timeout-minutes: 5
+        run: bru run -r --env Testing --bail
+
+      - cancel: bruno-backend
 
       - name: Install Playwright browsers
         working-directory: ./frontend
         run: npx playwright install --with-deps chromium firefox
-      
+
       - name: E2E tests
         working-directory: ./frontend
         run: npm run e2e
-      
+
       - name: Docker build
         run: docker compose build
-      
-
-
