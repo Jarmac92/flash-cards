@@ -39,7 +39,7 @@ public class ResetProgressCommandValidatorTests
     [Fact]
     public void Rejects_Not_UTC_Time()
     {
-        var model = ValidResetProgressCommand(nextReview: DateTimeOffset.Now);
+        var model = ValidResetProgressCommand(nextReview: DateTimeOffset.Now.ToOffset(TimeSpan.FromHours(-6)));
 
         var result = _validator.TestValidate(model);
 
