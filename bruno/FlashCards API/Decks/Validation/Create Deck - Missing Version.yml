@@ -1,0 +1,59 @@
+info:
+  name: Create Deck - Missing Version
+  type: http
+  seq: 9
+
+http:
+  method: POST
+  url: "{{baseUrl}}/deck/create"
+  body:
+    type: json
+    data: ""
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        const deckId = require('uuid').v4();
+        const cardId = require('uuid').v4();
+
+        req.setBody
+        (
+          {
+            deck: {
+              id: deckId,
+              type: 0,
+              name: "Chem 101",
+              createdAt: "2026-07-31T00:00:00Z",
+              updatedAt: "2026-07-31T00:00:00Z"
+            },
+            deckCards: [
+              {
+                DeckId: deckId,
+                CardId: cardId,
+                Position: 1,
+                Difficulty: 0
+              }
+            ],
+            deckChildren: []
+          }  
+        )
+    - type: tests
+      code: |-
+        const body = res.getBody();
+
+        test("status is 400", function () {
+          expect(res.status).to.equal(400);
+        });
+
+        test("returns version validation error", function () {
+          expect(body.errors["Deck.Version"][0]).to.exist;
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

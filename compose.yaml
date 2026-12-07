@@ -1,0 +1,40 @@
+name: flashcards
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    image: flashcards-backend:${APP_VERSION:-local}
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:8080
+      Database__Directory: /data
+      Database__FileName: flashcards.db
+      Database__SeedDemoData: "true"
+    volumes:
+      - sqlite-data:/data
+    networks:
+      - flashcards-network
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    image: flashcards-frontend:${APP_VERSION:-local}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      - backend
+    networks:
+      - flashcards-network
+
+volumes:
+  sqlite-data:
+
+networks:
+  flashcards-network:
+    driver: bridge
+

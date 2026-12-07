@@ -16,6 +16,7 @@ runtime:
     - type: before-request
       code: |-
         const cardId = bru.getVar("cardId");
+        const version = bru.getVar("cardVersion");
 
         req.setBody
         (
@@ -23,11 +24,21 @@ runtime:
             items: [
               {
                 id: cardId,
-                version: 1
+                version: version
               }
             ]
           }
         )
+    - type: after-response
+      code: |-
+        const body = res.getBody();
+        const cardId = bru.getVar("cardId");
+
+        const deletedCard = body.find(item => item.card.id === cardId);
+
+        if (deletedCard) {
+          bru.setVar("cardVersion", deletedCard.card.version);
+        }
     - type: tests
       code: |-
         test("status is 200", function () {

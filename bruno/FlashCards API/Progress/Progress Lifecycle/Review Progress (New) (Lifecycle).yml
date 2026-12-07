@@ -18,6 +18,7 @@ runtime:
         const progressId = require('uuid').v4();
         const cardId = require('uuid').v4();
         const deckId = require('uuid').v4();
+        const version = 1;
 
         bru.setVar("progressId", progressId);
         bru.setVar("cardId", cardId);
@@ -33,15 +34,23 @@ runtime:
               nextReview: "2026-08-10T00:00:00Z",
               interval: 1,
               intervalUnit: 0,
-              reviewCount: 1
+              reviewCount: 1,
+              version: version
             }
           }
         )
     - type: after-response
       code: |-
         const body = res.getBody();
+        const progressId = bru.getVar("progressId");
 
         bru.setVar("lastSequence", body.sequence);
+
+        const progress = body.progresses.find(item => item.id === progressId);
+
+        if (progress) {
+          bru.setVar("progVersion", progress.version);
+        }
     - type: tests
       code: |-
         test("status is 200", function () {
@@ -65,3 +74,4 @@ settings:
   timeout: 0
   followRedirects: true
   maxRedirects: 5
+  forwardAuthorizationHeader: true

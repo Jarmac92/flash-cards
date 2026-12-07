@@ -1,0 +1,80 @@
+@if (decks().length) {
+  <div class="top-row">
+    <div>
+      <mat-label>Deck</mat-label>
+      <mat-select data-testid="study-deck-select" [value]="selectedDeck()" (valueChange)="changeDeck($event)" [panelWidth]="null">
+        @for (deck of decks(); track deck.id) {
+          <mat-option [value]="deck">{{ deck.name }}</mat-option>
+        }
+      </mat-select>
+    </div>
+    @if (subDecks().length) {
+      <div>
+        <mat-label>Subdeck</mat-label>
+        <mat-select [value]="selectedSubDeck()" (valueChange)="changeSubDeck($event)">
+          @for (deck of subDecks(); track deck.id) {
+            <mat-option [value]="deck">{{ deck.name }}</mat-option>
+          }
+        </mat-select>
+      </div>
+    }
+
+    @if (selectedDeckCard()) {
+      <div>
+        <mat-label>Difficulty</mat-label>
+        <mat-select [value]="selectedDeckCard()?.difficulty" (valueChange)="setDifficulty($event)">
+          @for (difficulty of difficultySelect; track difficulty) {
+            <mat-option [value]="difficulty">
+              {{ difficulty }}
+            </mat-option>
+          }
+        </mat-select>
+      </div>
+    }
+    <button matButton (click)="resetProgressWarning()">Reset</button>
+  </div>
+  @if (selectedDeckCards().length) {
+    <div>
+      <mat-card>
+        <mat-card-header>
+          <mat-card-title></mat-card-title>
+        </mat-card-header>
+        <mat-card-content>
+          <mat-expansion-panel hideToggle [(expanded)]="isExpanded">
+            <mat-expansion-panel-header>
+              <mat-panel-title> {{ selectedCard()?.name }} </mat-panel-title>
+              <mat-panel-description> {{ selectedFront()?.textValue }} </mat-panel-description>
+            </mat-expansion-panel-header>
+            <p>{{ selectedBack()?.textValue }}</p>
+          </mat-expansion-panel>
+        </mat-card-content>
+        <mat-card-footer>
+          <div class="btn-row">
+            <button matButton (click)="review(1, 'Days')">Day</button>
+            <button matButton (click)="review(1, 'Hours')">Hour</button>
+            <button matButton (click)="review(5, 'Minutes')">5 Minutes</button>
+            <button matButton (click)="customNextReview()">Custom</button>
+          </div>
+        </mat-card-footer>
+      </mat-card>
+    </div>
+    <div class="bottom-row">
+      <button matIconButton (click)="goToPosition(1)">
+        <mat-icon>arrow_back</mat-icon>
+      </button>
+      <button matIconButton (click)="goToPosition(0)">
+        <mat-icon>stop_circle</mat-icon>
+      </button>
+      <button matIconButton (click)="goToPosition(-1)">
+        <mat-icon>arrow_forward</mat-icon>
+      </button>
+    </div>
+    <div class="position-row">
+      <span> {{ selectedCardIndex() }} / {{ selectedDeckCards().length }} </span>
+    </div>
+  } @else {
+    <div class="empty-message">No cards to study.</div>
+  }
+} @else {
+  <div class="empty-message">No decks to study.</div>
+}
