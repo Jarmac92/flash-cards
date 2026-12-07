@@ -1,7 +1,21 @@
 @use '@angular/material' as mat;
 
+:host {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.table-container {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+}
+
 table {
   width: 100%;
+  table-layout: fixed;
 }
 
 .top-row-buttons {

@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, ViewChild } from '@angular/core';
+import { Component, computed, DestroyRef, inject, ViewChild } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
@@ -16,9 +16,10 @@ import { filter, finalize, map, Observable, switchMap, tap } from 'rxjs';
 import { WarningDialog } from '../../shared/dialogs/warning-dialog/warning-dialog';
 import { AddEditDeckDialog } from '../../features/decks/dialogs/add-edit-deck-dialog/add-edit-deck-dialog';
 import { DeckRequest } from '../../features/decks/api/deck-request.model';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
 import { ToastService } from '../../core/services/toast.service';
+import { BreakpointObserver } from '@angular/cdk/layout';
 @Component({
   selector: 'app-deck-management',
   imports: [
@@ -43,15 +44,28 @@ export class DeckManagement {
   private liveAnnouncer = inject(LiveAnnouncer);
   private dialog = inject(MatDialog);
   private dialogRef: MatDialogRef<AddEditDeckDialog> | MatDialogRef<WarningDialog> | null = null;
+  private readonly breakpointObserver = inject(BreakpointObserver);
 
   dataSource = new MatTableDataSource<Deck>();
-  displayedColumns: string[] = ['select', 'added', 'name', 'description', 'type', 'buttons'];
   selection = new SelectionModel<Deck>(true, []);
 
   @ViewChild(MatPaginator) paginator!: MatPaginator;
   @ViewChild(MatSort) sort!: MatSort;
 
   readonly deckTypeLabels = DeckTypeLabels;
+
+  readonly isMobile = toSignal(
+    this.breakpointObserver.observe('(max-width: 600px').pipe(
+      map(result => result.matches)
+    ),
+    { initialValue: false }
+  )
+
+  readonly displayedColumns = computed(() => 
+    this.isMobile() 
+      ? ['select','name', 'buttons']
+      : ['select', 'added', 'name', 'description', 'type', 'buttons']
+  )
 
   ngOnInit(): void {
     this.deckService.decks$

@@ -14,7 +14,7 @@
   <input matInput (keyup)="applyFilter($event)" placeholder="Filter Decks" #input />
 </mat-form-field>
 
-<div class="mat-elevation-z8">
+<div class="mat-elevation-z8 table-container">
   <table
     mat-table
     [dataSource]="dataSource"
@@ -116,14 +116,14 @@
       </td>
     </ng-container>
 
-    <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-    <tr mat-row *matRowDef="let row; columns: displayedColumns" class="deck-row"></tr>
+    <tr mat-header-row *matHeaderRowDef="displayedColumns()"></tr>
+    <tr mat-row *matRowDef="let row; columns: displayedColumns()" class="deck-row"></tr>
 
     <tr class="mat-row no-data" *matNoDataRow>
       @if (dataSource.data.length) {
-        <td class="mat-cell" colspan="4">No data matching the filter "{{ input.value }}"</td>
+        <td class="mat-cell" [attr.colspan]="displayedColumns().length">No data matching the filter "{{ input.value }}"</td>
       } @else {
-        <td class="mat-cell" colspan="4">There are no decks in the collection.</td>
+        <td class="mat-cell" [attr.colspan]="displayedColumns().length">There are no decks in the collection.</td>
       }
     </tr>
   </table>

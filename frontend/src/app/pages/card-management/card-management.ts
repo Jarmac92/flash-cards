@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, ViewChild } from '@angular/core';
+import { Component, computed, DestroyRef, inject, ViewChild } from '@angular/core';
 import { CardService } from '../../features/cards/services/card.service';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -7,7 +7,7 @@ import { MatSort, MatSortModule, Sort } from '@angular/material/sort';
 import { MatPaginator, MatPaginatorModule } from '@angular/material/paginator';
 import { DisplayCard } from '../../features/cards/display';
 import { combineLatest, filter, finalize, map, Observable, switchMap, tap } from 'rxjs';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { LiveAnnouncer } from '@angular/cdk/a11y';
@@ -25,6 +25,7 @@ import { MatListModule } from '@angular/material/list';
 import { DeckService } from '../../features/decks/services/deck.service';
 import { DeckCardService } from '../../features/deck-cards/services/deck-card.service';
 import { ToastService } from '../../core/services/toast.service';
+import { BreakpointObserver } from '@angular/cdk/layout';
 
 @Component({
   selector: 'app-card-management',
@@ -55,14 +56,28 @@ export class CardManagement {
   private liveAnnouncer = inject(LiveAnnouncer);
   private dialog = inject(MatDialog);
   private dialogRef: MatDialogRef<AddEditCardDialog> | MatDialogRef<WarningDialog> | null = null;
+  private readonly breakpointObserver = inject(BreakpointObserver);
 
   dataSource = new MatTableDataSource<DisplayCard>();
-  displayedColumns: string[] = ['select', 'added', 'name', 'expand', 'decks', 'buttons'];
+  
   selection = new SelectionModel<DisplayCard>(true, []);
   expandedCard: DisplayCard | null = null;
 
   @ViewChild(MatPaginator) paginator!: MatPaginator;
   @ViewChild(MatSort) sort!: MatSort;
+
+  readonly isMobile = toSignal(
+    this.breakpointObserver.observe('(max-width: 600px').pipe(
+      map(result => result.matches)
+    ),
+    { initialValue: false }
+  )
+
+  readonly displayedColumns = computed(() => 
+    this.isMobile() 
+      ? ['select', 'name', 'expand', 'buttons']
+      : ['select', 'added', 'name', 'expand', 'decks', 'buttons']
+  )
 
   ngOnInit(): void {
     combineLatest([
