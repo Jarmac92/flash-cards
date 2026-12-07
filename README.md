@@ -1,14 +1,17 @@
 # Flash Cards
+
 Flash Cards is a flashcard application designed to support spaced-repetition studying and run on a local network. Users can create cards, organize them into decks and deck lists, and track their study progress.
 
 The application is under active development. Features and data structures may change between versions.
 
 ## Prerequisites
+
 - Docker Engine or Docker Desktop
 - Docker Compose v2
 - Git
 
 ## Installation
+
 1. Clone the repository
 ```bash
 git clone https://github.com/Jarmac92/flash-cards.git
@@ -25,14 +28,17 @@ docker compose up -d --build
    `http://<server-ip>:8080` from another device on the local network
 
 ### Stopping the Application:
+
 `docker compose down`
 
 ### Resetting the Application:
+
 Warning: Resetting removes Docker-managed volumes and any application data stored in them. Locally stored browser data is not cleared.
 1. `docker compose down -v`
 2. `docker compose up -d --build`
 
 ## Usage
+
 - Create flash cards with front and back content
 - Organize cards into decks and deck lists
 - Study individual decks or deck lists
@@ -40,6 +46,7 @@ Warning: Resetting removes Docker-managed volumes and any application data store
 - Synchronize across local devices
 
 ## Data Persistence
+
 Flash Cards stores data in two locations:
 1. Server: SQLite stores application data, persisted using Docker storage
 2. Browser: IndexedDB stores local application data
@@ -47,7 +54,9 @@ Flash Cards stores data in two locations:
 When the server is available, changes made locally are synchronized with the server.
 
 ## Technologies
+
 ### Frontend
+
 - Angular 21
 - Angular Material
 - Typescript
@@ -55,6 +64,7 @@ When the server is available, changes made locally are synchronized with the ser
 - Dexie.js
 
 ### Backend
+
 - .NET 10 / ASP.NET Core
 - FreeMediator
 - FluentValidation
@@ -62,6 +72,7 @@ When the server is available, changes made locally are synchronized with the ser
 - SQLite
 
 ### Testing
+
 - Vitest
 - Playwright
 - Bruno
@@ -70,19 +81,26 @@ When the server is available, changes made locally are synchronized with the ser
 - Coverlet
 
 ### Development and Deployment
+
 - Docker
 - Docker Compose
 - Nginx
 - Prettier
 
 ## Planned Features
+
 1. User profiles
-2. Offline support
+2. Enhanced offline support
 3. Authentication
 4. Image and markup support for cards
 5. Deleted card/deck management and recovery
 6. Light mode
 7. Study progress history
+8. Database Import and Export
+9. Expanded study interface
+10. Customizable user preferences
+
+These features are subject to change and are not listed in order of implementation.
 
 ## License
 
