@@ -14,7 +14,7 @@ RUN dotnet publish "src/FlashCards.Api/FlashCards.Api.csproj" \
 	--no-restore \
 	/p:UseAppHost=false
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0
+FROM mcr.microsoft.com/dotnet/aspnet:11.0
 
 WORKDIR /app
 
