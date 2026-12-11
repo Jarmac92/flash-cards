@@ -2,7 +2,7 @@
 
 Flash Cards is a flashcard application designed to support spaced-repetition studying and run on a local network. Users can create cards, organize them into decks and deck lists, and track their study progress.
 
-The application is under active development. Features and data structures may change between versions.
+Flash Cards is currently in alpha development. Features and data structures may change between versions. The application is intended for use on trusted local networks.
 
 ## Prerequisites
 
@@ -59,7 +59,7 @@ When the server is available, changes made locally are synchronized with the ser
 
 - Angular 21
 - Angular Material
-- Typescript
+- TypeScript
 - RxJS
 - Dexie.js
 
@@ -96,11 +96,31 @@ When the server is available, changes made locally are synchronized with the ser
 5. Deleted card/deck management and recovery
 6. Light mode
 7. Study progress history
-8. Database Import and Export
+8. Database import and export
 9. Expanded study interface
 10. Customizable user preferences
 
 These features are subject to change and are not listed in order of implementation.
+
+## Known Limitations
+
+Flash Cards is currently in alpha development.
+
+- Authentication and user profiles are not yet implemented.
+- The application is intended for use on trusted local networks
+  and should not be exposed directly to the public internet.
+- Devices connected to the same application instance share
+  application data.
+- Offline functionality is currently limited.
+- Database import and export through the application are not
+  yet supported.
+- Breaking changes to functionality and data structures may
+  occur between releases.
+
+## Security
+
+For security considerations and vulnerability reporting
+instructions, see [SECURITY.md](SECURITY.md).
 
 ## License
 
