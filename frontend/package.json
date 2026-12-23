@@ -29,8 +29,8 @@
     "tslib": "^2.9.1"
   },
   "devDependencies": {
-    "@angular/build": "^21.2.32",
-    "@angular/cli": "^21.2.32",
+    "@angular/build": "^22.3.2",
+    "@angular/cli": "^22.3.2",
     "@angular/compiler-cli": "^21.2.27",
     "@playwright/test": "^1.65.2",
     "@types/node": "^26.6.11",
